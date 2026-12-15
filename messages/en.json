@@ -2547,5 +2547,33 @@
     "history": "Amount history",
     "since": "from {date}",
     "overdue": "Payment overdue – last payment on {date}."
+  },
+  "resident": {
+    "title": "Co-residents",
+    "add": "Co-resident",
+    "edit": "Edit co-resident",
+    "person": "Person",
+    "name": "Name",
+    "note": "Note",
+    "adjustPersons": "Adjust number of persons"
+  },
+  "reduction": {
+    "title": "Rent reduction",
+    "add": "Reduction",
+    "edit": "Edit reduction",
+    "from": "From",
+    "to": "To",
+    "pct": "Percent",
+    "amount": "Amount per month",
+    "basis": "Basis",
+    "warm": "Gross rent",
+    "cold": "Net rent",
+    "reason": "Reason",
+    "period": "Period",
+    "extent": "Extent",
+    "open": "open",
+    "ofWarm": "of gross rent",
+    "ofCold": "of net rent",
+    "month": "month"
   }
 }

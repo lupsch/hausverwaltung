@@ -2547,5 +2547,33 @@
     "history": "Betragsverlauf",
     "since": "ab {date}",
     "overdue": "Zahlung überfällig – letzte Zahlung am {date}."
+  },
+  "resident": {
+    "title": "Mitbewohner",
+    "add": "Mitbewohner",
+    "edit": "Mitbewohner bearbeiten",
+    "person": "Person",
+    "name": "Name",
+    "note": "Notiz",
+    "adjustPersons": "Personenzahl anpassen"
+  },
+  "reduction": {
+    "title": "Mietminderung",
+    "add": "Minderung",
+    "edit": "Minderung bearbeiten",
+    "from": "Von",
+    "to": "Bis",
+    "pct": "Prozent",
+    "amount": "Betrag je Monat",
+    "basis": "Basis",
+    "warm": "Warmmiete",
+    "cold": "Kaltmiete",
+    "reason": "Grund",
+    "period": "Zeitraum",
+    "extent": "Umfang",
+    "open": "offen",
+    "ofWarm": "der Warmmiete",
+    "ofCold": "der Kaltmiete",
+    "month": "Monat"
   }
 }

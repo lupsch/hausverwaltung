@@ -313,3 +313,100 @@ export async function deleteDeposit(fd: FormData): Promise<void> {
   await prisma.deposit.deleteMany({ where: { id: String(fd.get("id") ?? ""), tenantId: user.tenantId } });
   revalidatePath("/", "layout");
 }
+
+// --- Mitbewohner (nicht Vertragspartei) ---
+const dayOrNull = (v: FormDataEntryValue | null) => {
+  const s = String(v ?? "").trim();
+  if (!s) return null;
+  const d = new Date(`${s}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+};
+
+/** Personenzahl am Stichtag: letzter Personenstand bis dahin, sonst die Zahl im Vertrag. */
+async function personsAt(leaseId: string, at: Date): Promise<number> {
+  const o = await prisma.leaseOccupancy.findFirst({ where: { leaseId, validFrom: { lte: at } }, orderBy: { validFrom: "desc" }, select: { persons: true } });
+  if (o) return o.persons;
+  return (await prisma.lease.findUnique({ where: { id: leaseId }, select: { personCount: true } }))?.personCount ?? 0;
+}
+
+/** Personenstand ab `at` um `delta` verschieben (auch alle späteren Einträge). */
+async function shiftPersons(tenantId: string, leaseId: string, at: Date, delta: number, note: string) {
+  const current = await personsAt(leaseId, at);
+  await prisma.leaseOccupancy.updateMany({ where: { leaseId, validFrom: { gt: at } }, data: { persons: { increment: delta } } });
+  await prisma.leaseOccupancy.upsert({
+    where: { leaseId_validFrom: { leaseId, validFrom: at } },
+    create: { tenantId, leaseId, validFrom: at, persons: Math.max(0, current + delta), note },
+    update: { persons: Math.max(0, current + delta) },
+  });
+}
+
+export async function saveResident(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireWriter();
+  const id = String(fd.get("id") ?? "");
+  const leaseId = String(fd.get("leaseId") ?? "");
+  const personId = String(fd.get("personId") ?? "") || null;
+  const name = String(fd.get("name") ?? "").trim() || null;
+  const moveIn = dayOrNull(fd.get("moveIn"));
+  const moveOut = dayOrNull(fd.get("moveOut"));
+  const note = String(fd.get("note") ?? "").trim() || null;
+  if (moveIn === undefined || moveOut === undefined) return fail("Datum ungültig");
+  if (!personId && !name) return fail("Person oder Name angeben");
+  if (moveIn && moveOut && moveOut < moveIn) return fail("Auszug vor Einzug");
+  if (!(await assertLease(user.tenantId, leaseId))) return fail("Vertrag nicht gefunden");
+  if (personId && !(await prisma.person.findFirst({ where: { id: personId, tenantId: user.tenantId }, select: { id: true } }))) return fail("Person nicht gefunden");
+  const data = { personId, name, moveIn, moveOut, note };
+  const before = id ? await prisma.leaseResident.findFirst({ where: { id, tenantId: user.tenantId, leaseId } }) : null;
+  if (id && !before) return fail("Mitbewohner nicht gefunden");
+  if (before) await prisma.leaseResident.update({ where: { id }, data });
+  else await prisma.leaseResident.create({ data: { tenantId: user.tenantId, leaseId, ...data } });
+  // Personenstand mitführen: neue Ein-/Auszugsdaten als +1/−1
+  if (fd.get("adjustPersons") === "on") {
+    const label = name ?? "Mitbewohner";
+    if (moveIn && +moveIn !== +(before?.moveIn ?? 0)) await shiftPersons(user.tenantId, leaseId, moveIn, 1, `Einzug ${label}`);
+    if (moveOut && +moveOut !== +(before?.moveOut ?? 0)) {
+      const after = new Date(moveOut.getTime() + 86_400_000);
+      await shiftPersons(user.tenantId, leaseId, after, -1, `Auszug ${label}`);
+    }
+  }
+  return done();
+}
+
+export async function deleteResident(fd: FormData): Promise<void> {
+  const user = await requireWriter();
+  await prisma.leaseResident.deleteMany({ where: { id: String(fd.get("id") ?? ""), tenantId: user.tenantId } });
+  revalidatePath("/", "layout");
+}
+
+// --- Mietminderung ---
+export async function saveReduction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireWriter();
+  const id = String(fd.get("id") ?? "");
+  const leaseId = String(fd.get("leaseId") ?? "");
+  const from = dayOrNull(fd.get("from"));
+  const to = dayOrNull(fd.get("to"));
+  const num = (k: string) => {
+    const s = String(fd.get(k) ?? "").trim().replace(",", ".");
+    return s ? Number(s) : null;
+  };
+  const pct = num("pct");
+  const amount = num("amount");
+  if (!from) return fail("Beginn fehlt");
+  if (to === undefined) return fail("Datum ungültig");
+  if (to && to < from) return fail("Ende vor Beginn");
+  if ((pct == null) === (amount == null)) return fail("Prozent oder Betrag angeben");
+  if (pct != null && !(pct > 0 && pct <= 100)) return fail("Prozent zwischen 0 und 100");
+  if (amount != null && !(amount > 0)) return fail("Betrag muss größer 0 sein");
+  if (!(await assertLease(user.tenantId, leaseId))) return fail("Vertrag nicht gefunden");
+  const data = { from, to, pct, amount, warm: fd.get("basis") !== "COLD", reason: String(fd.get("reason") ?? "").trim() || null };
+  if (id) {
+    const r = await prisma.rentReduction.updateMany({ where: { id, tenantId: user.tenantId, leaseId }, data });
+    if (r.count === 0) return fail("Minderung nicht gefunden");
+  } else await prisma.rentReduction.create({ data: { tenantId: user.tenantId, leaseId, ...data } });
+  return done();
+}
+
+export async function deleteReduction(fd: FormData): Promise<void> {
+  const user = await requireWriter();
+  await prisma.rentReduction.deleteMany({ where: { id: String(fd.get("id") ?? ""), tenantId: user.tenantId } });
+  revalidatePath("/", "layout");
+}

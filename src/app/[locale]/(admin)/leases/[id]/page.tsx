@@ -34,6 +34,8 @@ import {
   RenterDatesDialog,
   RenterDialog,
   OccupancyDialog,
+  ResidentDialog,
+  ReductionDialog,
 } from "@/components/lease-dialogs";
 import { DeleteButton } from "@/components/delete-button";
 import { LinkedDocs } from "@/components/document-dialog";
@@ -53,6 +55,8 @@ import {
   applyAdjustment,
   deleteDeposit,
   deleteDepositDeduction,
+  deleteResident,
+  deleteReduction,
 } from "@/server/actions/leases";
 
 export default async function LeaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -71,6 +75,8 @@ export default async function LeaseDetailPage({ params }: { params: Promise<{ id
       renters: { include: { person: true } },
       components: { orderBy: [{ type: "asc" }, { effectiveDate: { sort: "asc", nulls: "first" } }] },
       occupancies: { orderBy: { validFrom: "asc" } },
+      residents: { include: { person: { select: { firstName: true, lastName: true } } }, orderBy: [{ moveIn: { sort: "asc", nulls: "first" } }] },
+      reductions: { orderBy: { from: "asc" } },
       documents: { select: { id: true, name: true, category: true, createdAt: true }, orderBy: { createdAt: "desc" } },
       adjustments: { orderBy: { effectiveDate: "asc" } },
       deposit: { include: { account: true, deductions: { orderBy: { createdAt: "asc" } } } },
@@ -207,6 +213,37 @@ export default async function LeaseDetailPage({ params }: { params: Promise<{ id
                 </div>
               ))
             )}
+            {/* Mitbewohner ohne Vertragspartei-Status */}
+            <div className="space-y-1.5 border-t pt-3" data-testid="residents">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">{t("resident.title")}</span>
+                <ResidentDialog leaseId={lease.id} persons={personOpts} />
+              </div>
+              {lease.residents.map((r) => (
+                <div key={r.id} className="flex items-center justify-between gap-2 rounded-md border px-3 py-1.5 text-sm" data-testid={`resident-${r.id}`}>
+                  <span>
+                    {r.person ? `${r.person.firstName ?? ""} ${r.person.lastName}`.trim() : r.name}
+                    {r.note && <span className="text-muted-foreground"> · {r.note}</span>}
+                    {(r.moveIn || r.moveOut) && (
+                      <span className="block text-xs text-muted-foreground">
+                        {[r.moveIn && t("renter.movedIn", { date: date(r.moveIn, df) }), r.moveOut && t("renter.movedOut", { date: date(r.moveOut, df) })]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex items-center">
+                    <ResidentDialog leaseId={lease.id} persons={personOpts} resident={r} />
+                    <form action={deleteResident}>
+                      <input type="hidden" name="id" value={r.id} />
+                      <Button type="submit" variant="ghost" size="icon" aria-label={t("common.delete")}>
+                        <X className="size-4" />
+                      </Button>
+                    </form>
+                  </span>
+                </div>
+              ))}
+            </div>
             {/* Personenzahl je Zeitraum für die Umlage nach Personen (#90) */}
             <div className="space-y-1.5 border-t pt-3">
               <div className="flex items-center justify-between gap-2">
@@ -498,6 +535,54 @@ export default async function LeaseDetailPage({ params }: { params: Promise<{ id
             </Table>
           )}
         </CardContent>
+      </Card>
+
+      {/* Mietminderung: wirkt auf die monatliche Sollstellung */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardTitle className="text-base">{t("reduction.title")}</CardTitle>
+          <ReductionDialog leaseId={lease.id} />
+        </CardHeader>
+        {lease.reductions.length > 0 && (
+          <CardContent className="p-0">
+            <Table data-testid="reductions">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("reduction.period")}</TableHead>
+                  <TableHead>{t("reduction.extent")}</TableHead>
+                  <TableHead>{t("reduction.reason")}</TableHead>
+                  <TableHead className="w-20" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {lease.reductions.map((r) => (
+                  <TableRow key={r.id} data-testid={`reduction-${r.id}`}>
+                    <TableCell className="tabular-nums">
+                      {date(r.from, df)} – {r.to ? date(r.to, df) : t("reduction.open")}
+                    </TableCell>
+                    <TableCell className="tabular-nums">
+                      {r.pct != null
+                        ? `${Number(r.pct).toLocaleString(locale)} % ${r.warm ? t("reduction.ofWarm") : t("reduction.ofCold")}`
+                        : `${money(Number(r.amount), locale, currency)} / ${t("reduction.month")}`}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{r.reason ?? "–"}</TableCell>
+                    <TableCell className="text-right">
+                      <span className="flex justify-end">
+                        <ReductionDialog leaseId={lease.id} reduction={r} />
+                        <form action={deleteReduction}>
+                          <input type="hidden" name="id" value={r.id} />
+                          <Button type="submit" variant="ghost" size="icon" aria-label={t("common.delete")}>
+                            <X className="size-4" />
+                          </Button>
+                        </form>
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        )}
       </Card>
 
       {/* Mietvertrag, Nachträge, Übergabeprotokolle direkt am Vertrag (#99) */}

@@ -2547,5 +2547,33 @@
     "history": "Histórico de valores",
     "since": "a partir de {date}",
     "overdue": "Pagamento atrasado – último pagamento em {date}."
+  },
+  "resident": {
+    "title": "Co-residentes",
+    "add": "Co-residente",
+    "edit": "Editar co-residente",
+    "person": "Pessoa",
+    "name": "Nome",
+    "note": "Observação",
+    "adjustPersons": "Ajustar número de pessoas"
+  },
+  "reduction": {
+    "title": "Redução de aluguel",
+    "add": "Redução",
+    "edit": "Editar redução",
+    "from": "De",
+    "to": "Até",
+    "pct": "Percentual",
+    "amount": "Valor por mês",
+    "basis": "Base",
+    "warm": "Aluguel bruto",
+    "cold": "Aluguel líquido",
+    "reason": "Motivo",
+    "period": "Período",
+    "extent": "Extensão",
+    "open": "em aberto",
+    "ofWarm": "do aluguel bruto",
+    "ofCold": "do aluguel líquido",
+    "month": "mês"
   }
 }
