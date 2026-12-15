@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -26,13 +26,28 @@ import {
 import { cn } from "@/lib/utils";
 import { APP_VERSION_LABEL, APP_VERSION_FULL } from "@/lib/version";
 
-export function AppSidebar({ logoUrl, superAdmin = false, hasWeg = true }: { logoUrl?: string; superAdmin?: boolean; hasWeg?: boolean }) {
+type SidebarProps = { logoUrl?: string; superAdmin?: boolean; hasWeg?: boolean };
+
+// useSearchParams braucht eine Suspense-Grenze, sonst fällt die Seite beim Server-Rendern auf Client-Rendering zurück
+export function AppSidebar(props: SidebarProps) {
+  return (
+    <Suspense fallback={<SidebarInner {...props} search="" />}>
+      <SidebarWithSearch {...props} />
+    </Suspense>
+  );
+}
+
+function SidebarWithSearch(props: SidebarProps) {
+  const search = useSearchParams();
+  return <SidebarInner {...props} search={search?.toString() ?? ""} />;
+}
+
+function SidebarInner({ logoUrl, superAdmin = false, hasWeg = true, search }: SidebarProps & { search: string }) {
   const t = useTranslations();
   const pathname = usePathname();
-  const search = useSearchParams();
   const visible = (i: NavItem) => (!i.superAdmin || superAdmin) && (!i.weg || hasWeg);
   const groups = navGroups.map((g) => ({ ...g, items: g.items.filter(visible).map((i) => ({ ...i, children: i.children?.filter(visible) })) }));
-  const active = activeNavHref(flatNav(groups), pathname, new URLSearchParams(search?.toString() ?? ""));
+  const active = activeNavHref(flatNav(groups), pathname, new URLSearchParams(search));
   // von Hand auf-/zugeklappt; sonst offen, solange der Hauptpunkt oder ein Unterpunkt aktiv ist
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
