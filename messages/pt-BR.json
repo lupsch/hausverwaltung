@@ -1878,7 +1878,9 @@
     "year": "Ano",
     "invoiceAmount": "Custos conforme fatura anual",
     "applyNow": "Aplicar a pagamentos anteriores",
-    "applied": "{n, plural, =0 {Nenhuma nova atribuição} one {# pagamento atribuído} other {# pagamentos atribuídos}}"
+    "applied": "{n, plural, =0 {Nenhuma nova atribuição} one {# pagamento atribuído} other {# pagamentos atribuídos}}",
+    "asAccount": "como a conta",
+    "tolerancePct": "Tolerância (%)"
   },
   "rentIndex": {
     "title": "Reajuste pelo índice de aluguéis",
@@ -2310,7 +2312,11 @@
     "select": "Selecionar",
     "bulkAssign": "Atribuir conta",
     "umlagefaehig": "Repassável",
-    "method": "Critério de rateio"
+    "method": "Critério de rateio",
+    "standard": "Padrão",
+    "s35a": "§ 35a",
+    "editType": "Editar conta padrão",
+    "inherited": "como tipo de custo"
   },
   "ea": {
     "property": "Imóvel",
@@ -2435,7 +2441,16 @@
     "byAccount": "Padrão",
     "rule": "Regra para transações futuras",
     "fromLast": "como da última vez",
-    "start": "Revisar transações"
+    "start": "Revisar transações",
+    "autoCount": "{count} atribuídos automaticamente",
+    "autoTitle": "Atribuídos automaticamente",
+    "autoEmpty": "Nada a confirmar.",
+    "counterparty": "Pagador / beneficiário",
+    "assignedTo": "Atribuído a",
+    "confirmSelected": "Confirmar selecionados",
+    "confirmAll": "Confirmar todos ({count})",
+    "expected": "Esperado {amount}",
+    "acceptAmount": "Aceitar novo valor"
   },
   "keys": {
     "method": "Chave de rateio",
@@ -2447,7 +2462,8 @@
     "DIENSTLEISTUNG": "Serviço doméstico",
     "HANDWERKER": "Serviço de artesão",
     "s35aAmount": "Custo de mão de obra",
-    "s35aPct": "Mão de obra (%)"
+    "s35aPct": "Mão de obra (%)",
+    "noS35a": "nenhum"
   },
   "propertyNav": {
     "overview": "Visão geral",
@@ -2481,5 +2497,8 @@
     "inProperty": "Neste imóvel",
     "overridden": "Imóvel",
     "asPlan": "como plano de contas"
+  },
+  "contracts": {
+    "contract": "Contrato"
   }
 }

@@ -1878,7 +1878,9 @@
     "year": "Abrechnungsjahr",
     "invoiceAmount": "Kosten laut Jahresrechnung",
     "applyNow": "Auf bisherige Ausgänge anwenden",
-    "applied": "{n, plural, =0 {Keine neuen Zuordnungen} one {# Ausgabe zugeordnet} other {# Ausgaben zugeordnet}}"
+    "applied": "{n, plural, =0 {Keine neuen Zuordnungen} one {# Ausgabe zugeordnet} other {# Ausgaben zugeordnet}}",
+    "asAccount": "wie Konto",
+    "tolerancePct": "Toleranz (%)"
   },
   "rentIndex": {
     "title": "Mieterhöhung nach Mietspiegel",
@@ -2310,7 +2312,11 @@
     "select": "Auswählen",
     "bulkAssign": "Konto zuweisen",
     "umlagefaehig": "Umlagefähig",
-    "method": "Schlüssel"
+    "method": "Schlüssel",
+    "standard": "Standard",
+    "s35a": "§ 35a",
+    "editType": "Standardkonto bearbeiten",
+    "inherited": "wie Kostenart"
   },
   "ea": {
     "property": "Objekt",
@@ -2435,7 +2441,16 @@
     "byAccount": "Vorgabe",
     "rule": "Regel für künftige Umsätze",
     "fromLast": "wie zuletzt",
-    "start": "Umsätze prüfen"
+    "start": "Umsätze prüfen",
+    "autoCount": "{count} automatisch übernommen",
+    "autoTitle": "Automatisch übernommen",
+    "autoEmpty": "Nichts zu bestätigen.",
+    "counterparty": "Zahler / Empfänger",
+    "assignedTo": "Zugeordnet",
+    "confirmSelected": "Ausgewählte bestätigen",
+    "confirmAll": "Alle bestätigen ({count})",
+    "expected": "Erwartet {amount}",
+    "acceptAmount": "Neuen Betrag übernehmen"
   },
   "keys": {
     "method": "Umlageschlüssel",
@@ -2447,7 +2462,8 @@
     "DIENSTLEISTUNG": "Haushaltsnahe Dienstleistung",
     "HANDWERKER": "Handwerkerleistung",
     "s35aAmount": "Arbeitskosten",
-    "s35aPct": "Arbeitskosten (%)"
+    "s35aPct": "Arbeitskosten (%)",
+    "noS35a": "keine"
   },
   "propertyNav": {
     "overview": "Übersicht",
@@ -2481,5 +2497,8 @@
     "inProperty": "In diesem Objekt",
     "overridden": "Objekt",
     "asPlan": "wie Kontenplan"
+  },
+  "contracts": {
+    "contract": "Vertrag"
   }
 }

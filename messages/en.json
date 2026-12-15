@@ -1878,7 +1878,9 @@
     "year": "Billing year",
     "invoiceAmount": "Costs per annual invoice",
     "applyNow": "Apply to past payments",
-    "applied": "{n, plural, =0 {No new matches} one {# payment matched} other {# payments matched}}"
+    "applied": "{n, plural, =0 {No new matches} one {# payment matched} other {# payments matched}}",
+    "asAccount": "as account",
+    "tolerancePct": "Tolerance (%)"
   },
   "rentIndex": {
     "title": "Rent increase by rent index",
@@ -2310,7 +2312,11 @@
     "select": "Select",
     "bulkAssign": "Assign account",
     "umlagefaehig": "Allocable",
-    "method": "Allocation key"
+    "method": "Allocation key",
+    "standard": "Standard",
+    "s35a": "§ 35a",
+    "editType": "Edit standard account",
+    "inherited": "as cost type"
   },
   "ea": {
     "property": "Property",
@@ -2435,7 +2441,16 @@
     "byAccount": "Default",
     "rule": "Rule for future transactions",
     "fromLast": "as last time",
-    "start": "Review transactions"
+    "start": "Review transactions",
+    "autoCount": "{count} assigned automatically",
+    "autoTitle": "Assigned automatically",
+    "autoEmpty": "Nothing to confirm.",
+    "counterparty": "Payer / payee",
+    "assignedTo": "Assigned to",
+    "confirmSelected": "Confirm selected",
+    "confirmAll": "Confirm all ({count})",
+    "expected": "Expected {amount}",
+    "acceptAmount": "Accept new amount"
   },
   "keys": {
     "method": "Allocation key",
@@ -2447,7 +2462,8 @@
     "DIENSTLEISTUNG": "Household service",
     "HANDWERKER": "Tradesman service",
     "s35aAmount": "Labour cost",
-    "s35aPct": "Labour cost (%)"
+    "s35aPct": "Labour cost (%)",
+    "noS35a": "none"
   },
   "propertyNav": {
     "overview": "Overview",
@@ -2481,5 +2497,8 @@
     "inProperty": "In this property",
     "overridden": "Property",
     "asPlan": "as chart of accounts"
+  },
+  "contracts": {
+    "contract": "Contract"
   }
 }

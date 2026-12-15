@@ -14,14 +14,17 @@ export type KeyInputValues = {
  * optional § 35a (Arbeitskosten als Betrag bei Kosten, als Prozent bei Konten).
  */
 export async function KeyInputs({
-  keys = [], value, custom = false, s35a, emptyMethod = false,
+  keys = [], value, custom = false, s35a, emptyMethod = false, inheritLabel,
 }: {
   keys?: { id: string; name: string }[];
   value?: KeyInputValues;
   custom?: boolean;
-  s35a?: "amount" | "pct";
+  /** amount: Arbeitskosten als Betrag (Kosten); pct: Anteil in % (Kostenart); pct-inherit: dazu „wie Kostenart“ (eigenes Konto) */
+  s35a?: "amount" | "pct" | "pct-inherit";
   /** leere Auswahl erlauben (Kontenplan: „wie Kostenart“) */
   emptyMethod?: boolean;
+  /** Bezeichnung der leeren Auswahl, Standard „wie Kostenart“ */
+  inheritLabel?: string;
 }) {
   const t = await getTranslations();
   const base = [
@@ -29,7 +32,7 @@ export async function KeyInputs({
     ...keys.map((k) => ({ value: `KEY:${k.id}`, label: k.name })),
   ];
   const first = [
-    ...(emptyMethod ? [{ value: "", label: t("keys.inherit") }] : []),
+    ...(emptyMethod ? [{ value: "", label: inheritLabel ?? t("keys.inherit") }] : []),
     ...base,
     ...(custom ? [{ value: "CUSTOM", label: t("allocationMethod.CUSTOM") }] : []),
   ];
@@ -50,8 +53,14 @@ export async function KeyInputs({
           <SelectField
             name="s35aKind"
             label={t("keys.s35aKind")}
-            options={[{ value: "", label: t("keys.none") }, { value: "DIENSTLEISTUNG", label: t("keys.DIENSTLEISTUNG") }, { value: "HANDWERKER", label: t("keys.HANDWERKER") }]}
-            defaultValue={value?.s35aKind ?? ""}
+            options={[
+              ...(s35a === "amount" ? [{ value: "", label: t("keys.none") }] : []),
+              ...(s35a === "pct-inherit" ? [{ value: "", label: t("keys.inherit") }] : []),
+              ...(s35a !== "amount" ? [{ value: "NONE", label: t("keys.noS35a") }] : []),
+              { value: "DIENSTLEISTUNG", label: t("keys.DIENSTLEISTUNG") },
+              { value: "HANDWERKER", label: t("keys.HANDWERKER") },
+            ]}
+            defaultValue={value?.s35aKind ?? (s35a === "pct" ? "NONE" : "")}
           />
           {s35a === "amount" ? (
             <TextField name="s35aAmount" label={t("keys.s35aAmount")} type="number" step="0.01" required={false} defaultValue={value?.s35aAmount ?? undefined} />

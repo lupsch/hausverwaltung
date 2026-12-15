@@ -47,6 +47,7 @@ ADD COLUMN     "share1Pct" INTEGER;
 -- AlterTable
 ALTER TABLE "ExpenseRule" ADD COLUMN     "contractId" TEXT,
 ADD COLUMN     "key2Id" TEXT,
+ADD COLUMN     "keyFromAccount" BOOLEAN NOT NULL DEFAULT false,
 ADD COLUMN     "keyId" TEXT,
 ADD COLUMN     "method2" "AllocationMethodDb",
 ADD COLUMN     "share1Pct" INTEGER,

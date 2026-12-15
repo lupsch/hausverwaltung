@@ -11,6 +11,7 @@ const db = vi.hoisted(() => ({
 const getTenantCurrency = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/tenant-currency", () => ({ getTenantCurrency }));
+vi.mock("@/lib/notify", () => ({ notifyManagers: vi.fn() }));
 vi.mock("@/lib/adapters/enablebanking", async (original) => ({
   ...await original<typeof import("./adapters/enablebanking")>(),
   getTransactions: async () => ["EUR", "USD", "CZK", undefined].map((currency, i) => ({

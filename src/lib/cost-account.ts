@@ -150,9 +150,11 @@ export function parseAccountsCsv(text: string, typeLabel: (t: string) => string,
 }
 
 /** Verteilerschlüssel, die ein Konto vorgeben kann (#206); Festanteile brauchen Werte je Einheit und bleiben außen vor. */
-export const DEFAULT_METHODS = ["AREA", "UNITS", "PERSONS", "CONSUMPTION", "MEA"] as const;
+export const DEFAULT_METHODS = ["AREA", "HEATING_AREA", "ROOMS", "UNITS", "PERSONS", "CONSUMPTION", "MEA"] as const;
 export type DefaultMethod = (typeof DEFAULT_METHODS)[number];
-const METHOD_WORDS: Record<string, DefaultMethod> = { "fläche": "AREA", "flaeche": "AREA", "einheiten": "UNITS", "personen": "PERSONS", "verbrauch": "CONSUMPTION" };
+const METHOD_WORDS: Record<string, DefaultMethod> = {
+  "fläche": "AREA", "flaeche": "AREA", "einheiten": "UNITS", "personen": "PERSONS", "verbrauch": "CONSUMPTION", "heizfläche": "HEATING_AREA", "zimmer": "ROOMS",
+};
 
 /** ja/nein → boolean, leer → null, sonst undefined (ungültig). */
 function parseYesNo(v: string): boolean | null | undefined {
