@@ -2,6 +2,7 @@
 // Mieterhöhungsverlangen, Abrechnungsfrist, Versicherungsende, Aufgaben, Wartungen).
 // Reine Funktion, damit Kalenderseite und ICS-Abo dieselben Fristen zeigen.
 
+import { noticeDeadline } from "@/lib/contracts";
 import { lastRentChange, type RentStep } from "@/lib/rent-increase";
 import { billingPeriod } from "@/lib/billing-period";
 
@@ -105,7 +106,7 @@ export function collectDeadlines(input: DeadlineInput, from: Date, to: Date): De
     const params = { name: c.name, property: c.property };
     add({ kind: "CONTRACT_END", date: day(c.endDate), params, href: `/contracts/${c.id}`, id: `contract-end-${c.id}` });
     // letzter Tag, an dem die Kündigung zugehen muss
-    if (c.noticeMonths) add({ kind: "CONTRACT_NOTICE", date: addMonths(day(c.endDate), -c.noticeMonths), params, href: `/contracts/${c.id}`, id: `contract-notice-${c.id}` });
+    if (c.noticeMonths) add({ kind: "CONTRACT_NOTICE", date: noticeDeadline(day(c.endDate), c.noticeMonths)!, params, href: `/contracts/${c.id}`, id: `contract-notice-${c.id}` });
   }
 
   return out.sort((a, b) => +a.date - +b.date || a.kind.localeCompare(b.kind));

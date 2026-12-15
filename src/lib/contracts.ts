@@ -22,7 +22,11 @@ export function amountHistory(payments: { date: Date; amount: number }[]): { dat
 export function noticeDeadline(endDate: Date | null, noticeMonths: number | null): Date | null {
   if (!endDate) return null;
   if (!noticeMonths) return endDate;
-  return new Date(Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth() - noticeMonths, endDate.getUTCDate()));
+  // Monatsende bleibt Monatsende: 31.12. − 3 Monate = 30.09., nicht 01.10.
+  const y = endDate.getUTCFullYear();
+  const m = endDate.getUTCMonth() - noticeMonths;
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(endDate.getUTCDate(), lastDay)));
 }
 
 /**
