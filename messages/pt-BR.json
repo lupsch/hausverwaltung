@@ -45,7 +45,8 @@
     "deleted": "Excluído",
     "deleteFailed": "Não foi possível excluir",
     "actionFailed": "Não foi possível concluir a ação. Tente novamente.",
-    "exportCsv": "Exportar CSV"
+    "exportCsv": "Exportar CSV",
+    "apply": "Mostrar"
   },
   "nav": {
     "dashboard": "Painel",
@@ -317,7 +318,8 @@
     "signedDate": "Assinado em",
     "amount": "Valor",
     "note": "Observação",
-    "password": "Senha"
+    "password": "Senha",
+    "heatingArea": "Área aquecida (m²)"
   },
   "properties": {
     "landlord": "Proprietário / locador",
@@ -1031,7 +1033,10 @@
     "PERSONS": "Ocupantes",
     "CONSUMPTION": "Consumo",
     "MEA": "Frações ideais",
-    "CUSTOM": "Parte fixa / valor direto"
+    "CUSTOM": "Parte fixa / valor direto",
+    "HEATING_AREA": "Área aquecida",
+    "ROOMS": "Cômodos",
+    "KEY": "Chave própria"
   },
   "portal": {
     "welcome": "Boas-vindas",
@@ -2431,5 +2436,50 @@
     "rule": "Regra para transações futuras",
     "fromLast": "como da última vez",
     "start": "Revisar transações"
+  },
+  "keys": {
+    "method": "Chave de rateio",
+    "method2": "Segunda chave",
+    "none": "–",
+    "inherit": "como tipo de custo",
+    "share1Pct": "Parte 1ª (%)",
+    "s35aKind": "§ 35a EStG",
+    "DIENSTLEISTUNG": "Serviço doméstico",
+    "HANDWERKER": "Serviço de artesão",
+    "s35aAmount": "Custo de mão de obra",
+    "s35aPct": "Mão de obra (%)"
+  },
+  "propertyNav": {
+    "overview": "Visão geral",
+    "keys": "Chaves de rateio",
+    "contracts": "Contratos",
+    "meters": "Medidores"
+  },
+  "allocKeys": {
+    "add": "Chave",
+    "edit": "Editar chave",
+    "name": "Nome",
+    "unitLabel": "Unidade de medida",
+    "decimals": "Casas decimais",
+    "validFrom": "Válido a partir de",
+    "value": "Valor",
+    "note": "Observação",
+    "history": "Histórico",
+    "leaseStart": "Início do contrato",
+    "reset": "Como plano de contas",
+    "values": "Valores por unidade",
+    "at": "Data",
+    "unit": "Unidade",
+    "leased": "alugada",
+    "vacant": "Vaga",
+    "total": "Total",
+    "own": "Chaves próprias",
+    "noOwn": "Nenhuma chave própria",
+    "deleteUsed": "Usada {count, plural, one {uma vez} other {# vezes}}. Custos afetados serão rateados por área.",
+    "perAccount": "Chave por conta",
+    "planDefault": "Plano de contas",
+    "inProperty": "Neste imóvel",
+    "overridden": "Imóvel",
+    "asPlan": "como plano de contas"
   }
 }

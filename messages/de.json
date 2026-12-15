@@ -45,7 +45,8 @@
     "deleted": "Gelöscht",
     "deleteFailed": "Löschen fehlgeschlagen",
     "actionFailed": "Aktion fehlgeschlagen. Bitte erneut versuchen.",
-    "exportCsv": "CSV-Export"
+    "exportCsv": "CSV-Export",
+    "apply": "Anzeigen"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -317,7 +318,8 @@
     "signedDate": "Unterzeichnet am",
     "amount": "Betrag",
     "note": "Notiz",
-    "password": "Passwort"
+    "password": "Passwort",
+    "heatingArea": "Heizfläche (m²)"
   },
   "properties": {
     "landlord": "Eigentümer / Vermieter",
@@ -1031,7 +1033,10 @@
     "PERSONS": "Personenzahl",
     "CONSUMPTION": "Verbrauch",
     "MEA": "Miteigentumsanteile",
-    "CUSTOM": "Festanteil / Direktbetrag"
+    "CUSTOM": "Festanteil / Direktbetrag",
+    "HEATING_AREA": "Heizfläche",
+    "ROOMS": "Zimmer",
+    "KEY": "Eigener Schlüssel"
   },
   "portal": {
     "welcome": "Willkommen",
@@ -2431,5 +2436,50 @@
     "rule": "Regel für künftige Umsätze",
     "fromLast": "wie zuletzt",
     "start": "Umsätze prüfen"
+  },
+  "keys": {
+    "method": "Umlageschlüssel",
+    "method2": "Zweiter Schlüssel",
+    "none": "–",
+    "inherit": "wie Kostenart",
+    "share1Pct": "Anteil 1. (%)",
+    "s35aKind": "§ 35a EStG",
+    "DIENSTLEISTUNG": "Haushaltsnahe Dienstleistung",
+    "HANDWERKER": "Handwerkerleistung",
+    "s35aAmount": "Arbeitskosten",
+    "s35aPct": "Arbeitskosten (%)"
+  },
+  "propertyNav": {
+    "overview": "Übersicht",
+    "keys": "Umlageschlüssel",
+    "contracts": "Verträge",
+    "meters": "Zähler"
+  },
+  "allocKeys": {
+    "add": "Schlüssel",
+    "edit": "Schlüssel bearbeiten",
+    "name": "Bezeichnung",
+    "unitLabel": "Maßeinheit",
+    "decimals": "Nachkommastellen",
+    "validFrom": "Gültig ab",
+    "value": "Wert",
+    "note": "Bemerkung",
+    "history": "Verlauf",
+    "leaseStart": "Vertragsbeginn",
+    "reset": "Wie Kontenplan",
+    "values": "Werte je Einheit",
+    "at": "Stand",
+    "unit": "Einheit",
+    "leased": "vermietet",
+    "vacant": "Leerstand",
+    "total": "Summe",
+    "own": "Eigene Schlüssel",
+    "noOwn": "Keine eigenen Schlüssel",
+    "deleteUsed": "Wird {count, plural, one {einmal} other {#-mal}} verwendet. Betroffene Kosten werden nach Wohnfläche verteilt.",
+    "perAccount": "Schlüssel je Konto",
+    "planDefault": "Kontenplan",
+    "inProperty": "In diesem Objekt",
+    "overridden": "Objekt",
+    "asPlan": "wie Kontenplan"
   }
 }

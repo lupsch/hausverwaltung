@@ -180,6 +180,16 @@ export function parseKey(v: string): { method: string; keyId: string | null } | 
   return v === "KEY" ? null : { method: v, keyId: null };
 }
 
+/** Vorgabe als Formularwerte (method/keyId getrennt), z. B. für die erste Kontenauswahl. */
+export function defaultValues(d: KeyDefault | undefined) {
+  if (!d) return undefined;
+  const a = parseKey(d.method ?? ""), b = parseKey(d.method2 ?? "");
+  return {
+    method: a?.method ?? null, keyId: a?.keyId ?? null, method2: b?.method ?? null, key2Id: b?.keyId ?? null,
+    share1Pct: d.share1Pct ? Number(d.share1Pct) : null, s35aKind: d.s35aKind || null, s35aPct: d.s35aPct ? Number(d.s35aPct) : null,
+  };
+}
+
 /** Vorgabe eines Kontos: Schlüssel (kodiert), zweiter Schlüssel mit Anteil, Umlagefähigkeit, § 35a. */
 export type KeyDefault = {
   method: string | null; method2: string | null; share1Pct: string | null; umlagefaehig: string | null; s35aKind: string | null; s35aPct: string | null;

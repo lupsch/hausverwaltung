@@ -45,7 +45,8 @@
     "deleted": "Deleted",
     "deleteFailed": "Delete failed",
     "actionFailed": "Action failed. Please try again.",
-    "exportCsv": "Export CSV"
+    "exportCsv": "Export CSV",
+    "apply": "Show"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -317,7 +318,8 @@
     "signedDate": "Signed on",
     "amount": "Amount",
     "note": "Note",
-    "password": "Password"
+    "password": "Password",
+    "heatingArea": "Heated area (m²)"
   },
   "properties": {
     "landlord": "Owner / landlord",
@@ -1031,7 +1033,10 @@
     "PERSONS": "Occupants",
     "CONSUMPTION": "Consumption",
     "MEA": "Co-ownership shares",
-    "CUSTOM": "Fixed share / direct amount"
+    "CUSTOM": "Fixed share / direct amount",
+    "HEATING_AREA": "Heated area",
+    "ROOMS": "Rooms",
+    "KEY": "Custom key"
   },
   "portal": {
     "welcome": "Welcome",
@@ -2431,5 +2436,50 @@
     "rule": "Rule for future transactions",
     "fromLast": "as last time",
     "start": "Review transactions"
+  },
+  "keys": {
+    "method": "Allocation key",
+    "method2": "Second key",
+    "none": "–",
+    "inherit": "as cost type",
+    "share1Pct": "Share 1st (%)",
+    "s35aKind": "§ 35a EStG",
+    "DIENSTLEISTUNG": "Household service",
+    "HANDWERKER": "Tradesman service",
+    "s35aAmount": "Labour cost",
+    "s35aPct": "Labour cost (%)"
+  },
+  "propertyNav": {
+    "overview": "Overview",
+    "keys": "Allocation keys",
+    "contracts": "Contracts",
+    "meters": "Meters"
+  },
+  "allocKeys": {
+    "add": "Key",
+    "edit": "Edit key",
+    "name": "Name",
+    "unitLabel": "Unit",
+    "decimals": "Decimals",
+    "validFrom": "Valid from",
+    "value": "Value",
+    "note": "Remark",
+    "history": "History",
+    "leaseStart": "Lease start",
+    "reset": "As chart of accounts",
+    "values": "Values per unit",
+    "at": "As of",
+    "unit": "Unit",
+    "leased": "let",
+    "vacant": "Vacant",
+    "total": "Total",
+    "own": "Custom keys",
+    "noOwn": "No custom keys",
+    "deleteUsed": "Used {count, plural, one {once} other {# times}}. Affected costs will be allocated by area.",
+    "perAccount": "Key per account",
+    "planDefault": "Chart of accounts",
+    "inProperty": "In this property",
+    "overridden": "Property",
+    "asPlan": "as chart of accounts"
   }
 }

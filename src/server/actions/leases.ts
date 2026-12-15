@@ -139,8 +139,8 @@ export async function addOccupancy(_p: ActionState, fd: FormData): Promise<Actio
   if (!(await assertLease(user.tenantId, leaseId))) return fail("Vertrag nicht gefunden");
   await prisma.leaseOccupancy.upsert({
     where: { leaseId_validFrom: { leaseId, validFrom } },
-    create: { tenantId: user.tenantId, leaseId, validFrom, persons },
-    update: { persons },
+    create: { tenantId: user.tenantId, leaseId, validFrom, persons, note: String(fd.get("note") ?? "").trim() || null },
+    update: { persons, ...(fd.has("note") ? { note: String(fd.get("note") ?? "").trim() || null } : {}) },
   });
   return done();
 }
