@@ -6,7 +6,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireWriter } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
-import { COST_TYPES, DEFAULT_METHODS, noteMatches, parseAccountChoice, parseAccountsCsv } from "@/lib/cost-account";
+import { COST_TYPES, DEFAULT_METHODS, isAccountNumber, noteMatches, parseAccountChoice, parseAccountsCsv } from "@/lib/cost-account";
+import { loadCostTypes } from "@/server/cost-types";
 import type { ActionState } from "@/lib/schemas";
 
 // Kontenplan (#202): eigene Konten anlegen, ändern, löschen und aus CSV übernehmen.
@@ -29,9 +30,37 @@ const accountSchema = z.object({
   method: z.enum(["", ...DEFAULT_METHODS]).optional().transform((v) => (v ? v : null)),
 });
 
-async function numberTaken(tenantId: string, number: number | null, exceptId?: string) {
+/** Nummer schon vergeben (eigenes Konto oder Standardkonto)? `except` = das gerade bearbeitete Konto bzw. die Kostenart. */
+async function numberTaken(tenantId: string, number: number | null, except?: { id?: string; type?: string }) {
   if (number == null) return false;
-  return !!(await prisma.costAccount.findFirst({ where: { tenantId, number, ...(exceptId ? { id: { not: exceptId } } : {}) }, select: { id: true } }));
+  if (await prisma.costAccount.findFirst({ where: { tenantId, number, ...(except?.id ? { id: { not: except.id } } : {}) }, select: { id: true } })) return true;
+  return (await loadCostTypes(tenantId)).some((x) => x.number === number && x.type !== except?.type);
+}
+
+/** Standardkonto (Kostenart): Nummer und Vorgaben ändern; leere Felder = Standard. */
+export async function saveCostTypeSetting(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireWriter();
+  const type = String(fd.get("type") ?? "");
+  if (!(COST_TYPES as readonly string[]).includes(type)) return fail("Unbekannte Kostenart");
+  const raw = String(fd.get("number") ?? "").trim();
+  const number = raw ? Number(raw) : null;
+  if (number != null && !isAccountNumber(number)) return fail("Nummer muss vierstellig sein");
+  if (await numberTaken(user.tenantId, number, { type })) return fail(`Nummer ${number} ist schon vergeben`);
+  const u = String(fd.get("umlagefaehig") ?? "");
+  const m = String(fd.get("method") ?? "");
+  const data = {
+    number,
+    umlagefaehig: u ? u === "true" : null,
+    method: (DEFAULT_METHODS as readonly string[]).includes(m) ? (m as (typeof DEFAULT_METHODS)[number]) : null,
+  };
+  await prisma.costTypeSetting.upsert({
+    where: { tenantId_type: { tenantId: user.tenantId, type: type as (typeof COST_TYPES)[number] } },
+    create: { tenantId: user.tenantId, type: type as (typeof COST_TYPES)[number], ...data },
+    update: data,
+  });
+  await audit(user, "UPDATE", "CostTypeSetting", type, raw || type);
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 export async function saveCostAccount(_p: ActionState, fd: FormData): Promise<ActionState> {
@@ -39,7 +68,10 @@ export async function saveCostAccount(_p: ActionState, fd: FormData): Promise<Ac
   const r = accountSchema.safeParse(Object.fromEntries(fd));
   if (!r.success) return fail(r.error.issues[0]?.message);
   const { id, ...data } = r.data;
-  if (await numberTaken(user.tenantId, data.number, id)) return fail(`Nummer ${data.number} ist schon vergeben`);
+  // vierstellig; eine bestehende ältere Nummer darf beim Bearbeiten bleiben
+  const before = id ? await prisma.costAccount.findFirst({ where: { id, tenantId: user.tenantId }, select: { number: true } }) : null;
+  if (data.number != null && !isAccountNumber(data.number) && data.number !== before?.number) return fail("Nummer muss vierstellig sein");
+  if (await numberTaken(user.tenantId, data.number, { id })) return fail(`Nummer ${data.number} ist schon vergeben`);
   if (id) {
     const n = await prisma.costAccount.updateMany({ where: { id, tenantId: user.tenantId }, data });
     if (!n.count) return fail("Konto nicht gefunden");
