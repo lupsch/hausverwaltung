@@ -80,7 +80,11 @@
     "notes": "Notizen",
     "tax": "Steuer",
     "rentIncreases": "Mieterhöhung",
-    "tenantChanges": "Mieterwechsel"
+    "tenantChanges": "Mieterwechsel",
+    "contracts": "Verträge",
+    "review": "Umsätze prüfen",
+    "chart": "Kontenplan",
+    "contractors": "Handwerker"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -116,7 +120,30 @@
     "chartOccupancy": "Auslastung",
     "generateReminders": "Erinnerungen erzeugen",
     "remindersCreated": "Fristen als Aufgaben erfasst.",
-    "insightReview": "{count, plural, one {# neuer Umsatz} other {# neue Umsätze}} zu prüfen"
+    "insightReview": "{count, plural, one {# neuer Umsatz} other {# neue Umsätze}} zu prüfen",
+    "customize": "Kacheln",
+    "resetTiles": "Standard",
+    "bookedSub": "Ein {inc} · Aus {out}",
+    "autoSub": "{count} automatisch übernommen",
+    "insightAuto": "{count, plural, one {# automatisch übernommener Umsatz} other {# automatisch übernommene Umsätze}} bestätigen",
+    "insightNotice": "{count, plural, one {# Vertrag} other {# Verträge}} in 90 Tagen kündbar",
+    "tile": {
+      "properties": "Objekte",
+      "units": "Einheiten",
+      "occupied": "Vermietet",
+      "vacant": "Leerstand",
+      "monthlyRent": "Sollmiete/Monat",
+      "openItemsValue": "Offene Posten",
+      "bookedTx": "Verbuchte Umsätze (Monat)",
+      "toReview": "Umsätze zu prüfen",
+      "openTickets": "Offene Tickets",
+      "dueMaintenance": "Fällige Wartung",
+      "contractsNotice": "Kündigungsfristen (90 Tage)",
+      "charts": "Diagramme",
+      "tasks": "Aufgaben & Fristen",
+      "assistant": "KI-Assistent",
+      "propertyList": "Objektliste"
+    }
   },
   "settings": {
     "currency": "Buchungswährung",
@@ -1004,7 +1031,8 @@
     "presetHalf": "{index}. Halbjahr {year}",
     "presetQuarter": "{index}. Quartal {year}",
     "presetMonth": "{month}/{year}",
-    "taxDeductible": "Werbungskosten (Anlage V)"
+    "taxDeductible": "Werbungskosten (Anlage V)",
+    "s35aLine": "§ 35a {kind}: {amount}"
   },
   "costType": {
     "GRUNDSTEUER": "Grundsteuer",

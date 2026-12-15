@@ -80,7 +80,11 @@
     "notes": "Notes",
     "tax": "Tax",
     "rentIncreases": "Rent increase",
-    "tenantChanges": "Tenant change"
+    "tenantChanges": "Tenant change",
+    "contracts": "Contracts",
+    "review": "Review transactions",
+    "chart": "Chart of accounts",
+    "contractors": "Contractors"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -116,7 +120,30 @@
     "chartOccupancy": "Occupancy",
     "generateReminders": "Generate reminders",
     "remindersCreated": "Deadlines added as tasks.",
-    "insightReview": "{count, plural, one {# new transaction} other {# new transactions}} to review"
+    "insightReview": "{count, plural, one {# new transaction} other {# new transactions}} to review",
+    "customize": "Tiles",
+    "resetTiles": "Default",
+    "bookedSub": "In {inc} · Out {out}",
+    "autoSub": "{count} assigned automatically",
+    "insightAuto": "Confirm {count, plural, one {# automatically assigned transaction} other {# automatically assigned transactions}}",
+    "insightNotice": "{count, plural, one {# contract} other {# contracts}} cancellable within 90 days",
+    "tile": {
+      "properties": "Properties",
+      "units": "Units",
+      "occupied": "Let",
+      "vacant": "Vacant",
+      "monthlyRent": "Target rent/month",
+      "openItemsValue": "Open items",
+      "bookedTx": "Booked transactions (month)",
+      "toReview": "Transactions to review",
+      "openTickets": "Open tickets",
+      "dueMaintenance": "Due maintenance",
+      "contractsNotice": "Notice deadlines (90 days)",
+      "charts": "Charts",
+      "tasks": "Tasks & deadlines",
+      "assistant": "AI assistant",
+      "propertyList": "Property list"
+    }
   },
   "settings": {
     "currency": "Ledger currency",
@@ -1004,7 +1031,8 @@
     "presetHalf": "H{index} {year}",
     "presetQuarter": "Q{index} {year}",
     "presetMonth": "{month}/{year}",
-    "taxDeductible": "Deductible expense (tax)"
+    "taxDeductible": "Deductible expense (tax)",
+    "s35aLine": "§ 35a {kind}: {amount}"
   },
   "costType": {
     "GRUNDSTEUER": "Property tax",

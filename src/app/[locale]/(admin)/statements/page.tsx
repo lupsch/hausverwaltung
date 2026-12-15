@@ -342,6 +342,11 @@ export default async function StatementsPage({
                           })}
                         </span>
                       )}
+                      {c.s35aKind && c.s35aAmount ? (
+                        <span className="block text-xs text-muted-foreground" data-testid={`s35a-${c.id}`}>
+                          {t("statements.s35aLine", { kind: t(`keys.${c.s35aKind}`), amount: money(c.s35aAmount, locale, currency) })}
+                        </span>
+                      ) : null}
                     </TableCell>
                     <TableCell>
                       {costKeyText(c, st?.keys, (m) => t(`allocationMethod.${m}`))}

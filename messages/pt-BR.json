@@ -80,7 +80,11 @@
     "notes": "Notas",
     "tax": "Impostos",
     "rentIncreases": "Reajuste de aluguel",
-    "tenantChanges": "Troca de inquilino"
+    "tenantChanges": "Troca de inquilino",
+    "contracts": "Contratos",
+    "review": "Revisar transações",
+    "chart": "Plano de contas",
+    "contractors": "Prestadores"
   },
   "dashboard": {
     "title": "Painel",
@@ -116,7 +120,30 @@
     "chartOccupancy": "Ocupação",
     "generateReminders": "Gerar lembretes",
     "remindersCreated": "Prazos adicionados como tarefas.",
-    "insightReview": "{count, plural, one {# nova transação} other {# novas transações}} para revisar"
+    "insightReview": "{count, plural, one {# nova transação} other {# novas transações}} para revisar",
+    "customize": "Blocos",
+    "resetTiles": "Padrão",
+    "bookedSub": "Entradas {inc} · Saídas {out}",
+    "autoSub": "{count} atribuídas automaticamente",
+    "insightAuto": "Confirmar {count, plural, one {# transação atribuída automaticamente} other {# transações atribuídas automaticamente}}",
+    "insightNotice": "{count, plural, one {# contrato rescindível} other {# contratos rescindíveis}} em 90 dias",
+    "tile": {
+      "properties": "Imóveis",
+      "units": "Unidades",
+      "occupied": "Alugadas",
+      "vacant": "Vagas",
+      "monthlyRent": "Aluguel previsto/mês",
+      "openItemsValue": "Itens em aberto",
+      "bookedTx": "Transações lançadas (mês)",
+      "toReview": "Transações a revisar",
+      "openTickets": "Chamados abertos",
+      "dueMaintenance": "Manutenção vencida",
+      "contractsNotice": "Prazos de rescisão (90 dias)",
+      "charts": "Gráficos",
+      "tasks": "Tarefas e prazos",
+      "assistant": "Assistente de IA",
+      "propertyList": "Lista de imóveis"
+    }
   },
   "settings": {
     "currency": "Moeda contábil",
@@ -1004,7 +1031,8 @@
     "presetHalf": "{index}º semestre {year}",
     "presetQuarter": "{index}º trimestre {year}",
     "presetMonth": "{month}/{year}",
-    "taxDeductible": "Despesa dedutível (imposto)"
+    "taxDeductible": "Despesa dedutível (imposto)",
+    "s35aLine": "§ 35a {kind}: {amount}"
   },
   "costType": {
     "GRUNDSTEUER": "Imposto predial",
