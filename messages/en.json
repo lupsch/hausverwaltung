@@ -1155,7 +1155,8 @@
     "linkNote": "Note",
     "replaceFile": "Replace file",
     "replaceFileHint": "New version, e.g. after text recognition (OCR). Links are kept, the old file is deleted.",
-    "assignAlso": "Also assign"
+    "assignAlso": "Also assign",
+    "linkContract": "Contract"
   },
   "documentCategory": {
     "VERTRAG": "Contract",
@@ -1783,7 +1784,9 @@
     "STATEMENT_DUE": "Utility statement deadline {year}: {property}",
     "INSURANCE_END": "Insurance ends: {insurer} · {property}",
     "TASK_DUE": "Task due: {title}",
-    "MAINTENANCE": "Maintenance: {title} · {property}"
+    "MAINTENANCE": "Maintenance: {title} · {property}",
+    "CONTRACT_END": "Contract ends: {name} · {property}",
+    "CONTRACT_NOTICE": "Notice deadline: {name} · {property}"
   },
   "calendarFeed": {
     "title": "Subscribe to calendar",
@@ -2499,6 +2502,50 @@
     "asPlan": "as chart of accounts"
   },
   "contracts": {
-    "contract": "Contract"
+    "contract": "Contract",
+    "title": "Contracts",
+    "add": "Add contract",
+    "edit": "Edit contract",
+    "name": "Name",
+    "kind": "Type",
+    "kinds": {
+      "VERSORGUNG": "Utility",
+      "DIENSTLEISTUNG": "Service",
+      "WARTUNG": "Maintenance",
+      "VERSICHERUNG": "Insurance",
+      "DARLEHEN": "Loan",
+      "SONSTIGES": "Other"
+    },
+    "provider": "Provider",
+    "customerNo": "Customer number",
+    "contractNo": "Contract number",
+    "iban": "Provider IBAN",
+    "amount": "Amount",
+    "interval": "Interval",
+    "every": {
+      "1": "monthly",
+      "2": "every 2 months",
+      "3": "quarterly",
+      "6": "semi-annually",
+      "12": "annually"
+    },
+    "everyN": "every {n} months",
+    "start": "Start",
+    "end": "End",
+    "noticeMonths": "Notice period (months)",
+    "noticeMonthsShort": "{n} months notice",
+    "active": "Active",
+    "inactive": "Inactive",
+    "empty": "No contracts.",
+    "deadline": "Deadline",
+    "noticeBy": "Cancel by",
+    "nextDue": "Due",
+    "endsOn": "Ends",
+    "data": "Contract details",
+    "payments": "Payments",
+    "noPayments": "No payments assigned.",
+    "history": "Amount history",
+    "since": "from {date}",
+    "overdue": "Payment overdue – last payment on {date}."
   }
 }

@@ -296,6 +296,7 @@ export const noteSchema = z.object({
   propertyId: optionalStr,
   unitId: optionalStr,
   personId: optionalStr,
+  contractId: optionalStr, // Notiz zu einem Vertrag
 });
 
 // Personenzahl ab Datum im laufenden Vertrag (#90)

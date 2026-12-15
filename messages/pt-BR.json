@@ -1155,7 +1155,8 @@
     "linkNote": "Nota",
     "replaceFile": "Substituir arquivo",
     "replaceFileHint": "Nova versão, por exemplo após reconhecimento de texto (OCR). Os vínculos são mantidos, o arquivo antigo é excluído.",
-    "assignAlso": "Atribuir também"
+    "assignAlso": "Atribuir também",
+    "linkContract": "Contrato"
   },
   "documentCategory": {
     "VERTRAG": "Contrato",
@@ -1783,7 +1784,9 @@
     "STATEMENT_DUE": "Prazo da prestação de contas {year}: {property}",
     "INSURANCE_END": "Seguro termina: {insurer} · {property}",
     "TASK_DUE": "Tarefa vence: {title}",
-    "MAINTENANCE": "Manutenção: {title} · {property}"
+    "MAINTENANCE": "Manutenção: {title} · {property}",
+    "CONTRACT_END": "Contrato termina: {name} · {property}",
+    "CONTRACT_NOTICE": "Prazo de rescisão: {name} · {property}"
   },
   "calendarFeed": {
     "title": "Assinar calendário",
@@ -2499,6 +2502,50 @@
     "asPlan": "como plano de contas"
   },
   "contracts": {
-    "contract": "Contrato"
+    "contract": "Contrato",
+    "title": "Contratos",
+    "add": "Adicionar contrato",
+    "edit": "Editar contrato",
+    "name": "Nome",
+    "kind": "Tipo",
+    "kinds": {
+      "VERSORGUNG": "Fornecimento",
+      "DIENSTLEISTUNG": "Serviço",
+      "WARTUNG": "Manutenção",
+      "VERSICHERUNG": "Seguro",
+      "DARLEHEN": "Empréstimo",
+      "SONSTIGES": "Outros"
+    },
+    "provider": "Fornecedor",
+    "customerNo": "Número de cliente",
+    "contractNo": "Número do contrato",
+    "iban": "IBAN do fornecedor",
+    "amount": "Valor",
+    "interval": "Periodicidade",
+    "every": {
+      "1": "mensal",
+      "2": "a cada 2 meses",
+      "3": "trimestral",
+      "6": "semestral",
+      "12": "anual"
+    },
+    "everyN": "a cada {n} meses",
+    "start": "Início",
+    "end": "Fim",
+    "noticeMonths": "Aviso prévio (meses)",
+    "noticeMonthsShort": "{n} meses de aviso",
+    "active": "Ativo",
+    "inactive": "Inativo",
+    "empty": "Nenhum contrato.",
+    "deadline": "Prazo",
+    "noticeBy": "Rescindir até",
+    "nextDue": "Vencimento",
+    "endsOn": "Termina",
+    "data": "Dados do contrato",
+    "payments": "Pagamentos",
+    "noPayments": "Nenhum pagamento atribuído.",
+    "history": "Histórico de valores",
+    "since": "a partir de {date}",
+    "overdue": "Pagamento atrasado – último pagamento em {date}."
   }
 }

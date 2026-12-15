@@ -1155,7 +1155,8 @@
     "linkNote": "Notiz",
     "replaceFile": "Datei ersetzen",
     "replaceFileHint": "Neue Fassung, z. B. nach Texterkennung (OCR). Verknüpfungen bleiben erhalten, die alte Datei wird gelöscht.",
-    "assignAlso": "Zusätzlich zuordnen"
+    "assignAlso": "Zusätzlich zuordnen",
+    "linkContract": "Vertrag"
   },
   "documentCategory": {
     "VERTRAG": "Vertrag",
@@ -1783,7 +1784,9 @@
     "STATEMENT_DUE": "Abrechnungsfrist Nebenkosten {year}: {property}",
     "INSURANCE_END": "Versicherung endet: {insurer} · {property}",
     "TASK_DUE": "Aufgabe fällig: {title}",
-    "MAINTENANCE": "Wartung: {title} · {property}"
+    "MAINTENANCE": "Wartung: {title} · {property}",
+    "CONTRACT_END": "Vertrag endet: {name} · {property}",
+    "CONTRACT_NOTICE": "Kündigungsfrist: {name} · {property}"
   },
   "calendarFeed": {
     "title": "Kalender abonnieren",
@@ -2499,6 +2502,50 @@
     "asPlan": "wie Kontenplan"
   },
   "contracts": {
-    "contract": "Vertrag"
+    "contract": "Vertrag",
+    "title": "Verträge",
+    "add": "Vertrag anlegen",
+    "edit": "Vertrag bearbeiten",
+    "name": "Bezeichnung",
+    "kind": "Art",
+    "kinds": {
+      "VERSORGUNG": "Versorgung",
+      "DIENSTLEISTUNG": "Dienstleistung",
+      "WARTUNG": "Wartung",
+      "VERSICHERUNG": "Versicherung",
+      "DARLEHEN": "Darlehen",
+      "SONSTIGES": "Sonstiges"
+    },
+    "provider": "Anbieter",
+    "customerNo": "Kundennummer",
+    "contractNo": "Vertragsnummer",
+    "iban": "IBAN des Anbieters",
+    "amount": "Betrag",
+    "interval": "Turnus",
+    "every": {
+      "1": "monatlich",
+      "2": "alle 2 Monate",
+      "3": "vierteljährlich",
+      "6": "halbjährlich",
+      "12": "jährlich"
+    },
+    "everyN": "alle {n} Monate",
+    "start": "Beginn",
+    "end": "Ende",
+    "noticeMonths": "Kündigungsfrist (Monate)",
+    "noticeMonthsShort": "{n} Monate Frist",
+    "active": "Aktiv",
+    "inactive": "Inaktiv",
+    "empty": "Keine Verträge.",
+    "deadline": "Frist",
+    "noticeBy": "Kündigen bis",
+    "nextDue": "Fällig",
+    "endsOn": "Endet",
+    "data": "Vertragsdaten",
+    "payments": "Zahlungen",
+    "noPayments": "Keine Zahlungen zugeordnet.",
+    "history": "Betragsverlauf",
+    "since": "ab {date}",
+    "overdue": "Zahlung überfällig – letzte Zahlung am {date}."
   }
 }
