@@ -83,8 +83,7 @@
     "tenantChanges": "Tenant change",
     "contracts": "Contracts",
     "review": "Review transactions",
-    "chart": "Chart of accounts",
-    "contractors": "Contractors"
+    "chart": "Chart of accounts"
   },
   "dashboard": {
     "title": "Dashboard",

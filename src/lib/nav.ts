@@ -28,7 +28,6 @@ import {
   FileStack,
   ListChecks,
   ListTree,
-  HardHat,
   type LucideIcon,
 } from "lucide-react";
 
@@ -89,7 +88,7 @@ export const navGroups: NavGroup[] = [
     labelKey: "nav.groupOperations",
     items: [
       { key: "nav.calendar", href: "/calendar", icon: CalendarDays },
-      { key: "nav.tickets", href: "/tickets", icon: Wrench, children: [{ key: "nav.contractors", href: "/contractors", icon: HardHat }] },
+      { key: "nav.tickets", href: "/tickets", icon: Wrench },
       { key: "nav.documents", href: "/documents", icon: FolderOpen },
       { key: "nav.notes", href: "/notes", icon: StickyNote },
       { key: "nav.email", href: "/communication", icon: Mail },
