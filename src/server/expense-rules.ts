@@ -25,6 +25,8 @@ export async function applyExpenseRulesDetailed(tenantId: string, since?: Date):
     where: { tenantId, direction: "AUSGANG", expenseRuleId: null, costEntry: null, chargeId: null, ...(since ? { createdAt: { gte: since } } : {}) },
     select: { id: true, date: true, amount: true, direction: true, reference: true, counterparty: true, counterpartyIban: true, reviewedAt: true },
   });
+  // Über die Historie (ohne `since`): festgeschriebene Abrechnungsjahre bleiben unberührt.
+  const closed = since ? new Set<string>() : new Set((await prisma.statementRun.findMany({ where: { tenantId }, select: { propertyId: true, year: true } })).map((r) => `${r.propertyId}|${r.year}`));
   const defaults = new Map<string, Awaited<ReturnType<typeof resolveAccountDefault>>>();
   let applied = 0;
   let deviations = 0;
@@ -32,6 +34,8 @@ export async function applyExpenseRulesDetailed(tenantId: string, since?: Date):
     const amount = Number(p.amount);
     const rule = findRule(rules, { ...p, amount });
     if (!rule) continue;
+    const year = billingYearOf(p.date, rule.property.billingStartMonth);
+    if (closed.has(`${rule.propertyId}|${year}`)) continue;
     const dev = amountDeviation(rule, amount);
     const off = deviates(rule, amount);
     const day = p.date.toISOString().slice(0, 10);
@@ -49,8 +53,8 @@ export async function applyExpenseRulesDetailed(tenantId: string, since?: Date):
         }
       : { method: rule.method, keyId: rule.keyId, method2: rule.method2, key2Id: rule.key2Id, share1Pct: rule.share1Pct, umlagefaehig: rule.umlagefaehig };
     const pct = d?.s35aKind ? Number(d.s35aPct ?? 100) : null;
-    await prisma.$transaction([
-      prisma.payment.update({
+    await prisma.$transaction(async (tx) => {
+      await tx.payment.update({
         where: { id: p.id },
         data: {
           expenseRuleId: rule.id,
@@ -58,21 +62,22 @@ export async function applyExpenseRulesDetailed(tenantId: string, since?: Date):
           // nur noch nicht geprüfte Umsätze gelten als automatisch übernommen
           ...(p.reviewedAt ? {} : { autoAssigned: true, expectedAmount: off ? rule.expectedAmount : null }),
         },
-      }),
-      ...(rule.provisional
-        ? []
-        : [
-            prisma.costEntry.create({
-              data: {
-                tenantId, propertyId: rule.propertyId, year: billingYearOf(p.date, rule.property.billingStartMonth), type: rule.costType, accountId: rule.accountId, amount,
-                ...keys,
-                ...(d?.s35aKind ? { s35aKind: d.s35aKind as "DIENSTLEISTUNG" | "HANDWERKER", s35aAmount: pct != null && pct < 100 ? Math.round(amount * pct) / 100 : null } : {}),
-                paymentId: p.id,
-                note: `${rule.name} · ${day}${off && dev != null ? ` · ${dev > 0 ? "+" : ""}${dev} % ggü. erwartet` : ""}`,
-              },
-            }),
-          ]),
-    ]);
+      });
+      if (rule.provisional) return;
+      // Von Hand erfasste Kostenposition gleicher Art und Höhe ohne Zahlung: übernehmen statt doppelt anlegen
+      const manual = await tx.costEntry.findFirst({ where: { tenantId, propertyId: rule.propertyId, year, type: rule.costType, amount, paymentId: null }, select: { id: true } });
+      if (manual) await tx.costEntry.update({ where: { id: manual.id }, data: { paymentId: p.id } });
+      else
+        await tx.costEntry.create({
+          data: {
+            tenantId, propertyId: rule.propertyId, year, type: rule.costType, accountId: rule.accountId, amount,
+            ...keys,
+            ...(d?.s35aKind ? { s35aKind: d.s35aKind as "DIENSTLEISTUNG" | "HANDWERKER", s35aAmount: pct != null && pct < 100 ? Math.round(amount * pct) / 100 : null } : {}),
+            paymentId: p.id,
+            note: `${rule.name} · ${day}${off && dev != null ? ` · ${dev > 0 ? "+" : ""}${dev} % ggü. erwartet` : ""}`,
+          },
+        });
+    });
     applied++;
     if (off && !p.reviewedAt) deviations++;
   }

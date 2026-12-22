@@ -3,7 +3,9 @@ FROM node:24-bookworm-slim AS base
 WORKDIR /app
 # openssl wird vom Prisma-Query-Engine benötigt; ghostscript wandelt Briefe mit
 # Anlagen für die Deutsche Post nach PDF/A-1b um
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ghostscript \
+# apt-get upgrade: Sicherheitsupdates von Debian, die das Basis-Image noch nicht enthält (#183)
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends openssl ghostscript \
     && rm -rf /var/lib/apt/lists/*
 
 # --- Build ---
@@ -40,6 +42,7 @@ COPY --from=build /app/tsconfig.json ./tsconfig.json
 RUN mkdir -p storage/documents
 
 EXPOSE 3000
-# Migrationen anwenden, optionalen Bootstrap (Demo-Seed / Admin aus Env) ausführen,
-# dann Server starten.
-CMD ["sh", "-c", "npx prisma migrate deploy && npx tsx prisma/bootstrap.ts && npm start"]
+# AUTH_SECRET sicherstellen, Migrationen anwenden, optionalen Bootstrap (Demo-Seed / Admin
+# aus Env) ausführen, dann Server starten.
+COPY --from=build /app/deploy/docker-start.sh ./docker-start.sh
+CMD ["sh", "./docker-start.sh"]

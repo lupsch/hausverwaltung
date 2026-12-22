@@ -26,6 +26,8 @@ import { cn } from "@/lib/utils";
 import { listThreads } from "@/lib/threads";
 import { threadKey } from "@/lib/inbound";
 import { LetterDialog, LetterSendDialog, LetterRefreshButton } from "@/components/letter-dialogs";
+import { letterEditable } from "@/lib/letter-draft";
+import { parseGreetingStyle } from "@/lib/greeting";
 import { deleteLetter, sendLetterNow, holdLetter } from "@/server/actions/letters";
 import { configuredProviders, letterRecipients, senderLines } from "@/server/letters";
 
@@ -48,7 +50,7 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
     }),
     prisma.tenant.findUnique({
       where: { id: user.tenantId },
-      select: { smtpHost: true, smtpPort: true, smtpUser: true, smtpFrom: true, smtpSecure: true, imapHost: true, imapUser: true, address: true, outboxDelayMin: true },
+      select: { smtpHost: true, smtpPort: true, smtpUser: true, smtpFrom: true, smtpSecure: true, imapHost: true, imapUser: true, address: true, outboxDelayMin: true, greetingStyle: true, greetingCustom: true },
     }),
     prisma.person.findMany({
       where: { tenantId: user.tenantId, email: { not: null } },
@@ -144,6 +146,8 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
     </p>
   );
 
+  const pdfDocuments = documents.filter((d) => d.mime === "application/pdf");
+
   return (
     <AttachmentImportProvider options={importOptions}>
     <div className="space-y-6">
@@ -156,12 +160,14 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
           {propertyOpts.length > 0 && <BulkEmailDialog properties={propertyOpts} templates={templates} documents={documents} />}
           {canWrite && (
             <LetterDialog
+              key={senderLines(tenant?.address).city}
               recipients={recipients}
               properties={propertyOpts}
               templates={templates}
               providers={letterProviders}
-              documents={documents.filter((d) => d.mime === "application/pdf")}
+              documents={pdfDocuments}
               place={senderLines(tenant?.address).city}
+              greeting={{ style: parseGreetingStyle(tenant?.greetingStyle), custom: tenant?.greetingCustom ?? null }}
               today={date(new Date(), df)}
             />
           )}
@@ -497,7 +503,8 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
                         <TableCell className="whitespace-normal">
                           <span className="flex flex-wrap items-center gap-1.5">
                             <Badge variant={l.status === "FEHLER" ? "destructive" : l.status === "ENTWURF" ? "outline" : l.status === "GEPLANT" ? "default" : "secondary"}>
-                              {t(`letterStatus.${l.status}`)}
+                              {/* Entwurf ohne PDF (nur gespeichert) vs. erstelltes PDF */}
+                              {l.status === "ENTWURF" && !l.documentId ? t("letters.draft") : t(`letterStatus.${l.status}`)}
                             </Badge>
                             {l.status === "GEPLANT" && l.scheduledAt && (
                               <span className="text-xs text-muted-foreground">{t("outbox.at", { at: dateTime(l.scheduledAt, df) })}</span>
@@ -542,6 +549,22 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
                                 {holdForm(holdLetter, l.id)}
                                 {sendNowForm(sendLetterNow, l.id)}
                               </>
+                            )}
+                            {canWrite && letterEditable(l) && (
+                              <LetterDialog
+                                // nach dem Speichern neu aufbauen: Felder und State aus dem geänderten Brief
+                                key={`${l.id}:${l.updatedAt.getTime()}`}
+                                letter={{
+                                  id: l.id, personId: l.personId, recipient: l.recipient, place: l.place, letterDate: l.letterDate,
+                                  subject: l.subject, body: l.body, attachmentIds: l.attachments.map((a) => a.id),
+                                }}
+                                recipients={[]}
+                                templates={[]}
+                                providers={letterProviders}
+                                documents={pdfDocuments}
+                                place=""
+                                today=""
+                              />
                             )}
                             {canWrite && letterProviders.length > 0 && (l.status === "ENTWURF" || l.status === "FEHLER") && (
                               <LetterSendDialog id={l.id} providers={letterProviders} />

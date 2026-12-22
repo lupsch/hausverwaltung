@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { activeNavHref, flatNav } from "./nav";
+import { Banknote } from "lucide-react";
+import { activeNavHref, flatNav, navGroups } from "./nav";
 
 const at = (path: string, q = "") => activeNavHref(flatNav(), path, new URLSearchParams(q));
 
@@ -18,5 +19,20 @@ describe("activeNavHref", () => {
     expect(at("/properties/x/keys")).toBe("/properties");
     expect(at("/persons")).toBe("/persons");
     expect(at("/unknown")).toBeNull();
+  });
+  it("längster Pfad und Query-Einträge", () => {
+    const items = [
+      { key: "a", href: "/finances", icon: Banknote },
+      { key: "b", href: "/finances/review", icon: Banknote },
+      { key: "c", href: "/finances?tab=chart", icon: Banknote },
+    ];
+    const q = (p: string, s = "") => activeNavHref(items, p, new URLSearchParams(s));
+    expect(q("/finances/review/auto")).toBe("/finances/review");
+    expect(q("/finances", "tab=chart")).toBe("/finances?tab=chart");
+    expect(q("/finances", "tab=payments")).toBe("/finances");
+  });
+  it("jedes Ziel ist eindeutig", () => {
+    const all = flatNav(navGroups).map((i) => i.href);
+    expect(new Set(all).size).toBe(all.length);
   });
 });

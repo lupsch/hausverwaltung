@@ -20,7 +20,7 @@ reserves, asset report) · owners' meetings (agenda, voting, §24 resolution
 collection) · documents (GoBD, e-invoice, OCR for scans) · maintenance (tickets with
 workflow/time-tracking, contractors, service intervals) · management fees ·
 deposit accounts · templates/mail merge · custom fields · report manager ·
-insurance · property tax · census · tenant/owner portals · camt.053 import +
+insurance · property tax · census · tenant/owner portals · data migration from other systems (Domus 1000, Excel, CSV) · camt.053 import +
 DATEV/SEPA export · calendar · email (in/out) · letters (DIN 5008, sent via Pingen or Deutsche Post) · dashboard · **REST API + MCP server for AI
 agents** (per-user tokens).
 
@@ -40,6 +40,10 @@ npm run db:up               # Postgres via docker-compose.yml
 npm run db:migrate          # apply migrations
 npm run dev                 # http://localhost:3000
 ```
+
+Opening the dev server from another machine (server, VM, phone)? List its host names or IPs in
+`ALLOWED_DEV_ORIGINS` in `.env` (comma-separated), otherwise Next.js blocks its dev resources and
+the page does not react.
 
 ## First-run setup — with or without demo data
 
@@ -166,6 +170,7 @@ docker compose -f docker-compose.registry.yml up -d
 | `DB_PASSWORD` | Postgres password (Compose builds `DATABASE_URL` from it) |
 | `AUTH_SECRET` | Session secret (`openssl rand -base64 32`) |
 | `DOMAIN` | Domain for Caddy/HTTPS (DNS must point to the server) |
+| `HAVEWA_DEFAULT_LOCALE` | Optional: language for `/` and URLs without a language (`de`, `en`, `pt-BR`; default `de`). Read at startup, no rebuild needed. |
 
 #### Optional first-run bootstrap (all optional)
 
@@ -253,8 +258,10 @@ on first start (turn off by removing `SEED_DEMO` in the compose).
 
 *App Store → Add source* with
 `https://github.com/fgilde/hausverwaltung/releases/download/store/casaos-appstore.zip`. The archive
-is rebuilt from [`store/casaos/`](store/casaos/) on every push. It brings its own Postgres; replace
-`AUTH_SECRET` in the install dialog, because the one in the package is public.
+is rebuilt from [`store/casaos/`](store/casaos/) on every push. It brings its own Postgres. Leave
+`AUTH_SECRET` empty and the container creates a random one on first start (kept in the storage
+directory), or set your own. Installations that kept the value an older package shipped with
+should set a new one: that value was public.
 
 ### Cosmos
 

@@ -12,6 +12,8 @@ import { verifyMailer } from "@/lib/adapters/mailer";
 import { verifyImap } from "@/lib/adapters/imap";
 import { clampSyncInterval, clampAttachMaxMb } from "@/lib/inbound";
 import type { ActionState } from "@/lib/schemas";
+import { tenantProfileFrom } from "@/lib/tenant-profile";
+import { parseGreetingStyle } from "@/lib/greeting";
 
 const str = (v: FormDataEntryValue | null) => {
   const x = String(v ?? "").trim();
@@ -22,12 +24,10 @@ const str = (v: FormDataEntryValue | null) => {
 
 export async function updateTenantName(_p: ActionState, fd: FormData): Promise<ActionState> {
   const user = await requireRole(["ADMIN"]);
-  const name = str(fd.get("name"));
-  if (!name) return { error: "Name erforderlich" };
-  const address = str(fd.get("address")) ?? null;
-  const phone = str(fd.get("phone")) ?? null;
-  await prisma.tenant.update({ where: { id: user.tenantId }, data: { name, address, phone } });
-  await audit(user, "UPDATE", "Tenant", user.tenantId, `Name: ${name}`);
+  const profile = tenantProfileFrom(fd);
+  if ("error" in profile) return profile;
+  await prisma.tenant.update({ where: { id: user.tenantId }, data: profile });
+  await audit(user, "UPDATE", "Tenant", user.tenantId, `Name: ${profile.name}`);
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -77,6 +77,22 @@ export async function updateNotifyConfig(_p: ActionState, fd: FormData): Promise
   // Cursor neu setzen: nach dem (Wieder-)Einschalten nichts rückwirkend nachmelden
   await prisma.tenant.update({ where: { id: user.tenantId }, data: { notifyEmail, notifyCursorAt: new Date() } });
   await audit(user, "UPDATE", "Tenant", user.tenantId, `Benachrichtigungen: ${notifyEmail.join(", ") || "aus"}`);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+// --- Begrüßung in Briefen und Mails (#170) ---
+
+export async function updateGreetingConfig(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireRole(["ADMIN"]);
+  const greetingStyle = parseGreetingStyle(fd.get("greetingStyle"));
+  const greetingCustom = str(fd.get("greetingCustom")) ?? null;
+  if (greetingStyle === "CUSTOM" && !greetingCustom) return { error: "Bitte eine eigene Form eingeben, z. B. „Hallo {vorname}“" };
+  await prisma.tenant.update({
+    where: { id: user.tenantId },
+    data: { greetingStyle, greetingCustom: greetingStyle === "CUSTOM" ? greetingCustom : null },
+  });
+  await audit(user, "UPDATE", "Tenant", user.tenantId, `Begrüßung: ${greetingStyle}`);
   revalidatePath("/", "layout");
   return { ok: true };
 }

@@ -3,6 +3,90 @@
 Alle nennenswerten Änderungen an HaVeWa. Docker-Images tragen die Version aus `package.json`
 plus Build-Nummer (z. B. `0.4.2.170`), dazu `0.4.2`, `0.4` und `latest`.
 
+## 0.5.1 – 2026-12-17
+
+### Behoben
+- Mietminderung: schon erzeugte Sollstellungen werden beim Anlegen, Ändern und Löschen einer Minderung nachgezogen
+  (von Hand geänderte bleiben) (#228)
+- Mietminderung der Warmmiete wirkt auf die ganze Bruttomiete (BGH VIII ZR 223/10): Kaltmiete und Vorauszahlung
+  sinken im gleichen Verhältnis, und in der Betriebskostenabrechnung werden die Kosten des Mieters um dieselbe Quote
+  gekürzt (eigene Zeile in der Einzelabrechnung). Vorher wurde die Minderung über die Abrechnung wieder aufgehoben.
+  Minderung nur der Kaltmiete lässt Vorauszahlung und Betriebskosten unberührt. Betrifft nur noch nicht
+  festgeschriebene Abrechnungen.
+- Mitbewohner: Ein geändertes Ein- oder Auszugsdatum verschiebt die Personenzahl nicht mehr doppelt (#227)
+- Anlage V und Rendite: verrechnete oder ausgezahlte Guthaben aus der Betriebskostenabrechnung mindern die Umlagen
+  im Jahr der Erstattung (#201)
+- Abrechnung per E-Mail geht an die aktuelle Adresse des Mieters, nicht an die vom Tag des Festschreibens (#201)
+- Ausgabenregeln rückwirkend anwenden: festgeschriebene Abrechnungsjahre bleiben unberührt, eine von Hand erfasste
+  Kostenposition gleicher Art und Höhe wird übernommen statt doppelt angelegt (#192)
+- Bankimport: Eine Zahlung, die nicht verteilt werden konnte, verbraucht keine offenen Beträge mehr für die nächste
+  Buchung desselben Laufs
+
+### Intern
+- Szenario-Test gegen eine echte Datenbank mit von Hand gerechneten Beträgen (Sollstellungen, Bankimport,
+  Abrechnung nach Soll und Ist, abweichender Zeitraum, Mieterwechsel im Monat, Anlage V, Rendite):
+  `HAVEWA_DB_TEST=1 npx vitest run src/server/scenario.db.test.ts`
+
+## 0.5.0 – 2026-12-17
+
+### Update-Hinweise
+- Vor dem Update sichern (`deploy/backup.sh`). Diese Version bringt viele neue Migrationen mit, sie laufen beim Start automatisch.
+- Sicherheits-Update: `next` 16.5, `next-auth` beta.32, `nodemailer` 10 und weitere Abhängigkeiten; das Image spielt beim
+  Bau die Debian-Sicherheitsupdates ein (#183, PR #169 von @Antiheld86).
+- CasaOS: Das Paket liefert kein gemeinsames `AUTH_SECRET` mehr aus. Neue Installationen erzeugen beim ersten Start ein
+  eigenes (`storage/.auth_secret`, mitsichern). Wer noch den alten mitgelieferten Wert nutzt, bekommt eine Warnung im Log
+  und sollte selbst ein neues Secret setzen; danach neu anmelden und SMTP-, IMAP-, Bank- und KI-Zugangsdaten neu eingeben.
+- Seitenleiste: Hauptpunkte mit aufklappbaren Unterpunkten, einige Seiten sind umgezogen (z. B. Einheiten unter Objekte,
+  Personen unter Mietverträge).
+- Personen und Mietverträge öffnen mit den aktiven Einträgen; „Alle“ steht als Filter daneben.
+- Kündigungsfrist im Mieterwechsel: Samstage zählen bei den drei Werktagen mit (BGH VIII ZR 206/04).
+- Gelöschte Bankumsätze aus dem automatischen Abruf kommen beim nächsten Abruf wieder. Dauerhaft ausblenden über
+  „ohne Zuordnung erledigt“ im Umsatz-Assistenten.
+- Gezahlte NK-Vorauszahlungen zählen in der Abrechnung in voller Höhe, auch wenn mehr als die Sollstellung gezahlt wurde.
+
+### Neu
+- **Datenübernahme aus anderen Systemen:** Assistent unter Verwaltung → Datenübernahme und direkt aus der Ersteinrichtung.
+  Liest die Access-Datenbank von Domus 1000 (`HV-DAT.mdb`/`.accdb`, alle Tabellen), Excel (.xlsx), CSV/TXT und den
+  Zensus-2022-Export; Hinweise zum Export für Domus 4000, Immoware24, Win-CASA, casavi und andere. Spalten werden erkannt
+  und lassen sich zuordnen; eine Zeile kann Objekt, Einheit, Person und Mietvertrag zugleich enthalten. Probelauf ohne
+  Speichern, Vorhandenes wird nie überschrieben, erneutes Einlesen erzeugt keine Dubletten.
+- Abweichender Abrechnungszeitraum je Objekt (z. B. 01.05.–30.04.), Leistungszeitraum je Kostenposition (#154, @lupsch)
+- Fristenkalender und Kalender-Abo (ICS) für Outlook, Google und Apple (#188, @lupsch)
+- Kaution: Raten als Sollstellungen, Obergrenze, Kautionsabrechnung und Übersicht (#189, @lupsch)
+- Rendite und Finanzierung je Objekt: Kaufpreis, Darlehen, Cashflow, Kennzahlen (#190, @lupsch)
+- Gesellschafter einer GbR bzw. Eigentümergemeinschaft: Anteile, Einlagen, Entnahmen, Auslagen (#191, @lupsch)
+- Regeln für wiederkehrende Ausgaben beim Bankabruf (#192, @lupsch)
+- Mieterhöhung nach Mietspiegel: Vergleichsmiete, Vorschlag und Begründung (#193, @lupsch)
+- Wohnungsakte (Ausstattung, Maßnahmen mit Kosten, Fotos, Grundrisse) und Hausakte am Objekt, Handwerker mit Anschrift
+  und Buchungen (#194, #207, @lupsch)
+- Mieterwechsel-Assistent mit Checkliste und Übergabeprotokollen samt Zählerständen; neue Miete mit Vormiete,
+  Mietspiegel und Mietpreisbremse (#195, #210, @lupsch)
+- Sortieren, Suchen und Filtern in allen Tabellen, CSV-Export der Ansicht (#196, @lupsch)
+- Teil- und Überzahlungen automatisch auf Miete und Nebenkosten verteilen (#197, @lupsch)
+- Betriebskostenabrechnung festschreiben, Guthaben verrechnen oder auszahlen, neue Vorauszahlung, Prüfung vor dem
+  Versand und Jahresübersicht (#201, @lupsch)
+- Eigener Kontenplan, Einnahmen-Ausgaben-Übersicht je Objekt, Einzelbuchungen unter einer Kostenposition, abziehbarer
+  Anteil für die Anlage V, Vorgaben für Umlagefähigkeit und Schlüssel je Konto; Kontenplan über MCP (#202–#206, @lupsch)
+- Umsatz-Assistent: Bankumsätze einzeln zuordnen, automatisch übernommene getrennt bestätigen (#223, @lupsch)
+- Mitbewohner am Mietvertrag mit Ein- und Auszug (#227), Mietminderung, die auf die Sollstellung wirkt (#228, @lupsch)
+- Dashboard-Kacheln je Benutzer wählen und sortieren (#229), Seitenleiste mit Unterpunkten (#230, @lupsch)
+- Briefe als Entwurf speichern und vor dem Versand bearbeiten (#172), Mandanten in der Liste bearbeiten und eigene
+  Kontakt-E-Mail auf Briefen (#171), Anrede an Personen und anpassbare Begrüßung in Briefen, Serienbriefen und Mails
+  (#170, alle @Antiheld86)
+- Schweizer Franken (CHF) als Währung (#208, @554cxe92)
+- Standardsprache der Instanz über `HAVEWA_DEFAULT_LOCALE` (@timemaster5)
+- Eigentümerportal: wirtschaftliche Übersicht je Mietobjekt für den eingetragenen Vermieter bzw. Beteiligte
+  (Kaltmiete, nicht umlagefähige Kosten, Reinertrag, Cashflow, Belegung) (#185, erster Schritt)
+- Suche öffnet die Personenseite; Dev-Server im Netzwerk über `ALLOWED_DEV_ORIGINS` (@ronetix)
+
+### Behoben
+- Betriebskostenabrechnung erscheint im Mieterportal, auch für Mitmieter (#198)
+- Veraltete Sitzung nach Zurücksetzen der Datenbank: Abmeldung mit Hinweis statt Serverfehler (#187)
+- Hydration-Fehler bei Dialog- und Menü-Triggern: Base UI 1.9 (#173, @ronetix)
+- Bank-Abruf: Eine schon erfasste Zahlung verdeckt nicht mehr die gleich hohe Zahlung eines anderen Zahlers am selben
+  Tag; auch von Hand erfasste Zahlungen werden als schon vorhanden erkannt
+- CSV-Import von Personen: unbekannte Anrede (Dr., Eheleute …) überspringt die Zeile nicht mehr
+
 ## 0.4.10 – 2026-12-10
 
 ### Update-Hinweise

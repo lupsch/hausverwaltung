@@ -16,8 +16,8 @@ import {
   addRenter,
   updateRenter,
   addOccupancy,
-  saveResident,
   saveReduction,
+  saveResident,
   answerRentIncreaseAction,
 } from "@/server/actions/leases";
 import { requestRentIncrease } from "@/server/actions/letters";
@@ -497,43 +497,6 @@ export async function RentIncreaseAnswerDialog({ id, receivedAt }: { id: string;
   );
 }
 
-type ResidentEdit = { id: string; personId: string | null; name: string | null; moveIn: Date | null; moveOut: Date | null; note: string | null };
-
-/** Mitbewohner ohne Vertragspartei-Status; optional Personenstand mitführen. */
-export async function ResidentDialog({ leaseId, persons, resident }: { leaseId: string; persons: Opt[]; resident?: ResidentEdit }) {
-  const t = await getTranslations();
-  return (
-    <CrudDialog
-      trigger={
-        resident ? (
-          <Button variant="ghost" size="icon" aria-label={t("resident.edit")} data-testid={`resident-edit-${resident.id}`}>
-            <Pencil className="size-4" />
-          </Button>
-        ) : (
-          <CreateTrigger label={t("resident.add")} variant="outline" testId="resident-add" />
-        )
-      }
-      title={resident ? t("resident.edit") : t("resident.add")}
-      action={saveResident}
-      submitLabel={resident ? t("common.save") : t("common.add")}
-    >
-      <input type="hidden" name="leaseId" value={leaseId} />
-      {resident && <input type="hidden" name="id" value={resident.id} />}
-      <div className="grid grid-cols-2 gap-4">
-        <SelectField name="personId" label={t("resident.person")} options={[{ value: "", label: "–" }, ...persons]} defaultValue={resident?.personId ?? ""} />
-        <TextField name="name" label={t("resident.name")} required={false} defaultValue={resident?.name ?? undefined} />
-        <TextField name="moveIn" label={t("renter.moveIn")} type="date" required={false} defaultValue={iso(resident?.moveIn)} />
-        <TextField name="moveOut" label={t("renter.moveOut")} type="date" required={false} defaultValue={iso(resident?.moveOut)} />
-      </div>
-      <TextField name="note" label={t("resident.note")} required={false} defaultValue={resident?.note ?? undefined} />
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="adjustPersons" defaultChecked={!resident} className="size-4" data-testid="resident-adjust" />
-        {t("resident.adjustPersons")}
-      </label>
-    </CrudDialog>
-  );
-}
-
 type ReductionEdit = { id: string; from: Date; to: Date | null; pct: unknown; amount: unknown; warm: boolean; reason: string | null };
 
 /** Mietminderung: Prozent der Warm- oder Kaltmiete oder fester Monatsbetrag. */
@@ -573,6 +536,43 @@ export async function ReductionDialog({ leaseId, reduction }: { leaseId: string;
         defaultValue={reduction && !reduction.warm ? "COLD" : "WARM"}
       />
       <TextField name="reason" label={t("reduction.reason")} required={false} defaultValue={reduction?.reason ?? undefined} />
+    </CrudDialog>
+  );
+}
+
+type ResidentEdit = { id: string; personId: string | null; name: string | null; moveIn: Date | null; moveOut: Date | null; note: string | null };
+
+/** Mitbewohner ohne Vertragspartei-Status; optional Personenstand mitführen. */
+export async function ResidentDialog({ leaseId, persons, resident }: { leaseId: string; persons: Opt[]; resident?: ResidentEdit }) {
+  const t = await getTranslations();
+  return (
+    <CrudDialog
+      trigger={
+        resident ? (
+          <Button variant="ghost" size="icon" aria-label={t("resident.edit")} data-testid={`resident-edit-${resident.id}`}>
+            <Pencil className="size-4" />
+          </Button>
+        ) : (
+          <CreateTrigger label={t("resident.add")} variant="outline" testId="resident-add" />
+        )
+      }
+      title={resident ? t("resident.edit") : t("resident.add")}
+      action={saveResident}
+      submitLabel={resident ? t("common.save") : t("common.add")}
+    >
+      <input type="hidden" name="leaseId" value={leaseId} />
+      {resident && <input type="hidden" name="id" value={resident.id} />}
+      <div className="grid grid-cols-2 gap-4">
+        <SelectField name="personId" label={t("resident.person")} options={[{ value: "", label: "–" }, ...persons]} defaultValue={resident?.personId ?? ""} />
+        <TextField name="name" label={t("resident.name")} required={false} defaultValue={resident?.name ?? undefined} />
+        <TextField name="moveIn" label={t("resident.moveIn")} type="date" required={false} defaultValue={iso(resident?.moveIn)} />
+        <TextField name="moveOut" label={t("resident.moveOut")} type="date" required={false} defaultValue={iso(resident?.moveOut)} />
+      </div>
+      <TextField name="note" label={t("resident.note")} required={false} defaultValue={resident?.note ?? undefined} />
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="adjustPersons" defaultChecked={!resident} className="size-4" data-testid="resident-adjust" />
+        {t("resident.adjustPersons")}
+      </label>
     </CrudDialog>
   );
 }

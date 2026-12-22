@@ -83,7 +83,8 @@
     "tenantChanges": "Troca de inquilino",
     "contracts": "Contratos",
     "review": "Revisar transações",
-    "chart": "Plano de contas"
+    "chart": "Plano de contas",
+    "import": "Migração de dados"
   },
   "dashboard": {
     "title": "Painel",
@@ -149,11 +150,12 @@
     "currencyHint": "Aplica-se a todos os imóveis deste espaço. Os valores existentes permanecem inalterados.",
     "currencyConfirmation": "Confirmo que os valores contábeis existentes já estão na moeda selecionada.",
     "currencyConfirmationRequired": "Confirme os valores existentes antes de alterar a moeda.",
-    "currencyInvalid": "Selecione EUR ou CZK.",
+    "currencyInvalid": "Selecione EUR, CZK ou CHF.",
     "currencyStale": "A moeda salva foi alterada. Recarregue a página.",
     "currencyOptions": {
       "CZK": "Coroa tcheca (CZK)",
-      "EUR": "Euro (EUR)"
+      "EUR": "Euro (EUR)",
+      "CHF": "Franco suíço (CHF)"
     },
     "title": "Configurações",
     "subtitle": "Organização e usuários",
@@ -189,9 +191,11 @@
     "tenantAddressPlaceholder": "ex.: Rua Exemplo, 1, 12345 Cidade Exemplo",
     "tenantPhone": "Telefone",
     "tenantPhonePlaceholder": "ex.: +49 30 1234567",
-    "tenantAddressHint": "Endereço e telefone aparecem no cabeçalho das cartas e nos documentos gerados.",
+    "tenantAddressHint": "Endereço, telefone e e-mail de contato aparecem no cabeçalho das cartas e nos documentos gerados. Sem e-mail de contato, é usado o remetente das configurações de e-mail.",
     "tabBank": "Banco",
-    "tabLetters": "Cartas"
+    "tabLetters": "Cartas",
+    "tenantEmail": "E-mail de contato (opcional)",
+    "tenantEmailPlaceholder": "ex.: contato@administradora.com.br"
   },
   "account": {
     "changePassword": "Alterar senha",
@@ -264,7 +268,13 @@
     "doneTitle": "Tudo pronto!",
     "back": "Voltar",
     "next": "Avançar",
-    "skip": "Pular"
+    "skip": "Pular",
+    "importTitle": "Trazer dados de outro sistema",
+    "importText": "Imóveis, unidades, inquilinos, proprietários e contratos de Domus 1000, Immoware24, Win-CASA, Excel, CSV e outros. A importação começa logo após o primeiro login e pode ser repetida a qualquer momento em “Migração de dados”.",
+    "importChoice": "Sistema anterior",
+    "importNone": "Sem importação, começo do zero",
+    "importPlanned": "Migração de dados de {system} após o login",
+    "or": "ou criar um primeiro imóvel manualmente"
   },
   "branding": {
     "title": "Aparência",
@@ -419,7 +429,8 @@
     "letter": "Carta",
     "noCommunication": "Nenhum e-mail com este contato ainda.",
     "newMessage": "Nova mensagem",
-    "received": "Recebido"
+    "received": "Recebido",
+    "salutation": "Tratamento"
   },
   "personType": {
     "MIETER": "Inquilino",
@@ -713,7 +724,8 @@
     "home": "Própria",
     "active": "Ativa",
     "switch": "Alternar",
-    "actingHint": "Você está trabalhando em outra organização. Clique para gerenciá-las."
+    "actingHint": "Você está trabalhando em outra organização. Clique para gerenciá-las.",
+    "edit": "Editar organização"
   },
   "bank": {
     "title": "Sincronização bancária (open banking)",
@@ -1088,7 +1100,9 @@
     "hoa": "Informações do condomínio",
     "resolutions": "Deliberações",
     "noResolutions": "Nenhuma deliberação.",
-    "visitAt": "Visita do prestador"
+    "visitAt": "Visita do prestador",
+    "economics": "Visão financeira: {property}",
+    "occupancy": "{rented} de {total} unidades alugadas"
   },
   "tickets": {
     "history": "Histórico",
@@ -1531,7 +1545,18 @@
     "serialRenters": "Todos os inquilinos · {name}",
     "serialOwners": "Todos os proprietários · {name}",
     "serialHintRenters": "Uma carta por contrato ativo, endereçada a todos os inquilinos do contrato. Endereço do contato ou, se não houver, do imóvel. Os marcadores são preenchidos por destinatário; a pré-visualização mostra a primeira carta.",
-    "serialHintOwners": "Uma carta por proprietário, com o endereço cadastrado no contato. Os marcadores são preenchidos por destinatário; a pré-visualização mostra a primeira carta."
+    "serialHintOwners": "Uma carta por proprietário, com o endereço cadastrado no contato. Os marcadores são preenchidos por destinatário; a pré-visualização mostra a primeira carta.",
+    "saveDraft": "Salvar como rascunho",
+    "edit": "Editar carta",
+    "draftSaved": "Rascunho salvo",
+    "updated": "Carta atualizada",
+    "draft": "Rascunho",
+    "autoGreeting": "Inserir saudação automaticamente",
+    "greetingStyle": "Saudação",
+    "greetingHint": "A saudação é o primeiro parágrafo antes do texto, para todos os inquilinos do contrato. No texto, '{{'mieter.anrede'}}' é substituído pela mesma saudação.",
+    "greetingMissing": "Sem tratamento (Frau/Herr) cadastrado: {names}. Para eles vale a forma sem tratamento. Adicione o tratamento em Pessoas.",
+    "greetingPreview": "Na carta",
+    "greetingPreviewFirst": "Na primeira carta"
   },
   "letterStatus": {
     "ENTWURF": "Criada",
@@ -2582,7 +2607,11 @@
     "person": "Pessoa",
     "name": "Nome",
     "note": "Observação",
-    "adjustPersons": "Ajustar número de pessoas"
+    "adjustPersons": "Ajustar número de pessoas",
+    "moveIn": "Entrada",
+    "moveOut": "Saída",
+    "movedIn": "Entrada {date}",
+    "movedOut": "Saída {date}"
   },
   "reduction": {
     "title": "Redução de aluguel",
@@ -2602,5 +2631,125 @@
     "ofWarm": "do aluguel bruto",
     "ofCold": "do aluguel líquido",
     "month": "mês"
+  },
+  "salutation": {
+    "none": "— não informado —",
+    "FRAU": "Sra.",
+    "HERR": "Sr.",
+    "DIVERS": "diverso",
+    "FIRMA": "Empresa"
+  },
+  "greeting": {
+    "title": "Saudação em cartas e e-mails",
+    "hint": "Forma da saudação automática e do marcador '{{'mieter.anrede'}}'. Com tratamento sempre “Frau/Herr sobrenome”, sem o nome. Sem tratamento: neutra e formal “Guten Tag nome sobrenome”, pessoal “Hallo nome sobrenome”; para empresas, “Sehr geehrte Damen und Herren”. As cartas são escritas em alemão.",
+    "style": "Forma da saudação",
+    "style_NEUTRAL": "Neutra: Guten Tag Frau / Herr sobrenome",
+    "style_FORMAL": "Formal: Sehr geehrte Frau / Sehr geehrter Herr sobrenome",
+    "style_PERSONAL": "Pessoal: Liebe Frau / Lieber Herr sobrenome (sem tratamento: Hallo nome sobrenome)",
+    "style_CUSTOM": "Personalizada",
+    "custom": "Forma personalizada",
+    "customHint": "Marcadores: '{'anrede'}' (Frau/Herr), '{'vorname'}', '{'nachname'}'.",
+    "example": "Exemplo para Sra. Anna Alt e Sr. Bert Alt",
+    "save": "Salvar",
+    "saved": "Salvo"
+  },
+  "migrate": {
+    "title": "Migração de dados",
+    "subtitle": "Trazer imóveis, unidades, pessoas e contratos de outro sistema",
+    "welcome": "Bem-vindo! Traga aqui o seu portfólio do sistema anterior. Você também pode fazer isso depois.",
+    "step1": "1. De onde vêm os dados?",
+    "step2": "2. Escolher o arquivo",
+    "step3": "3. Mapear colunas e importar",
+    "file": "Arquivo (CSV, TXT, Excel .xlsx, Access .mdb/.accdb)",
+    "password": "Senha do banco de dados (se protegido)",
+    "read": "Ler arquivo",
+    "reading": "Lendo …",
+    "table": "Tabela",
+    "tableRows": "{name} ({count} linhas)",
+    "tablesFound": "{count, plural, one {# tabela encontrada} other {# tabelas encontradas}}. Importe uma após a outra: primeiro imóveis, depois unidades, pessoas e contratos.",
+    "targetProperty": "Imóvel para linhas sem coluna de imóvel",
+    "targetFromFile": "do arquivo",
+    "notMapped": "— não importar —",
+    "example": "ex.: {value}",
+    "mappingHint": "As colunas foram detectadas automaticamente. Confira: o que estiver mapeado será importado. Uma linha pode conter imóvel, unidade, pessoa e contrato ao mesmo tempo (lista de inquilinos) ou apenas parte.",
+    "preview": "Prévia do arquivo",
+    "check": "Verificar (simulação)",
+    "run": "Importar",
+    "running": "Executando …",
+    "dryRunDone": "Simulação: assim seria importado. Nada foi salvo.",
+    "done": "Importação concluída.",
+    "created": "novos",
+    "existing": "já existentes",
+    "rowsRead": "{count} linhas lidas",
+    "issuesTitle": "{count, plural, one {# aviso} other {# avisos}}",
+    "issueRow": "Linha {row}",
+    "moreIssues": "… e mais {count}",
+    "again": "Registros existentes nunca são sobrescritos. O mesmo arquivo pode ser lido novamente sem criar duplicatas.",
+    "group": {
+      "property": "Imóvel",
+      "unit": "Unidade",
+      "person": "Pessoa",
+      "lease": "Contrato"
+    },
+    "kind": {
+      "properties": "Imóveis",
+      "units": "Unidades",
+      "persons": "Pessoas",
+      "leases": "Contratos",
+      "owners": "Vínculos de proprietário"
+    },
+    "field": {
+      "propertyRef": "Número / ID do imóvel",
+      "propertyName": "Nome do imóvel",
+      "propertyStreet": "Rua",
+      "propertyZip": "CEP",
+      "propertyCity": "Cidade",
+      "propertyType": "Tipo de imóvel",
+      "management": "Administração (locação/condomínio)",
+      "building": "Edifício / entrada",
+      "unitLabel": "Unidade (nº / nome)",
+      "unitType": "Tipo de unidade",
+      "area": "Área m²",
+      "rooms": "Cômodos",
+      "mea": "Fração ideal",
+      "personRef": "Número / ID da pessoa",
+      "salutation": "Tratamento",
+      "firstName": "Nome",
+      "lastName": "Sobrenome",
+      "fullName": "Nome em uma coluna",
+      "company": "Empresa",
+      "email": "E-mail",
+      "phone": "Telefone",
+      "personStreet": "Endereço: rua",
+      "personZip": "Endereço: CEP",
+      "personCity": "Endereço: cidade",
+      "iban": "IBAN",
+      "accountHolder": "Titular da conta",
+      "personType": "Papel (inquilino, proprietário …)",
+      "note": "Nota",
+      "leaseStart": "Início do contrato",
+      "leaseEnd": "Fim do contrato",
+      "rentCold": "Aluguel base",
+      "prepayNk": "Adiantamento de despesas",
+      "prepayHk": "Adiantamento de aquecimento",
+      "deposit": "Caução",
+      "personCount": "Número de pessoas"
+    },
+    "issue": {
+      "propertyMissing": "Unidade “{value}” sem imóvel: mapeie a coluna do imóvel ou escolha um imóvel acima",
+      "unitMissing": "Contrato sem unidade: mapeie a coluna da unidade",
+      "invalid": "{field}: “{value}” ilegível, o campo fica vazio",
+      "assumedStart": "Sem início do contrato no arquivo: início definido para o mês atual, corrija no contrato",
+      "empty": "Linha sem dados aproveitáveis ignorada"
+    },
+    "system": {
+      "generic": "No programa anterior, exporte as listas de imóveis, unidades, inquilinos ou proprietários e a lista de inquilinos com aluguéis para Excel (.xlsx) ou CSV e leia-as aqui uma após a outra. Os nomes das colunas não importam: são detectados e podem ser mapeados manualmente.",
+      "domus1000": "O Domus 1000 guarda tudo em um banco Access (HV-DAT.mdb ou .accdb; o caminho aparece na tela inicial em “Aktuelle Datenbank”). Envie esse arquivo diretamente: o HaVeWa lista todas as tabelas, você as escolhe uma após a outra e confere o mapeamento. Ordem: imóveis, unidades, endereços, contratos. Mapeie também os números (nº do imóvel, nº do endereço), é assim que as tabelas se relacionam.\nAlternativa: exportar relatórios do Domus para Excel e salvar como .xlsx, ou ler a exportação do Zensus 2022.",
+      "domus4000": "No Domus 4000 / ERP escolha a aba “Datenexport” do relatório: gera um arquivo de texto separado por ponto e vírgula. Endereços pelo relatório “Adressen Export” (adressen.csv).",
+      "immoware24": "Adressbuch → Export (Kontakte.csv), Objektdaten → Objektübersicht → Export (Objektliste.csv), Auswertungen → Objektdaten → Belegungen → Mietverträge ou Eigentümerverträge. Escolha “CSV (utf-8)” ao exportar.",
+      "wincasa": "Menu principal → Verwaltung → Bewohner ou Eigentümer → botão “Export” no canto superior direito (CSV).",
+      "casavi": "O CSV de dados mestres (imóveis, unidades, contatos) gerado para o casavi pode ser lido diretamente.",
+      "zensus": "A exportação do censo alemão de 2022 de edifícios e moradias (CSV sem cabeçalho) existe em muitos programas, inclusive Domus 1000 e Immoware24. Contém edifícios, moradias, área, cômodos, aluguel base e nomes dos moradores, mas sem contatos e sem início do contrato."
+    }
   }
 }

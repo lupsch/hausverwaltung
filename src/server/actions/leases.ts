@@ -7,6 +7,7 @@ import { requireWriter } from "@/lib/rbac";
 import { pickCustom } from "@/lib/custom";
 import { answerRentIncrease, createRentIncrease } from "@/lib/rent-increase-db";
 import { depositInstallments } from "@/lib/deposit";
+import { syncReductionCharges } from "@/lib/api-ops";
 import {
   leaseCreateSchema,
   leaseUpdateSchema,
@@ -314,7 +315,6 @@ export async function deleteDeposit(fd: FormData): Promise<void> {
   revalidatePath("/", "layout");
 }
 
-// --- Mitbewohner (nicht Vertragspartei) ---
 const dayOrNull = (v: FormDataEntryValue | null) => {
   const s = String(v ?? "").trim();
   if (!s) return null;
@@ -322,6 +322,48 @@ const dayOrNull = (v: FormDataEntryValue | null) => {
   return Number.isNaN(d.getTime()) ? undefined : d;
 };
 
+// --- Mietminderung ---
+export async function saveReduction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireWriter();
+  const id = String(fd.get("id") ?? "");
+  const leaseId = String(fd.get("leaseId") ?? "");
+  const from = dayOrNull(fd.get("from"));
+  const to = dayOrNull(fd.get("to"));
+  const num = (k: string) => {
+    const s = String(fd.get(k) ?? "").trim().replace(",", ".");
+    return s ? Number(s) : null;
+  };
+  const pct = num("pct");
+  const amount = num("amount");
+  if (!from) return fail("Beginn fehlt");
+  if (to === undefined) return fail("Datum ungültig");
+  if (to && to < from) return fail("Ende vor Beginn");
+  if ((pct == null) === (amount == null)) return fail("Prozent oder Betrag angeben");
+  if (pct != null && !(pct > 0 && pct <= 100)) return fail("Prozent zwischen 0 und 100");
+  if (amount != null && !(amount > 0)) return fail("Betrag muss größer 0 sein");
+  if (!(await assertLease(user.tenantId, leaseId))) return fail("Vertrag nicht gefunden");
+  const data = { from, to, pct, amount, warm: fd.get("basis") !== "COLD", reason: String(fd.get("reason") ?? "").trim() || null };
+  const before = await prisma.rentReduction.findMany({ where: { tenantId: user.tenantId, leaseId } });
+  if (id) {
+    const r = await prisma.rentReduction.updateMany({ where: { id, tenantId: user.tenantId, leaseId }, data });
+    if (r.count === 0) return fail("Minderung nicht gefunden");
+  } else await prisma.rentReduction.create({ data: { tenantId: user.tenantId, leaseId, ...data } });
+  await syncReductionCharges(user.tenantId, leaseId, before);
+  return done();
+}
+
+export async function deleteReduction(fd: FormData): Promise<void> {
+  const user = await requireWriter();
+  const r = await prisma.rentReduction.findFirst({ where: { id: String(fd.get("id") ?? ""), tenantId: user.tenantId }, select: { id: true, leaseId: true } });
+  if (r) {
+    const before = await prisma.rentReduction.findMany({ where: { tenantId: user.tenantId, leaseId: r.leaseId } });
+    await prisma.rentReduction.delete({ where: { id: r.id } });
+    await syncReductionCharges(user.tenantId, r.leaseId, before);
+  }
+  revalidatePath("/", "layout");
+}
+
+// --- Mitbewohner (nicht Vertragspartei) ---
 /** Personenzahl am Stichtag: letzter Personenstand bis dahin, sonst die Zahl im Vertrag. */
 async function personsAt(leaseId: string, at: Date): Promise<number> {
   const o = await prisma.leaseOccupancy.findFirst({ where: { leaseId, validFrom: { lte: at } }, orderBy: { validFrom: "desc" }, select: { persons: true } });
@@ -360,12 +402,18 @@ export async function saveResident(_p: ActionState, fd: FormData): Promise<Actio
   if (before) await prisma.leaseResident.update({ where: { id }, data });
   else await prisma.leaseResident.create({ data: { tenantId: user.tenantId, leaseId, ...data } });
   // Personenstand mitführen: neue Ein-/Auszugsdaten als +1/−1
+  // ponytail: ein geändertes Datum nimmt die alte Verschiebung zurück; das setzt voraus, dass sie damals
+  // mitgeführt wurde. Sauberer wäre, die Personenzahl aus den Mitbewohnern abzuleiten.
   if (fd.get("adjustPersons") === "on") {
     const label = name ?? "Mitbewohner";
-    if (moveIn && +moveIn !== +(before?.moveIn ?? 0)) await shiftPersons(user.tenantId, leaseId, moveIn, 1, `Einzug ${label}`);
-    if (moveOut && +moveOut !== +(before?.moveOut ?? 0)) {
-      const after = new Date(moveOut.getTime() + 86_400_000);
-      await shiftPersons(user.tenantId, leaseId, after, -1, `Auszug ${label}`);
+    const dayAfter = (d: Date) => new Date(d.getTime() + 86_400_000);
+    if (+(moveIn ?? 0) !== +(before?.moveIn ?? 0)) {
+      if (before?.moveIn) await shiftPersons(user.tenantId, leaseId, before.moveIn, -1, `Einzug ${label}`);
+      if (moveIn) await shiftPersons(user.tenantId, leaseId, moveIn, 1, `Einzug ${label}`);
+    }
+    if (+(moveOut ?? 0) !== +(before?.moveOut ?? 0)) {
+      if (before?.moveOut) await shiftPersons(user.tenantId, leaseId, dayAfter(before.moveOut), 1, `Auszug ${label}`);
+      if (moveOut) await shiftPersons(user.tenantId, leaseId, dayAfter(moveOut), -1, `Auszug ${label}`);
     }
   }
   return done();
@@ -374,39 +422,5 @@ export async function saveResident(_p: ActionState, fd: FormData): Promise<Actio
 export async function deleteResident(fd: FormData): Promise<void> {
   const user = await requireWriter();
   await prisma.leaseResident.deleteMany({ where: { id: String(fd.get("id") ?? ""), tenantId: user.tenantId } });
-  revalidatePath("/", "layout");
-}
-
-// --- Mietminderung ---
-export async function saveReduction(_p: ActionState, fd: FormData): Promise<ActionState> {
-  const user = await requireWriter();
-  const id = String(fd.get("id") ?? "");
-  const leaseId = String(fd.get("leaseId") ?? "");
-  const from = dayOrNull(fd.get("from"));
-  const to = dayOrNull(fd.get("to"));
-  const num = (k: string) => {
-    const s = String(fd.get(k) ?? "").trim().replace(",", ".");
-    return s ? Number(s) : null;
-  };
-  const pct = num("pct");
-  const amount = num("amount");
-  if (!from) return fail("Beginn fehlt");
-  if (to === undefined) return fail("Datum ungültig");
-  if (to && to < from) return fail("Ende vor Beginn");
-  if ((pct == null) === (amount == null)) return fail("Prozent oder Betrag angeben");
-  if (pct != null && !(pct > 0 && pct <= 100)) return fail("Prozent zwischen 0 und 100");
-  if (amount != null && !(amount > 0)) return fail("Betrag muss größer 0 sein");
-  if (!(await assertLease(user.tenantId, leaseId))) return fail("Vertrag nicht gefunden");
-  const data = { from, to, pct, amount, warm: fd.get("basis") !== "COLD", reason: String(fd.get("reason") ?? "").trim() || null };
-  if (id) {
-    const r = await prisma.rentReduction.updateMany({ where: { id, tenantId: user.tenantId, leaseId }, data });
-    if (r.count === 0) return fail("Minderung nicht gefunden");
-  } else await prisma.rentReduction.create({ data: { tenantId: user.tenantId, leaseId, ...data } });
-  return done();
-}
-
-export async function deleteReduction(fd: FormData): Promise<void> {
-  const user = await requireWriter();
-  await prisma.rentReduction.deleteMany({ where: { id: String(fd.get("id") ?? ""), tenantId: user.tenantId } });
   revalidatePath("/", "layout");
 }

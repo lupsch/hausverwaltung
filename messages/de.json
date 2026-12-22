@@ -83,7 +83,8 @@
     "tenantChanges": "Mieterwechsel",
     "contracts": "Verträge",
     "review": "Umsätze prüfen",
-    "chart": "Kontenplan"
+    "chart": "Kontenplan",
+    "import": "Datenübernahme"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -149,11 +150,12 @@
     "currencyHint": "Gilt für alle Objekte dieses Mandanten. Bestehende Beträge bleiben unverändert.",
     "currencyConfirmation": "Ich bestätige, dass bestehende Buchungsbeträge bereits in der gewählten Währung vorliegen.",
     "currencyConfirmationRequired": "Bitte bestehende Beträge vor dem Währungswechsel bestätigen.",
-    "currencyInvalid": "Bitte EUR oder CZK wählen.",
+    "currencyInvalid": "Bitte EUR, CZK oder CHF wählen.",
     "currencyStale": "Die gespeicherte Währung hat sich geändert. Bitte Seite neu laden.",
     "currencyOptions": {
       "CZK": "Tschechische Krone (CZK)",
-      "EUR": "Euro (EUR)"
+      "EUR": "Euro (EUR)",
+      "CHF": "Schweizer Franken (CHF)"
     },
     "title": "Einstellungen",
     "subtitle": "Mandant und Benutzer",
@@ -189,9 +191,11 @@
     "tenantAddressPlaceholder": "z. B. Musterstraße 1, 12345 Musterstadt",
     "tenantPhone": "Telefon",
     "tenantPhonePlaceholder": "z. B. 030 1234567",
-    "tenantAddressHint": "Anschrift und Telefonnummer erscheinen im Briefkopf und auf erzeugten Dokumenten (z. B. Wohnungsgeberbestätigung, Mahnung).",
+    "tenantAddressHint": "Anschrift, Telefonnummer und Kontakt-E-Mail erscheinen im Briefkopf und auf erzeugten Dokumenten (z. B. Wohnungsgeberbestätigung, Mahnung). Ohne Kontakt-E-Mail steht dort die Absenderadresse aus den E-Mail-Einstellungen.",
     "tabBank": "Bank",
-    "tabLetters": "Briefversand"
+    "tabLetters": "Briefversand",
+    "tenantEmail": "Kontakt-E-Mail (optional)",
+    "tenantEmailPlaceholder": "z. B. info@hausverwaltung.de"
   },
   "account": {
     "changePassword": "Passwort ändern",
@@ -264,7 +268,13 @@
     "doneTitle": "Alles bereit!",
     "back": "Zurück",
     "next": "Weiter",
-    "skip": "Überspringen"
+    "skip": "Überspringen",
+    "importTitle": "Daten aus einem anderen System übernehmen",
+    "importText": "Objekte, Einheiten, Mieter, Eigentümer und Mietverträge aus Domus 1000, Immoware24, Win-CASA, Excel, CSV und anderen. Der Import startet direkt nach der ersten Anmeldung und lässt sich später jederzeit unter „Datenübernahme“ wiederholen.",
+    "importChoice": "Bisheriges System",
+    "importNone": "Kein Import, ich fange neu an",
+    "importPlanned": "Datenübernahme aus {system} nach der Anmeldung",
+    "or": "oder ein erstes Objekt von Hand anlegen"
   },
   "branding": {
     "title": "Erscheinungsbild",
@@ -419,7 +429,8 @@
     "letter": "Brief",
     "noCommunication": "Noch keine E-Mails mit diesem Kontakt.",
     "newMessage": "Neue Nachricht",
-    "received": "Empfangen"
+    "received": "Empfangen",
+    "salutation": "Anrede"
   },
   "personType": {
     "MIETER": "Mieter",
@@ -713,7 +724,8 @@
     "home": "Eigener",
     "active": "Aktiv",
     "switch": "Wechseln",
-    "actingHint": "Du arbeitest gerade in einem anderen Mandanten. Klick für Mandantenverwaltung."
+    "actingHint": "Du arbeitest gerade in einem anderen Mandanten. Klick für Mandantenverwaltung.",
+    "edit": "Mandant bearbeiten"
   },
   "bank": {
     "title": "Bank-Sync (Open Banking)",
@@ -1088,7 +1100,9 @@
     "hoa": "WEG-Informationen",
     "resolutions": "Beschlüsse",
     "noResolutions": "Keine Beschlüsse.",
-    "visitAt": "Handwerkertermin"
+    "visitAt": "Handwerkertermin",
+    "economics": "Wirtschaftliche Übersicht: {property}",
+    "occupancy": "{rented} von {total} Einheiten vermietet"
   },
   "tickets": {
     "history": "Verlauf",
@@ -1531,7 +1545,18 @@
     "serialRenters": "Alle Mieter · {name}",
     "serialOwners": "Alle Eigentümer · {name}",
     "serialHintRenters": "Ein Brief je laufendem Mietvertrag, an alle Mieter des Vertrags. Anschrift aus dem Kontakt, sonst die des Objekts. Platzhalter werden je Empfänger gefüllt; die Vorschau zeigt den ersten Brief.",
-    "serialHintOwners": "Ein Brief je Eigentümer, mit der im Kontakt hinterlegten Anschrift. Platzhalter werden je Empfänger gefüllt; die Vorschau zeigt den ersten Brief."
+    "serialHintOwners": "Ein Brief je Eigentümer, mit der im Kontakt hinterlegten Anschrift. Platzhalter werden je Empfänger gefüllt; die Vorschau zeigt den ersten Brief.",
+    "saveDraft": "Als Entwurf speichern",
+    "edit": "Brief bearbeiten",
+    "draftSaved": "Entwurf gespeichert",
+    "updated": "Brief aktualisiert",
+    "draft": "Entwurf",
+    "autoGreeting": "Begrüßung automatisch einfügen",
+    "greetingStyle": "Begrüßung",
+    "greetingHint": "Die Begrüßung steht als erster Absatz vor dem Text, bei mehreren Mietern eines Vertrags für alle. Im Text ersetzt '{{'mieter.anrede'}}' dieselbe Begrüßung.",
+    "greetingMissing": "Ohne Anrede (Frau/Herr) hinterlegt: {names}. Für sie gilt die Form ohne Anrede. Anrede unter Personen ergänzen.",
+    "greetingPreview": "Im Brief",
+    "greetingPreviewFirst": "Im ersten Brief"
   },
   "letterStatus": {
     "ENTWURF": "Erstellt",
@@ -2582,7 +2607,11 @@
     "person": "Person",
     "name": "Name",
     "note": "Notiz",
-    "adjustPersons": "Personenzahl anpassen"
+    "adjustPersons": "Personenzahl anpassen",
+    "moveIn": "Einzug",
+    "moveOut": "Auszug",
+    "movedIn": "Einzug {date}",
+    "movedOut": "Auszug {date}"
   },
   "reduction": {
     "title": "Mietminderung",
@@ -2602,5 +2631,125 @@
     "ofWarm": "der Warmmiete",
     "ofCold": "der Kaltmiete",
     "month": "Monat"
+  },
+  "salutation": {
+    "none": "— keine Angabe —",
+    "FRAU": "Frau",
+    "HERR": "Herr",
+    "DIVERS": "divers",
+    "FIRMA": "Firma"
+  },
+  "greeting": {
+    "title": "Begrüßung in Briefen und Mails",
+    "hint": "Form der automatischen Begrüßung und des Platzhalters '{{'mieter.anrede'}}'. Mit Anrede an der Person immer „Frau/Herr Nachname“ ohne Vornamen. Ohne Anrede: neutral und förmlich „Guten Tag Vorname Nachname“, persönlich „Hallo Vorname Nachname“; bei Firmen „Sehr geehrte Damen und Herren“.",
+    "style": "Begrüßungsform",
+    "style_NEUTRAL": "Neutral: Guten Tag Frau / Herr Nachname",
+    "style_FORMAL": "Förmlich: Sehr geehrte Frau / Sehr geehrter Herr Nachname",
+    "style_PERSONAL": "Persönlich: Liebe Frau / Lieber Herr Nachname (ohne Anrede: Hallo Vorname Nachname)",
+    "style_CUSTOM": "Eigene Form",
+    "custom": "Eigene Form",
+    "customHint": "Platzhalter: '{'anrede'}' (Frau/Herr), '{'vorname'}', '{'nachname'}'.",
+    "example": "Beispiel für Frau Anna Alt und Herrn Bert Alt",
+    "save": "Speichern",
+    "saved": "Gespeichert"
+  },
+  "migrate": {
+    "title": "Datenübernahme",
+    "subtitle": "Objekte, Einheiten, Personen und Mietverträge aus einem anderen System übernehmen",
+    "welcome": "Willkommen! Hier holen Sie Ihren Bestand aus dem bisherigen System. Sie können das auch später jederzeit nachholen.",
+    "step1": "1. Woher kommen die Daten?",
+    "step2": "2. Datei auswählen",
+    "step3": "3. Spalten zuordnen und übernehmen",
+    "file": "Datei (CSV, TXT, Excel .xlsx, Access .mdb/.accdb)",
+    "password": "Kennwort der Datenbank (falls geschützt)",
+    "read": "Datei lesen",
+    "reading": "Lese …",
+    "table": "Tabelle",
+    "tableRows": "{name} ({count} Zeilen)",
+    "tablesFound": "{count, plural, one {# Tabelle} other {# Tabellen}} gefunden. Nacheinander übernehmen: erst Objekte, dann Einheiten, Personen und Verträge.",
+    "targetProperty": "Objekt für Zeilen ohne Objektspalte",
+    "targetFromFile": "aus der Datei",
+    "notMapped": "— nicht übernehmen —",
+    "example": "z. B. {value}",
+    "mappingHint": "Die Spalten wurden automatisch erkannt. Bitte prüfen: Was zugeordnet ist, wird übernommen. Eine Zeile kann Objekt, Einheit, Person und Vertrag zugleich enthalten (Mieterliste) oder nur einen Teil.",
+    "preview": "Vorschau der Datei",
+    "check": "Prüfen (Probelauf)",
+    "run": "Importieren",
+    "running": "Läuft …",
+    "dryRunDone": "Probelauf: So würde importiert. Es wurde nichts gespeichert.",
+    "done": "Import abgeschlossen.",
+    "created": "neu",
+    "existing": "schon vorhanden",
+    "rowsRead": "{count} Zeilen gelesen",
+    "issuesTitle": "{count, plural, one {# Hinweis} other {# Hinweise}}",
+    "issueRow": "Zeile {row}",
+    "moreIssues": "… und {count} weitere",
+    "again": "Vorhandenes wird nie überschrieben. Dieselbe Datei kann erneut eingelesen werden, ohne dass Dubletten entstehen.",
+    "group": {
+      "property": "Objekt",
+      "unit": "Einheit",
+      "person": "Person",
+      "lease": "Mietvertrag"
+    },
+    "kind": {
+      "properties": "Objekte",
+      "units": "Einheiten",
+      "persons": "Personen",
+      "leases": "Mietverträge",
+      "owners": "Eigentümer-Zuordnungen"
+    },
+    "field": {
+      "propertyRef": "Objektnummer / ID",
+      "propertyName": "Objektname",
+      "propertyStreet": "Straße",
+      "propertyZip": "PLZ",
+      "propertyCity": "Ort",
+      "propertyType": "Objektart",
+      "management": "Verwaltungsart (Miet/WEG)",
+      "building": "Gebäude / Eingang",
+      "unitLabel": "Einheit (Nr. / Bezeichnung)",
+      "unitType": "Art der Einheit",
+      "area": "Fläche m²",
+      "rooms": "Zimmer",
+      "mea": "Miteigentumsanteil",
+      "personRef": "Personennummer / ID",
+      "salutation": "Anrede",
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "fullName": "Name in einer Spalte",
+      "company": "Firma",
+      "email": "E-Mail",
+      "phone": "Telefon",
+      "personStreet": "Anschrift: Straße",
+      "personZip": "Anschrift: PLZ",
+      "personCity": "Anschrift: Ort",
+      "iban": "IBAN",
+      "accountHolder": "Kontoinhaber",
+      "personType": "Rolle (Mieter, Eigentümer …)",
+      "note": "Notiz",
+      "leaseStart": "Mietbeginn",
+      "leaseEnd": "Mietende",
+      "rentCold": "Kaltmiete",
+      "prepayNk": "Vorauszahlung Nebenkosten",
+      "prepayHk": "Vorauszahlung Heizkosten",
+      "deposit": "Kaution",
+      "personCount": "Personenzahl"
+    },
+    "issue": {
+      "propertyMissing": "Einheit „{value}“ ohne Objekt: Objektspalte zuordnen oder oben ein Objekt wählen",
+      "unitMissing": "Mietvertrag ohne Einheit: Spalte für die Einheit zuordnen",
+      "invalid": "{field}: „{value}“ nicht lesbar, Feld bleibt leer",
+      "assumedStart": "Kein Mietbeginn in der Datei: Beginn auf den laufenden Monat gesetzt, bitte am Vertrag korrigieren",
+      "empty": "Zeile ohne verwertbare Angaben übersprungen"
+    },
+    "system": {
+      "generic": "Im bisherigen Programm die Listen für Objekte, Einheiten, Mieter bzw. Eigentümer und die Mieterliste mit Sollmieten nach Excel (.xlsx) oder CSV exportieren und hier nacheinander einlesen. Die Spaltennamen sind egal: sie werden erkannt und lassen sich von Hand zuordnen.",
+      "domus1000": "Domus 1000 speichert alles in einer Access-Datenbank (HV-DAT.mdb bzw. .accdb; der Pfad steht im Startbildschirm unter „Aktuelle Datenbank“). Laden Sie diese Datei direkt hoch: HaVeWa zeigt alle Tabellen, Sie wählen sie nacheinander aus und prüfen die Zuordnung der Spalten. Reihenfolge: Objekte, Einheiten, Adressen, Verträge. Nummern (Objekt-Nr., Adress-Nr.) mit zuordnen, darüber finden die Tabellen zueinander.\nAlternativ: Auswertungen in Domus nach Excel exportieren und als .xlsx speichern, oder den Zensus-2022-Export einlesen.",
+      "domus4000": "In Domus 4000 / ERP im Bericht das Register „Datenexport“ wählen: Es entsteht eine Textdatei mit Semikolon. Adressen über den Bericht „Adressen Export“ (adressen.csv).",
+      "immoware24": "Adressbuch → Export (Kontakte.csv), Objektdaten → Objektübersicht → Export (Objektliste.csv), Auswertungen → Objektdaten → Belegungen → Mietverträge bzw. Eigentümerverträge. Beim Export „CSV (utf-8)“ wählen.",
+      "wincasa": "Hauptmenü → Verwaltung → Bewohner bzw. Eigentümer → Schalter „Export“ oben rechts (CSV).",
+      "casavi": "Die Stammdaten-CSV (Liegenschaften, Einheiten, Kontakte), wie sie für casavi erzeugt wird, lässt sich direkt einlesen.",
+      "zensus": "Der Export für die Gebäude- und Wohnungszählung 2022 (CSV ohne Kopfzeile) ist in vielen Programmen vorhanden, auch in Domus 1000 und Immoware24. Er enthält Gebäude, Wohnungen, Fläche, Zimmer, Nettokaltmiete und Namen der Bewohner, aber keine Kontaktdaten und keinen Mietbeginn."
+    }
   }
 }

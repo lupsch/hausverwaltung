@@ -19,7 +19,7 @@ Abstimmung, Beschlusssammlung §24) · Dokumente (GoBD, E-Rechnung, Texterkennun
 (Tickets mit Workflow/Zeiterfassung, Handwerker, Wartung) · Verwalterhonorar ·
 Kautionskonten · Vorlagen/Serienbriefe · benutzerdefinierte Felder · Report-Manager ·
 Versicherungen · Grundsteuer · Zensus · Mieter-/Eigentümer-Portale ·
-camt.053-Import + DATEV-/SEPA-Export · Kalender · E-Mail (Ein-/Ausgang) · Briefe (DIN 5008, Versand per Pingen oder Deutsche Post) · Dashboard ·
+camt.053-Import + DATEV-/SEPA-Export · Datenübernahme aus anderen Systemen (Domus 1000, Excel, CSV, Zensus-Export) · Kalender · E-Mail (Ein-/Ausgang) · Briefe (DIN 5008, Versand per Pingen oder Deutsche Post) · Dashboard ·
 **REST-API + MCP-Server für KI-Agenten** (Token je Benutzer).
 
 ## Tech-Stack
@@ -38,6 +38,10 @@ npm run db:up               # Postgres via docker-compose.yml
 npm run db:migrate          # Migrationen anwenden
 npm run dev                 # http://localhost:3000
 ```
+
+Dev-Server von einem anderen Rechner aus öffnen (Server, VM, Handy)? Dessen Hostnamen oder IPs in
+`.env` unter `ALLOWED_DEV_ORIGINS` eintragen (kommagetrennt), sonst blockiert Next.js die
+Dev-Ressourcen und die Seite reagiert nicht.
 
 ## Ersteinrichtung — mit oder ohne Demo-Daten
 
@@ -224,7 +228,9 @@ entfernt wird).
 *App Store → Add source* mit
 `https://github.com/fgilde/hausverwaltung/releases/download/store/casaos-appstore.zip`. Das Archiv
 wird bei jedem Push aus [`store/casaos/`](store/casaos/) neu gebaut. Die App bringt ihre eigene
-Postgres mit; `AUTH_SECRET` im Installationsdialog ersetzen, denn der Wert im Paket ist öffentlich.
+Postgres mit. `AUTH_SECRET` leer lassen, dann erzeugt der Container beim ersten Start ein
+zufälliges (im Storage-Verzeichnis abgelegt), oder einen eigenen Wert setzen. Installationen mit dem
+Wert aus einem älteren Paket sollten einen neuen setzen: der war öffentlich.
 
 ### Cosmos
 

@@ -44,6 +44,9 @@ export async function unfinalizeStatement(_p: ActionState, fd: FormData): Promis
   const { propertyId, year } = parse(fd);
   const run = await prisma.statementRun.findFirst({ where: { tenantId: user.tenantId, propertyId, year }, select: { id: true } });
   if (!run) return { error: "Nicht festgeschrieben" };
+  // Verrechnete bzw. ausgezahlte Guthaben haben schon Buchungen: nach erneutem Festschreiben stünden sie wieder offen
+  if (await prisma.statementRunLine.count({ where: { runId: run.id, creditStatus: { in: ["VERRECHNET", "AUSGEZAHLT"] } } }))
+    return { error: "Erst die Guthaben zurücksetzen (verrechnet bzw. ausgezahlt), dann die Festschreibung aufheben" };
   await prisma.statementRun.delete({ where: { id: run.id } });
   await audit(user, "DELETE", "StatementRun", run.id, `Abrechnung ${year} Festschreibung aufgehoben`);
   revalidatePath("/", "layout");
@@ -103,14 +106,20 @@ export async function emailStatementToTenants(_p: ActionState, fd: FormData): Pr
   const ids: string[] = [];
   const sentKeys: string[] = [];
 
+  // Adressen von heute, nicht die aus dem festgeschriebenen Stand
+  const persons = await prisma.person.findMany({ where: { tenantId: user.tenantId, id: { in: st.units.flatMap((u) => u.renterPersonIds) } }, select: { id: true, email: true } });
+  const emailOf = new Map(persons.map((p) => [p.id, p.email]));
+
   for (const u of st.units) {
-    if (u.renterEmails.length === 0 || u.flatRate) continue; // Pauschale: keine Abrechnung (#110)
+    const emails = u.renterPersonIds.map((id) => emailOf.get(id)).filter((e): e is string => !!e);
+    if (emails.length === 0 || u.flatRate) continue; // Pauschale: keine Abrechnung (#110)
     const kind = u.balance >= 0 ? "Guthaben" : "Nachzahlung";
     // ponytail: neutrale Anrede mit Namen, bis es eine Anrede je Person gibt (#182)
     const body =
       `Guten Tag ${u.renterNames.join(" und ")},\n\n` +
       `anbei die Betriebskostenabrechnung ${st.period.label} für ${propName}, ${u.label}.\n\n` +
       `Umgelegte Kosten: ${money(u.allocated, "de", currency)}\n` +
+      (u.reduction ? `Mietminderung auf die Betriebskosten: ${money(-u.reduction, "de", currency)}\n` : "") +
       `Vorauszahlungen: ${money(u.prepayment, "de", currency)}\n` +
       `Ergebnis: ${money(Math.abs(u.balance), "de", currency)} ${kind}\n\n` +
       `Mit freundlichen Grüßen\n${st.property?.tenantName ?? ""}`;
@@ -141,7 +150,7 @@ export async function emailStatementToTenants(_p: ActionState, fd: FormData): Pr
     const msg = await prisma.emailMessage.create({
       data: {
         tenantId: user.tenantId,
-        toAddress: u.renterEmails.join(", "),
+        toAddress: emails.join(", "),
         subject: `Betriebskostenabrechnung ${st.period.label} · ${u.label}`,
         body,
         status: "ENTWURF",

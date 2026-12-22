@@ -34,8 +34,8 @@ import {
   RenterDatesDialog,
   RenterDialog,
   OccupancyDialog,
-  ResidentDialog,
   ReductionDialog,
+  ResidentDialog,
 } from "@/components/lease-dialogs";
 import { DeleteButton } from "@/components/delete-button";
 import { LinkedDocs } from "@/components/document-dialog";
@@ -55,8 +55,8 @@ import {
   applyAdjustment,
   deleteDeposit,
   deleteDepositDeduction,
-  deleteResident,
   deleteReduction,
+  deleteResident,
 } from "@/server/actions/leases";
 
 export default async function LeaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -75,8 +75,8 @@ export default async function LeaseDetailPage({ params }: { params: Promise<{ id
       renters: { include: { person: true } },
       components: { orderBy: [{ type: "asc" }, { effectiveDate: { sort: "asc", nulls: "first" } }] },
       occupancies: { orderBy: { validFrom: "asc" } },
-      residents: { include: { person: { select: { firstName: true, lastName: true } } }, orderBy: [{ moveIn: { sort: "asc", nulls: "first" } }] },
       reductions: { orderBy: { from: "asc" } },
+      residents: { include: { person: { select: { firstName: true, lastName: true } } }, orderBy: [{ moveIn: { sort: "asc", nulls: "first" } }] },
       documents: { select: { id: true, name: true, category: true, createdAt: true }, orderBy: { createdAt: "desc" } },
       adjustments: { orderBy: { effectiveDate: "asc" } },
       deposit: { include: { account: true, deductions: { orderBy: { createdAt: "asc" } } } },
@@ -226,7 +226,7 @@ export default async function LeaseDetailPage({ params }: { params: Promise<{ id
                     {r.note && <span className="text-muted-foreground"> · {r.note}</span>}
                     {(r.moveIn || r.moveOut) && (
                       <span className="block text-xs text-muted-foreground">
-                        {[r.moveIn && t("renter.movedIn", { date: date(r.moveIn, df) }), r.moveOut && t("renter.movedOut", { date: date(r.moveOut, df) })]
+                        {[r.moveIn && t("resident.movedIn", { date: date(r.moveIn, df) }), r.moveOut && t("resident.movedOut", { date: date(r.moveOut, df) })]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>

@@ -112,6 +112,7 @@ enum MeterType {
 enum Currency {
   EUR
   CZK
+  CHF
 }
 
 // Mandant = Verwaltungsfirma. Jede Domänen-Zeile trägt tenantId.
@@ -120,6 +121,7 @@ model Tenant {
   name       String
   address    String? // Anschrift der Verwaltung (z. B. Wohnungsgeberbestätigung, #41)
   phone      String? // optionale Telefonnummer, auf Briefen und Dokumenten (#76)
+  email      String? // Kontakt-E-Mail auf Briefen und Dokumenten; leer = SMTP-Absenderadresse
   createdAt  DateTime   @default(now())
   users      User[]
   properties Property[]
@@ -206,6 +208,10 @@ model Tenant {
   statementTextCredit   String?
   // Pflichtangaben im Brieffuß (#122), z. B. Registergericht, HRB, Geschäftsführer (§ 35a GmbHG)
   letterFooter          String?
+  // Begrüßung in Briefen und Mails (#170): NEUTRAL | FORMAL | PERSONAL | CUSTOM (null = NEUTRAL);
+  // greetingCustom = eigene Form mit {anrede}, {vorname}, {nachname}
+  greetingStyle         String?
+  greetingCustom        String?
 
   // true bei geseedeten Demo-Daten → öffentliche Marketing-Seite als Fallback
   isDemo Boolean @default(false)
@@ -237,10 +243,10 @@ model User {
   sessionsRevokedAt DateTime?
   // Kalender-Abo (ICS): Hash des geheimen Links, null = kein Abo
   calendarTokenHash String?        @unique
-  dashboardTiles    Json? // gewählte Dashboard-Kacheln in Reihenfolge, null = Standard
   createdAt         DateTime       @default(now())
 
   @@index([tenantId])
+  dashboardTiles    Json? // gewählte Dashboard-Kacheln in Reihenfolge, null = Standard
 }
 
 // In-App-Benachrichtigung für einen Benutzer (z. B. Schadensmeldung eingegangen).
@@ -335,6 +341,7 @@ model Property {
   expenseRules      ExpenseRule[]
   // Kappungsgrenze § 558 Abs. 3 BGB in % (#155): 20, in Gebieten mit Verordnung 15
   rentCapPercent    Int                   @default(20)
+  importRef         String? // Nummer/ID im Quellsystem (Datenübernahme): verknüpft Tabellen, verhindert Dubletten
   propertyTax       PropertyTax?
   noteEntries       Note[] // Notizen (#89)
   statementRuns     StatementRun[] // festgeschriebene NK-Abrechnungen
@@ -499,6 +506,7 @@ model Person {
   tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   firstName       String
   lastName        String
+  salutation      Salutation? // Anrede für die Begrüßung in Briefen und Mails (#170); leer = neutral
   email           String?
   phone           String?
   type            PersonType        @default(SONSTIGE) // Kontaktgruppe (Adressbuch)
@@ -506,10 +514,11 @@ model Person {
   iban            String? // Bankverbindung (#45)
   accountHolder   String? // Kontoinhaber, kann vom Kontaktnamen abweichen
   address         String? // Postanschrift ohne Namen, zeilenweise (Briefe, #58)
+  importRef       String? // Nummer/ID im Quellsystem (Datenübernahme)
   owners          Owner[]
   partnerships    PropertyPartner[]
-  residentOf      LeaseResident[]
   renters         Renter[]
+  residentOf      LeaseResident[]
   mandates        SepaMandate[]
   users           User[]
   documents       Document[]
@@ -1093,42 +1102,6 @@ model PropertyKeySetting {
   @@index([tenantId])
 }
 
-// Mitbewohner (nicht Vertragspartei), z. B. Partner, Kinder
-model LeaseResident {
-  id        String    @id @default(cuid())
-  tenantId  String
-  leaseId   String
-  lease     Lease     @relation(fields: [leaseId], references: [id], onDelete: Cascade)
-  personId  String?
-  person    Person?   @relation(fields: [personId], references: [id], onDelete: SetNull)
-  name      String?
-  moveIn    DateTime?
-  moveOut   DateTime?
-  note      String?
-  createdAt DateTime  @default(now())
-
-  @@index([tenantId])
-  @@index([leaseId])
-}
-
-// Mietminderung je Vertrag
-model RentReduction {
-  id        String    @id @default(cuid())
-  tenantId  String
-  leaseId   String
-  lease     Lease     @relation(fields: [leaseId], references: [id], onDelete: Cascade)
-  from      DateTime
-  to        DateTime?
-  pct       Decimal?  @db.Decimal(5, 2)
-  amount    Decimal?  @db.Decimal(10, 2) // fester Betrag je Monat
-  warm      Boolean   @default(true) // Basis Bruttomiete (BGH) oder nur Kaltmiete
-  reason    String?
-  createdAt DateTime  @default(now())
-
-  @@index([tenantId])
-  @@index([leaseId])
-}
-
 // Vertrag mit einem Dienstleister/Versorger (Hausreinigung, Stadtwerke …)
 model Contract {
   id            String        @id @default(cuid())
@@ -1554,6 +1527,14 @@ model AuditLog {
 
 // ---------- E-Mail-Postausgang ----------
 
+// Anrede einer Person (#170)
+enum Salutation {
+  FRAU
+  HERR
+  DIVERS
+  FIRMA
+}
+
 enum LetterStatus {
   ENTWURF // nur PDF erstellt
   GEPLANT // im Postausgang, Versand nach Verzögerung (#79)
@@ -1572,7 +1553,10 @@ model Letter {
   recipient    String // Anschrift, Zeilen durch \n getrennt
   subject      String
   body         String
-  documentId   String?
+  place        String? // Ort in der Datumszeile (Entwürfe: PDF wird erst beim Erstellen erzeugt)
+  letterDate   String? // Datumszeile wie eingegeben
+  fixedPdf     Boolean             @default(false) // PDF nicht aus dem Brieftext (Abrechnung per Post), Text nicht bearbeitbar
+  documentId   String? // Brief-PDF; null = Entwurf ohne PDF
   document     Document?           @relation("LetterPdf", fields: [documentId], references: [id], onDelete: SetNull)
   attachments  Document[]          @relation("LetterAttachments") // Anlagen, beim Versand angehängt (#66)
   provider     String? // PINGEN | EPOST, null = nur PDF
@@ -2111,4 +2095,40 @@ model CostBooking {
   @@unique([tenantId, externalId])
   @@index([costEntryId])
   @@index([paymentId])
+}
+
+// Mietminderung (§ 536 BGB): mindert die monatliche Sollstellung
+model RentReduction {
+  id        String    @id @default(cuid())
+  tenantId  String
+  leaseId   String
+  lease     Lease     @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  from      DateTime
+  to        DateTime?
+  pct       Decimal?  @db.Decimal(5, 2)
+  amount    Decimal?  @db.Decimal(10, 2) // fester Betrag je Monat
+  warm      Boolean   @default(true) // Basis Bruttomiete (BGH) oder nur Kaltmiete
+  reason    String?
+  createdAt DateTime  @default(now())
+
+  @@index([tenantId])
+  @@index([leaseId])
+}
+
+// Mitbewohner: wohnt mit, ist aber keine Vertragspartei
+model LeaseResident {
+  id        String    @id @default(cuid())
+  tenantId  String
+  leaseId   String
+  lease     Lease     @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  personId  String?
+  person    Person?   @relation(fields: [personId], references: [id], onDelete: SetNull)
+  name      String?
+  moveIn    DateTime?
+  moveOut   DateTime?
+  note      String?
+  createdAt DateTime  @default(now())
+
+  @@index([tenantId])
+  @@index([leaseId])
 }
