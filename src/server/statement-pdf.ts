@@ -89,6 +89,8 @@ export type StatementPdfInput = Head & {
   allocated: number;
   prepayment: number;
   balance: number;
+  /** Mietminderung auf die Betriebskosten */
+  reduction?: number;
   notes: string[];
   /** Eigentümer/Vermieter, für den die Verwaltung abrechnet (#121) */
   landlord?: string;
@@ -117,15 +119,18 @@ export function statementPdf(s: StatementPdfInput): Promise<Buffer> {
   }
   doc.moveDown(1);
 
+  // Zeitanteil nur, wenn das Mietverhältnis nicht den ganzen Zeitraum umfasst
+  const timed = s.rows.some((r) => r.share);
   table(
     doc,
-    [{ w: 48 }, { w: 22, align: "right" }, { w: 53 }, { w: 20, align: "right" }, { w: 22, align: "right" }],
-    ["Kostenart", "Gesamtkosten", "Schlüssel / Ihr Anteil", "Zeitanteil", "Ihre Kosten"],
-    s.rows.map((r) => [r.label, amount(r.total), `${r.key}: ${r.basis}`, r.share, amount(r.amount)]),
+    [{ w: 48 }, { w: 22, align: "right" }, { w: timed ? 53 : 73 }, ...(timed ? [{ w: 20, align: "right" as const }] : []), { w: 22, align: "right" }],
+    ["Kostenart", "Gesamtkosten", "Schlüssel / Ihr Anteil", ...(timed ? ["Zeitanteil"] : []), "Ihre Kosten"],
+    s.rows.map((r) => [r.label, amount(r.total), `${r.key}: ${r.basis}`, ...(timed ? [r.share] : []), amount(r.amount)]),
   );
   doc.moveDown(0.5);
   sums(doc, [
     { label: "Ihre Betriebskosten", value: amount(s.allocated) },
+    ...(s.reduction ? [{ label: "abzüglich Mietminderung (anteilig auf die Betriebskosten)", value: amount(-s.reduction) }] : []),
     { label: "abzüglich Ihrer Vorauszahlungen", value: amount(s.prepayment ? -s.prepayment : 0) },
     {
       label: s.balance >= 0 ? "Guthaben zu Ihren Gunsten" : "Nachzahlung",
@@ -226,7 +231,7 @@ export async function statementPdfFor(tenantId: string, propertyId: string, year
   const t = await prisma.tenant.findUnique({
     where: { id: tenantId },
     select: {
-      name: true, address: true, phone: true, smtpFrom: true, heatingConsumptionPct: true, currency: true,
+      name: true, address: true, phone: true, email: true, smtpFrom: true, heatingConsumptionPct: true, currency: true,
       statementTextDue: true, statementTextCredit: true, letterFooter: true,
     },
   });
@@ -294,6 +299,7 @@ export async function statementPdfFor(tenantId: string, propertyId: string, year
       allocated: u.allocated,
       prepayment: u.prepayment,
       balance: u.balance,
+      reduction: u.reduction,
       notes,
       landlord,
       paymentText: statementPaymentText({
