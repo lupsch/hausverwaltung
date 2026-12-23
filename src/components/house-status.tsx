@@ -42,7 +42,7 @@ export async function HouseStatusCard({ measures, house, df }: { measures: Measu
                 </TableCell>
                 {house && (
                   <TableCell>
-                    {r.measure.unitId ? <Link href={`/units/${r.measure.unitId}`} className="hover:underline">{r.measure.unit?.label}</Link> : t("unitFile.house")}
+                    {r.measure.unitId ? <Link href={`/units/${r.measure.unitId}?tab=file`} className="hover:underline">{r.measure.unit?.label}</Link> : t("unitFile.house")}
                   </TableCell>
                 )}
                 <TableCell className="tabular-nums">{date(r.date, df)}</TableCell>
@@ -73,7 +73,7 @@ export async function LeaseMeasuresCard({ tenantId, unitId, fmt }: { tenantId: s
     <Card data-testid="lease-measures">
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
         <CardTitle className="text-base">{t("unitFile.measures")}</CardTitle>
-        <Button size="sm" variant="outline" render={<Link href={`/units/${unitId}`} />}>{t("unitFile.title")}</Button>
+        <Button size="sm" variant="outline" render={<Link href={`/units/${unitId}?tab=file`} />}>{t("unitFile.title")}</Button>
       </CardHeader>
       <CardContent className={measures.length ? "p-0" : undefined}>
         {measures.length === 0 ? (
@@ -85,7 +85,7 @@ export async function LeaseMeasuresCard({ tenantId, unitId, fmt }: { tenantId: s
                 <TableRow key={x.id}>
                   <TableCell className="w-28 tabular-nums">{date(x.startDate, fmt.df)}</TableCell>
                   <TableCell className="whitespace-normal">
-                    <Link href={`/units/${unitId}#measure-${x.id}`} className="hover:underline">{x.title}</Link>
+                    <Link href={`/units/${unitId}?tab=file#measure-${x.id}`} className="hover:underline">{x.title}</Link>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{x.contractor?.name ?? ""}</TableCell>
                   <TableCell className="text-right tabular-nums">{money(measureTotal(x), fmt.locale, fmt.currency)}</TableCell>

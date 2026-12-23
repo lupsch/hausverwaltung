@@ -82,7 +82,7 @@ export default async function LeasingPage() {
                 {vacantUnits.map((u) => (
                   <Link
                     key={u.id}
-                    href={`/units/${u.id}`}
+                    href={`/units/${u.id}?tab=file`}
                     className="flex items-center justify-between rounded-md border px-3 py-2 text-sm hover:bg-muted"
                   >
                     <span>

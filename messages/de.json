@@ -529,7 +529,9 @@
     "occupancyStart": "ab Vertragsbeginn ({date})",
     "occupancyFromDate": "ab {date}",
     "persons": "{count, plural, =1 {1 Person} other {# Personen}}",
-    "newPerson": "Neue Person anlegen"
+    "newPerson": "Neue Person anlegen",
+    "extras": "Nebenkosten u. a.",
+    "endsSoon": "In 90 Tagen"
   },
   "rentComponent": {
     "title": "Miet-Bestandteile",
@@ -2361,7 +2363,8 @@
     "count": "{total} Einträge",
     "countFiltered": "{visible} von {total}",
     "noMatches": "Keine Treffer",
-    "csvHint": "Angezeigte Zeilen als CSV herunterladen"
+    "csvHint": "Angezeigte Zeilen als CSV herunterladen",
+    "sum": "Summe"
   },
   "costAccounts": {
     "account": "Konto",
@@ -2657,7 +2660,11 @@
     "noPayments": "Keine Zahlungen zugeordnet.",
     "history": "Betragsverlauf",
     "since": "ab {date}",
-    "overdue": "Zahlung überfällig – letzte Zahlung am {date}."
+    "overdue": "Zahlung überfällig – letzte Zahlung am {date}.",
+    "due": {
+      "maintenance": "Fällige Wartungen",
+      "notice": "Kündigungsfristen"
+    }
   },
   "resident": {
     "title": "Mitbewohner",
@@ -2852,5 +2859,12 @@
     "credit": "Guthaben",
     "backpay": "Nachzahlung",
     "notSent": "Nicht versendet"
+  },
+  "unitTabs": {
+    "overview": "Übersicht",
+    "file": "Wohnungsakte",
+    "meters": "Zähler",
+    "documents": "Dokumente",
+    "notes": "Notizen"
   }
 }

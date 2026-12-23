@@ -123,7 +123,7 @@ export default async function PropertyMetersPage({
                       <TableCell>
                         {m.unit ? (
                           <>
-                            <Link href={`/units/${m.unit.id}`} className="font-medium hover:underline">
+                            <Link href={`/units/${m.unit.id}?tab=meters`} className="font-medium hover:underline">
                               {m.unit.label}
                             </Link>
                             <div className="text-xs text-muted-foreground">{m.unit.building.name}</div>

@@ -5,6 +5,7 @@ import type { leaseAccount } from "@/lib/lease-account";
 import { prisma } from "@/lib/prisma";
 import { date, money } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { TabNav } from "@/components/tab-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,24 +18,7 @@ export const leaseTab = (v: string | undefined): LeaseTab => ((LEASE_TABS as rea
 /** Reiter eines Mietvertrags, mit Anzahl wo es eine gibt. */
 export async function LeaseNav({ leaseId, active, counts }: { leaseId: string; active: LeaseTab; counts: Partial<Record<LeaseTab, number>> }) {
   const t = await getTranslations("leaseTabs");
-  return (
-    <nav className="flex gap-1 overflow-x-auto border-b" data-testid="lease-nav">
-      {LEASE_TABS.map((k) => (
-        <Link
-          key={k}
-          href={`/leases/${leaseId}${k === "overview" ? "" : `?tab=${k}`}`}
-          data-testid={`lease-tab-${k}`}
-          className={cn(
-            "-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors",
-            active === k ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {t(k)}
-          {counts[k] ? <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{counts[k]}</span> : null}
-        </Link>
-      ))}
-    </nav>
-  );
+  return <TabNav base={`/leases/${leaseId}`} testId="lease" active={active} tabs={LEASE_TABS.map((k) => ({ key: k, label: t(k), count: counts[k] }))} />;
 }
 
 type Fmt = { locale: string; currency: string; df: string };

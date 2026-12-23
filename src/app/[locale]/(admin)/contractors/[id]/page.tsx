@@ -115,7 +115,7 @@ export default async function ContractorPage({ params }: { params: Promise<{ id:
                   <TableRow key={x.id}>
                     <TableCell className="w-28 tabular-nums">{date(x.startDate, df)}</TableCell>
                     <TableCell>
-                      <Link href={x.unit ? `/units/${x.unit.id}` : `/properties/${x.property.id}`} className="hover:underline">
+                      <Link href={x.unit ? `/units/${x.unit.id}?tab=file#measure-${x.id}` : `/properties/${x.property.id}/file#measure-${x.id}`} className="hover:underline">
                         {x.title}
                       </Link>
                     </TableCell>

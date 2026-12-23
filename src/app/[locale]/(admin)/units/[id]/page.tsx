@@ -24,14 +24,24 @@ import { LeaseDialog } from "@/components/lease-dialogs";
 import { DeleteButton } from "@/components/delete-button";
 import { CalibrationBadge } from "@/components/meter-badges";
 import { deleteMeter, deleteReading } from "@/server/actions/objects";
+import { TabNav } from "@/components/tab-nav";
+import { DocumentList } from "@/components/document-list";
+import { DocumentDialog } from "@/components/document-dialog";
+import { rentColdAt } from "@/lib/rent-components";
 import { UnitFile } from "@/components/unit-file";
+
+const UNIT_TABS = ["overview", "file", "meters", "documents", "notes"] as const;
 
 export default async function UnitDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }) {
   const { id } = await params;
+  const wanted = (await searchParams).tab;
+  const tab = UNIT_TABS.find((k) => k === wanted) ?? "overview";
   const user = await requireUser();
   // Notizen (#89)
   const notes = await prisma.note.findMany({
@@ -50,8 +60,9 @@ export default async function UnitDetailPage({
       building: { include: { property: true } },
       leases: {
         orderBy: { startDate: "desc" },
-        include: { renters: { include: { person: true } } },
+        include: { renters: { include: { person: true } }, adjustments: { select: { type: true, effectiveDate: true, newRentCold: true, applied: true, status: true } } },
       },
+      documents: { select: { id: true, name: true, category: true, createdAt: true }, orderBy: { createdAt: "desc" } },
       meters: {
         orderBy: { createdAt: "asc" },
         include: { readings: { orderBy: { date: "desc" } }, replaces: { select: { serialNo: true } }, replacedBy: { select: { serialNo: true } } },
@@ -78,6 +89,8 @@ export default async function UnitDetailPage({
     }),
   ]);
   const personOpts = persons.map((p) => ({ value: p.id, label: `${p.lastName}${p.firstName ? `, ${p.firstName}` : ""}` }));
+  const canWrite = roleAllows(user.role, WRITE_ROLES);
+  const now = new Date();
   const unitCustom = (unit.custom as Record<string, string>) ?? {};
 
   return (
@@ -102,7 +115,18 @@ export default async function UnitDetailPage({
         </div>
       </div>
 
-      {unitDefs.length > 0 && (
+      <TabNav
+        base={`/units/${unit.id}`}
+        testId="unit"
+        active={tab}
+        tabs={UNIT_TABS.map((k) => ({ key: k, label: t(`unitTabs.${k}`), count: { meters: unit.meters.filter((x) => !x.removedAt).length, documents: unit.documents.length, notes: notes.length }[k as string] }))}
+      />
+
+      {tab === "overview" && notes.some((n) => n.pinned) && (
+        <NoteCards canWrite={canWrite} notes={notes.filter((n) => n.pinned).map((n) => ({ ...n, documentCount: n._count.documents }))} />
+      )}
+
+      {tab === "overview" && unitDefs.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">{t("customFields.title")}</CardTitle>
@@ -118,8 +142,8 @@ export default async function UnitDetailPage({
         </Card>
       )}
 
-      {/* Mietverhältnisse */}
-      <Card>
+      {/* Mietverhältnisse, auch frühere */}
+      {tab === "overview" && <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="flex items-center gap-2 text-base">
             <FileSignature className="size-4" />
@@ -142,16 +166,16 @@ export default async function UnitDetailPage({
                     t("common.none")}
                 </span>
                 <span className="text-muted-foreground">
-                  {money(Number(l.rentCold), locale, currency)} · {date(l.startDate, df)}
+                  {money(rentColdAt(l.rentCold, l.adjustments, l.endDate && l.endDate < now ? l.endDate : now), locale, currency)} · {date(l.startDate, df)}
                   {l.endDate ? ` – ${date(l.endDate, df)}` : ""}
                 </span>
               </Link>
             ))
           )}
         </CardContent>
-      </Card>
+      </Card>}
 
-      <Card>
+      {tab === "meters" && <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="flex items-center gap-2 text-base">
             <Gauge className="size-4" />
@@ -229,24 +253,32 @@ export default async function UnitDetailPage({
             ))
           )}
         </CardContent>
-      </Card>
+      </Card>}
 
       {/* Wohnungsakte (Issue 07) */}
-      <UnitFile unitId={unit.id} tenantId={user.tenantId} canWrite={roleAllows(user.role, WRITE_ROLES)} fmt={{ locale, currency, df }} />
+      {tab === "file" && <UnitFile unitId={unit.id} tenantId={user.tenantId} canWrite={canWrite} fmt={{ locale, currency, df }} />}
+
+      {tab === "documents" && <Card data-testid="unit-documents">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardTitle className="text-base">{t("documents.title")}</CardTitle>
+          {canWrite && <DocumentDialog properties={[]} units={[]} persons={[]} preset={{ link: "", propertyId: unit.building.propertyId, unitId: unit.id }} />}
+        </CardHeader>
+        <CardContent className="space-y-1.5"><DocumentList documents={unit.documents} df={df} /></CardContent>
+      </Card>}
 
       {/* Notizen (#89) */}
-      <Card>
+      {tab === "notes" && <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-base">{t("notes.title")}</CardTitle>
-          {roleAllows(user.role, WRITE_ROLES) && <NoteDialog preset={{ unitId: id }} />}
+          {canWrite && <NoteDialog preset={{ unitId: id }} />}
         </CardHeader>
         <CardContent>
           <NoteCards
-            canWrite={roleAllows(user.role, WRITE_ROLES)}
+            canWrite={canWrite}
             notes={notes.map((n) => ({ ...n, documentCount: n._count.documents }))}
           />
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }

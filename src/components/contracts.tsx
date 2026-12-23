@@ -121,7 +121,7 @@ type Row = {
  * Gemeinsame Vertragsliste: eigene Verträge, Versicherungen und Wartungsverträge, filterbar nach Art.
  * Mit `propertyId` nur die des Objekts.
  */
-export async function ContractsList({ tenantId, propertyId, kind, canWrite }: { tenantId: string; propertyId?: string; kind?: string; canWrite: boolean }) {
+export async function ContractsList({ tenantId, propertyId, kind, due: dueFilter, canWrite }: { tenantId: string; propertyId?: string; kind?: string; due?: string; canWrite: boolean }) {
   const t = await getTranslations();
   const locale = await getLocale();
   const df = await getDateLocale(locale);
@@ -135,7 +135,13 @@ export async function ContractsList({ tenantId, propertyId, kind, canWrite }: { 
     prisma.insurance.findMany({ where, include: { property: { select: { name: true } } } }),
     prisma.maintenanceContract.findMany({ where, include: { property: { select: { name: true } }, contractor: { select: { name: true } } } }),
   ]);
-  const rows: Row[] = [
+  const now = new Date();
+  // wie die Dashboard-Kacheln: fällige Wartungen und Kündigungsfristen in den nächsten 90 Tagen
+  const isDue = {
+    maintenance: (r: Row) => !!r.next && r.next < now,
+    notice: (r: Row) => r.active && !!r.notice && !!r.end && r.end >= now && r.notice >= now && +r.notice - +now <= 90 * 86_400_000,
+  }[dueFilter ?? ""];
+  const all: Row[] = [
     ...contracts.map((c) => ({
       key: c.id, kind: c.kind, name: c.name, sub: c.customerNo ? `${t("contracts.customerNo")} ${c.customerNo}` : null, property: c.property?.name ?? null,
       provider: c.contractor?.name ?? null, amount: c.amount == null ? null : Number(c.amount), per: c.interval ? t(`contracts.every.${c.interval}`) : null,
@@ -149,19 +155,19 @@ export async function ContractsList({ tenantId, propertyId, kind, canWrite }: { 
       key: m.id, kind: "WARTUNG", name: m.title, sub: null, property: m.property.name, provider: m.contractor?.name ?? null,
       amount: null, per: t("contracts.everyN", { n: m.intervalMonths }), end: null, notice: null, next: m.nextDue, href: "/tickets", active: true, payments: 0,
     })),
-  ]
-    .filter((r) => !kind || r.kind === kind)
+  ];
+  const rows = all
+    .filter((r) => (!kind || r.kind === kind) && (!isDue || isDue(r)))
     .sort((a, b) => Number(b.active) - Number(a.active) || a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
   const counts = new Map<string, number>();
   for (const r of [...contracts.map((c) => c.kind), ...insurances.map(() => "VERSICHERUNG"), ...maintenance.map(() => "WARTUNG")]) counts.set(r, (counts.get(r) ?? 0) + 1);
   const base = propertyId ? `/properties/${propertyId}/contracts` : "/contracts";
-  const now = new Date();
 
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <div className="flex flex-wrap gap-1" data-testid="contract-filter">
-          <Button size="sm" variant={!kind ? "secondary" : "ghost"} render={<Link href={base} />}>
+          <Button size="sm" variant={!kind && !isDue ? "secondary" : "ghost"} render={<Link href={base} />}>
             {t("common.all")} ({contracts.length + insurances.length + maintenance.length})
           </Button>
           {CONTRACT_KINDS.filter((k) => counts.get(k)).map((k) => (
@@ -169,6 +175,7 @@ export async function ContractsList({ tenantId, propertyId, kind, canWrite }: { 
               {t(`contracts.kinds.${k}`)} ({counts.get(k)})
             </Button>
           ))}
+          {isDue && <Button size="sm" variant="secondary" render={<Link href={base} />} data-testid="contract-due">{t(`contracts.due.${dueFilter as "maintenance" | "notice"}`)} ({rows.length})</Button>}
         </div>
         {canWrite && <ContractDialog tenantId={tenantId} propertyId={propertyId} />}
       </CardHeader>

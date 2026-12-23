@@ -529,7 +529,9 @@
     "occupancyStart": "desde o início do contrato ({date})",
     "occupancyFromDate": "a partir de {date}",
     "persons": "{count, plural, =1 {1 pessoa} other {# pessoas}}",
-    "newPerson": "Criar nova pessoa"
+    "newPerson": "Criar nova pessoa",
+    "extras": "Encargos etc.",
+    "endsSoon": "Em 90 dias"
   },
   "rentComponent": {
     "title": "Componentes do aluguel",
@@ -2361,7 +2363,8 @@
     "count": "{total} registros",
     "countFiltered": "{visible} de {total}",
     "noMatches": "Nenhum resultado",
-    "csvHint": "Baixar as linhas exibidas como CSV"
+    "csvHint": "Baixar as linhas exibidas como CSV",
+    "sum": "Total"
   },
   "costAccounts": {
     "account": "Conta",
@@ -2657,7 +2660,11 @@
     "noPayments": "Nenhum pagamento atribuído.",
     "history": "Histórico de valores",
     "since": "a partir de {date}",
-    "overdue": "Pagamento atrasado – último pagamento em {date}."
+    "overdue": "Pagamento atrasado – último pagamento em {date}.",
+    "due": {
+      "maintenance": "Manutenções vencidas",
+      "notice": "Prazos de rescisão"
+    }
   },
   "resident": {
     "title": "Co-residentes",
@@ -2852,5 +2859,12 @@
     "credit": "Crédito",
     "backpay": "Pagamento adicional",
     "notSent": "Não enviado"
+  },
+  "unitTabs": {
+    "overview": "Visão geral",
+    "file": "Ficha da unidade",
+    "meters": "Medidores",
+    "documents": "Documentos",
+    "notes": "Notas"
   }
 }
