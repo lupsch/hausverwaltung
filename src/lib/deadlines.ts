@@ -23,7 +23,8 @@ export type DeadlineKind =
   | "TICKET_REMINDER"
   | "LOAN_FIXED"
   | "METER_CALIBRATION"
-  | "BANK_CONSENT";
+  | "BANK_CONSENT"
+  | "PAYMENT_REVIEW";
 
 /** Gruppen im Kalender: Farbe und Ein-/Ausblenden. */
 export type CalendarGroup = "appointment" | "lease" | "maintenance" | "meeting" | "deadline";
@@ -65,6 +66,8 @@ export type DeadlineInput = {
   /** eingebaute Zähler; gleicher Ablauf im selben Objekt ist eine Frist */
   meters?: { propertyId: string; property: string; calibratedUntil: Date | null }[];
   bankLinks?: { id: string; bank: string; validUntil: Date | null }[];
+  /** Umsätze „Zur Prüfung“ mit Wiedervorlage */
+  payments?: { id: string; title: string; dueAt: Date | null }[];
 };
 
 const day = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
@@ -153,6 +156,8 @@ export function collectDeadlines(input: DeadlineInput, from: Date, to: Date): De
   meters.forEach(add);
   for (const b of input.bankLinks ?? [])
     if (b.validUntil) add({ kind: "BANK_CONSENT", date: day(b.validUntil), params: { bank: b.bank }, href: `/finances?tab=accounts`, id: `bank-${b.id}` });
+  for (const p of input.payments ?? [])
+    if (p.dueAt) add({ kind: "PAYMENT_REVIEW", date: day(p.dueAt), params: { title: p.title }, href: `/finances/review?view=flagged&id=${p.id}`, id: `payment-review-${p.id}` });
 
   return out.sort((a, b) => +a.date - +b.date || a.kind.localeCompare(b.kind));
 }

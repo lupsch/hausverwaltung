@@ -175,7 +175,10 @@ export async function reviewList(tenantId: string, view: ReviewView, id?: string
   const [rows, ctx, ...counts] = await Promise.all([
     prisma.payment.findMany({
       where: reviewWhere(tenantId, view),
-      orderBy: view === "done" ? [{ date: "desc" }, { createdAt: "desc" }] : [{ date: "asc" }, { createdAt: "asc" }],
+      orderBy: [
+        ...(view === "flagged" ? [{ flagDueAt: { sort: "asc", nulls: "last" } } as const] : []),
+        ...(view === "done" ? [{ date: "desc" } as const, { createdAt: "desc" } as const] : [{ date: "asc" } as const, { createdAt: "asc" } as const]),
+      ],
       take: 200, include: INCLUDE,
     }),
     suggestContext(tenantId),

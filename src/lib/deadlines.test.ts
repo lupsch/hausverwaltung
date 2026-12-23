@@ -101,12 +101,14 @@ describe("collectDeadlines", () => {
       loans: [{ id: "k", lender: "Musterbank", propertyId: "p", property: "Haus A", fixedUntil: d("2026-03-31") }],
       meters: [m("p", "2026-03-10"), m("p", "2026-03-10"), m("q", "2026-03-10"), m("p", "2027-03-10")],
       bankLinks: [{ id: "b", bank: "Musterbank", validUntil: d("2026-03-20") }],
+      payments: [{ id: "u", title: "Muster GmbH", dueAt: d("2026-03-25") }, { id: "v", title: "Ohne Frist", dueAt: null }],
     }, d("2026-03-01"), d("2026-03-31"));
     expect(out.map((x) => [x.kind, iso(x.date)])).toEqual([
-      ["TICKET_VISIT", "2026-03-02"], ["TICKET_DUE", "2026-03-05"], ["METER_CALIBRATION", "2026-03-10"], ["METER_CALIBRATION", "2026-03-10"], ["BANK_CONSENT", "2026-03-20"], ["LOAN_FIXED", "2026-03-31"],
+      ["TICKET_VISIT", "2026-03-02"], ["TICKET_DUE", "2026-03-05"], ["METER_CALIBRATION", "2026-03-10"], ["METER_CALIBRATION", "2026-03-10"], ["BANK_CONSENT", "2026-03-20"], ["PAYMENT_REVIEW", "2026-03-25"], ["LOAN_FIXED", "2026-03-31"],
     ]);
     expect(out[2].params).toEqual({ count: 2, property: "p" });
     expect(out[0].href).toBe("/tickets?q=Dach%20%26%20Rinne");
-    expect(out.map((x) => deadlineGroup(x.kind))).toEqual(["maintenance", "maintenance", "deadline", "deadline", "deadline", "deadline"]);
+    expect(out[5].href).toBe("/finances/review?view=flagged&id=u");
+    expect(out.map((x) => deadlineGroup(x.kind))).toEqual(["maintenance", "maintenance", "deadline", "deadline", "deadline", "deadline", "deadline"]);
   });
 });

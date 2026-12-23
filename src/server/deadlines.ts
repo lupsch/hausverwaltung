@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { collectDeadlines, type Deadline } from "@/lib/deadlines";
 
-/** Fristen eines Mandanten im Zeitraum (Kalenderseite und ICS-Abo). Darlehen und Bankzugang nur mit `finance` (Verwaltungsrollen). */
+/** Fristen eines Mandanten im Zeitraum (Kalenderseite und ICS-Abo). Darlehen, Bankzugang und Umsätze nur mit `finance` (Verwaltungsrollen). */
 export async function loadDeadlines(tenantId: string, from: Date, to: Date, finance: boolean): Promise<Deadline[]> {
   const range = { gte: from, lte: to };
-  const [leases, properties, insurances, tasks, maintenance, contracts, tickets, loans, meters, bankLinks] = await Promise.all([
+  const [leases, properties, insurances, tasks, maintenance, contracts, tickets, loans, meters, bankLinks, payments] = await Promise.all([
     prisma.lease.findMany({
       where: { tenantId, OR: [{ endDate: null }, { endDate: { gte: from } }] },
       select: {
@@ -31,6 +31,7 @@ export async function loadDeadlines(tenantId: string, from: Date, to: Date, fina
       select: { calibratedUntil: true, property: { select: { id: true, name: true } }, unit: { select: { building: { select: { property: { select: { id: true, name: true } } } } } } },
     }),
     finance ? prisma.bankLink.findMany({ where: { tenantId, consentValidUntil: range }, select: { id: true, aspspName: true, consentValidUntil: true } }) : [],
+    finance ? prisma.payment.findMany({ where: { tenantId, splitFromId: null, flaggedAt: { not: null }, flagDueAt: range }, select: { id: true, counterparty: true, reference: true, flagNote: true, flagDueAt: true } }) : [],
   ]);
   return collectDeadlines(
     {
@@ -53,6 +54,7 @@ export async function loadDeadlines(tenantId: string, from: Date, to: Date, fina
         return p ? [{ propertyId: p.id, property: p.name, calibratedUntil: m.calibratedUntil }] : [];
       }),
       bankLinks: bankLinks.map((b) => ({ id: b.id, bank: b.aspspName, validUntil: b.consentValidUntil })),
+      payments: payments.map((p) => ({ id: p.id, title: [p.counterparty || p.reference, p.flagNote].filter(Boolean).join(" · ") || "—", dueAt: p.flagDueAt })),
     },
     from,
     to,

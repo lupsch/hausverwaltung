@@ -573,7 +573,7 @@ export default async function FinancesPage({
                       {p.flaggedAt ? (
                         <Link href={`/finances/review?id=${p.id}`} className="mt-0.5 flex items-start gap-1 text-xs font-medium text-orange-700 hover:underline dark:text-orange-400" data-testid={`pay-flag-${p.id}`}>
                           <Flag className="mt-0.5 size-3.5 shrink-0" />
-                          {[t("review.view.flagged"), p.flagNote].filter(Boolean).join(": ")}
+                          {[[t("review.view.flagged"), p.flagDueAt && date(p.flagDueAt, df)].filter(Boolean).join(" · "), p.flagNote].filter(Boolean).join(": ")}
                         </Link>
                       ) : (
                         p.flagNote && <span className="mt-0.5 block text-xs italic">{p.flagNote}</span>

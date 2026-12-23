@@ -12,6 +12,7 @@ import { parseAmount } from "@/lib/transactions";
 import { allocateRent, type RentMode } from "@/lib/rent-allocate";
 import { accountDefaults } from "@/lib/cost-account";
 import { splitRest } from "@/lib/cost-split";
+import { shiftDue } from "@/lib/flag-due";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { ReviewDetail, ReviewView, Target } from "@/server/payment-review";
@@ -21,11 +22,11 @@ import {
 } from "@/server/actions/payment-review";
 
 type State = PaymentState | "suggested" | "flagged";
-export type WorkItem = { id: string; date: string; amount: string; inbound: boolean; title: string; text: string; state: State; short: string; /** Notiz, wenn zur Prüfung markiert */ flag: string | null };
+export type WorkItem = { id: string; date: string; amount: string; inbound: boolean; title: string; text: string; state: State; short: string; /** Notiz, wenn zur Prüfung markiert */ flag: string | null; /** Wiedervorlage */ due: string; dueNow: boolean };
 type Options = ReviewDetail & { accountOptions: { value: string; label: string }[] };
 type Selected = {
   id: string; inbound: boolean; amount: number; day: string; account: string; iban: string; counterparty: string; reference: string; note: string;
-  /** zur Prüfung markiert am */ flag: string | null; flagNote: string; booked: boolean;
+  /** zur Prüfung markiert am */ flag: string | null; flagNote: string; /** Wiedervorlage JJJJ-MM-TT, ohne Markierung der Vorschlag */ flagDue: string; today: string; booked: boolean;
   contractor: string; contract: { id: string; name: string } | null; assigned: boolean; lines: string[];
   deviation: { expected: string; pct: number | null } | null;
   suggestion: { kind: "rent"; leaseId: string; deposit: boolean; text: string } | { kind: Target["kind"]; target: Target; text: string } | null;
@@ -193,10 +194,11 @@ export function ReviewWorkspace({ view, counts, items, selected, locale, currenc
                     <StateBadge state={i.state} />
                     <span className="truncate">{i.short}</span>
                   </span>
-                  {i.flag != null && (i.flag || i.state !== "flagged") && (
+                  {i.flag != null && (i.flag || i.due || i.state !== "flagged") && (
                     <span className="flex items-center gap-1 text-xs text-orange-700 dark:text-orange-400">
                       <Flag className="size-3 shrink-0" />
-                      <span className="truncate">{i.flag || t("review.view.flagged")}</span>
+                      {i.due && <span className={cn("shrink-0 tabular-nums", i.dueNow && "font-semibold text-red-600 dark:text-red-400")} data-due-now={i.dueNow}>{i.due}</span>}
+                      <span className="truncate">{i.flag || (!i.due && t("review.view.flagged"))}</span>
                     </span>
                   )}
                 </button>
@@ -211,6 +213,16 @@ export function ReviewWorkspace({ view, counts, items, selected, locale, currenc
 }
 
 const Key = ({ k }: { k: string }) => <kbd className="hidden rounded border bg-muted px-1 font-sans text-[10px] text-muted-foreground lg:inline">{k}</kbd>;
+
+/** Wiedervorlage um einen Tag bzw. eine Woche schieben. */
+function DueButtons({ due, today, pending, onChange }: { due: string; today: string; pending: boolean; onChange: (due: string) => void }) {
+  const t = useTranslations("review");
+  return ([["Day", 1], ["Week", 7]] as const).map(([k, n]) => (
+    <Button key={k} type="button" size="sm" variant="outline" disabled={pending} onClick={() => onChange(shiftDue(due, n, today))} data-testid={`review-flag-plus-${n}`}>
+      {t(`plus${k}`)}
+    </Button>
+  ));
+}
 
 function FlagButton({ pending, open, onClick }: { pending: boolean; open: boolean; onClick: () => void }) {
   const t = useTranslations("review");
@@ -236,12 +248,14 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
   const [kind, setKind] = useState<Kind>(s.suggestion && kinds.includes(s.suggestion.kind) ? s.suggestion.kind : s.inbound ? "rent" : "cost");
   const [flagging, setFlagging] = useState(false);
   const [flagNote, setFlagNote] = useState(s.flagNote);
-  const saveFlag = (on: boolean, stay = false) => {
+  const [flagDue, setFlagDue] = useState(s.flagDue);
+  const saveFlag = (on: boolean, stay = false, due = flagDue) => {
     const fd = new FormData();
     fd.set("paymentId", s.id);
     if (on) {
       fd.set("flag", "1");
       fd.set("flagNote", flagNote);
+      fd.set("flagDue", due);
     }
     run(reviewFlag, fd, { stay });
     if (stay) setFlagging(false);
@@ -265,6 +279,7 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
       {/* „Buchen und markieren“ setzt flag für dieses eine Absenden */}
       <input type="hidden" name="flag" defaultValue="" />
       <input type="hidden" name="flagNote" value={flagNote} />
+      <input type="hidden" name="flagDue" value={flagDue} />
       <Button type="submit" disabled={pending} data-testid="review-book">
         <Check className="size-4" />
         {kind === "none" ? t("review.markDone") : t("review.book")}
@@ -285,6 +300,13 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
         {t("review.note")}
         <input value={flagNote} onChange={(e) => setFlagNote(e.target.value)} maxLength={500} autoFocus className={cn(FIELD, "bg-background")} data-testid="review-flag-note" />
       </label>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="grid gap-1 text-sm">
+          {t("review.flagDue")}
+          <input type="date" value={flagDue} min={s.today} onChange={(e) => setFlagDue(e.target.value)} className={cn(FIELD, "w-40 bg-background")} data-testid="review-flag-due" />
+        </label>
+        <DueButtons due={flagDue} today={s.today} pending={pending} onChange={setFlagDue} />
+      </div>
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" disabled={pending} onClick={() => saveFlag(true, !!s.flag)} data-testid="review-flag-save">
           {s.flag ? t("common.save") : t("review.flagOnly")}
@@ -303,7 +325,16 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
             {t("review.flagBook")}
           </Button>
         )}
-        <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setFlagging(false)}>{t("common.cancel")}</Button>
+        <Button
+          type="button" size="sm" variant="ghost" disabled={pending}
+          onClick={() => {
+            setFlagging(false);
+            setFlagNote(s.flagNote);
+            setFlagDue(s.flagDue);
+          }}
+        >
+          {t("common.cancel")}
+        </Button>
       </div>
     </div>
   );
@@ -335,9 +366,21 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
             <Flag className="size-4 shrink-0 text-orange-700 dark:text-orange-400" />
             <span className="min-w-0 break-words">
               {s.flagNote || t("review.view.flagged")} <span className="text-muted-foreground">· {s.flag}</span>
+              {item.due && (
+                <span className={cn("block text-muted-foreground", item.dueNow && "font-medium text-red-600 dark:text-red-400")} data-testid="review-flag-due-text">
+                  {t("review.flagDue")}: {item.due}
+                </span>
+              )}
             </span>
-            <span className="ml-auto flex gap-2">
-              <Button size="sm" variant="ghost" disabled={pending} onClick={() => setFlagging(true)} data-testid="review-flag-edit">{t("review.note")}</Button>
+            <span className="ml-auto flex flex-wrap gap-2">
+              <DueButtons
+                due={s.flagDue} today={s.today} pending={pending}
+                onChange={(due) => {
+                  setFlagDue(due);
+                  saveFlag(true, true, due);
+                }}
+              />
+              <Button size="sm" variant="ghost" disabled={pending} onClick={() => setFlagging(true)} data-testid="review-flag-edit">{t("common.edit")}</Button>
               <Button size="sm" variant="outline" disabled={pending} onClick={() => saveFlag(false)} data-testid="review-flag-clear">
                 {s.booked ? t("review.flagDone") : t("review.resume")}
               </Button>
@@ -501,7 +544,7 @@ function RentForm({ s, formRef, run, foot, locale, currency }: {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
         const fd = new FormData();
-        for (const k of ["flag", "flagNote"]) fd.set(k, String(form.get(k) ?? ""));
+        for (const k of ["flag", "flagNote", "flagDue"]) fd.set(k, String(form.get(k) ?? ""));
         fd.set("paymentId", s.id);
         fd.set("leaseId", leaseId);
         fd.set("rows", JSON.stringify((lease?.rows ?? []).map((r) => ({ id: r.id, amount: num(r.id) })).filter((r) => r.amount > 0)));

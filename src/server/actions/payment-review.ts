@@ -11,6 +11,7 @@ import { ibanKey } from "@/lib/payment-suggest";
 import { unassignPayment } from "@/server/payment-unassign";
 import { accountChoice, parseAccountChoice, parseKey } from "@/lib/cost-account";
 import { splitFits } from "@/lib/cost-split";
+import { parseDue } from "@/lib/flag-due";
 import { prepareCostLines, type CostLine } from "@/server/cost-lines";
 import { resolveAccountDefault } from "@/server/cost-types";
 import { assignPaymentToPartner } from "@/server/actions/partners";
@@ -30,8 +31,11 @@ async function paymentOf(tenantId: string, fd: FormData) {
   return prisma.payment.findFirst({ where: { id: str(fd.get("paymentId")), tenantId, splitFromId: null } });
 }
 
-/** Markierung „Zur Prüfung“ beim Buchen: gesetzt mit `flag=1`, sonst erledigt; die Notiz bleibt stehen. */
-const flagData = (fd: FormData) => (str(fd.get("flag")) === "1" ? { flaggedAt: new Date(), flagNote: str(fd.get("flagNote")) || null } : { flaggedAt: null });
+/** Markierung „Zur Prüfung“ beim Buchen: gesetzt mit `flag=1` samt Wiedervorlage, sonst erledigt; die Notiz bleibt stehen. */
+const flagData = (fd: FormData) =>
+  str(fd.get("flag")) === "1"
+    ? { flaggedAt: new Date(), flagNote: str(fd.get("flagNote")) || null, flagDueAt: parseDue(str(fd.get("flagDue"))) }
+    : { flaggedAt: null, flagDueAt: null };
 
 const reviewed = (id: string, fd: FormData) => prisma.payment.update({ where: { id }, data: { reviewedAt: new Date(), skippedAt: null, ...flagData(fd) } });
 
@@ -79,7 +83,7 @@ export async function reviewSkip(fd: FormData): Promise<ReviewResult> {
   return back(fd);
 }
 
-/** „Zur Prüfung“ markieren (`flag=1`, auch zum Ändern der Notiz) bzw. geprüft; ob gebucht ist, bleibt unberührt. */
+/** „Zur Prüfung“ markieren (`flag=1`, auch zum Ändern von Notiz und Wiedervorlage) bzw. geprüft; ob gebucht ist, bleibt unberührt. */
 export async function reviewFlag(fd: FormData): Promise<ReviewResult> {
   const user = await requireWriter();
   const p = await paymentOf(user.tenantId, fd);
