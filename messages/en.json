@@ -969,7 +969,7 @@
     "waiveDone": "{count, plural, one {# item closed} other {# items closed}}",
     "waiveResume": "Pursue again",
     "waiveSmall": "Small remainders ({count})",
-    "openAmount": "{amount} open",
+    "monthOpen": "{amount} open",
     "paidOfDue": "{paid} of {due} paid",
     "waivedCount": "Not pursued ({count})"
   },

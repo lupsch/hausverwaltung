@@ -969,7 +969,7 @@
     "waiveDone": "{count, plural, one {# Posten abgeschlossen} other {# Posten abgeschlossen}}",
     "waiveResume": "Wieder verfolgen",
     "waiveSmall": "Kleine Reste ({count})",
-    "openAmount": "{amount} offen",
+    "monthOpen": "{amount} offen",
     "paidOfDue": "{paid} von {due} gezahlt",
     "waivedCount": "Nicht verfolgt ({count})"
   },

@@ -969,7 +969,7 @@
     "waiveDone": "{count, plural, one {# item encerrado} other {# itens encerrados}}",
     "waiveResume": "Voltar a cobrar",
     "waiveSmall": "Restos pequenos ({count})",
-    "openAmount": "{amount} em aberto",
+    "monthOpen": "{amount} em aberto",
     "paidOfDue": "{paid} de {due} pagos",
     "waivedCount": "Não cobrados ({count})"
   },
