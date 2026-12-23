@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Pencil, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -28,6 +29,7 @@ export type ContractEdit = {
 /** Vertrag anlegen bzw. bearbeiten. */
 export async function ContractDialog({ tenantId, contract, propertyId }: { tenantId: string; contract?: ContractEdit; propertyId?: string }) {
   const t = await getTranslations();
+  const costLabel = await costTypeLabels(tenantId);
   const [properties, contractors, accounts, types] = await Promise.all([
     prisma.property.findMany({ where: { tenantId }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     prisma.contractor.findMany({ where: { tenantId }, orderBy: { name: "asc" }, select: { id: true, name: true, trade: true } }),
@@ -95,7 +97,7 @@ export async function ContractDialog({ tenantId, contract, propertyId }: { tenan
         <SelectField
           name="accountChoice"
           label={t("costAccounts.account")}
-          options={[none, ...accountOptions(accounts, (k) => t(`costType.${k}`), null, types)]}
+          options={[none, ...accountOptions(accounts, costLabel, null, types)]}
           defaultValue={contract?.accountChoice ?? ""}
         />
         <SelectField

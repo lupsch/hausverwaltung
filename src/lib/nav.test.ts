@@ -16,6 +16,7 @@ describe("activeNavHref", () => {
   });
   it("Detailseiten und keine Präfix-Verwechslung", () => {
     expect(at("/contracts/abc")).toBe("/contracts");
+    expect(at("/house-file")).toBe("/house-file");
     expect(at("/properties/x/keys")).toBe("/properties");
     expect(at("/persons")).toBe("/persons");
     expect(at("/unknown")).toBeNull();

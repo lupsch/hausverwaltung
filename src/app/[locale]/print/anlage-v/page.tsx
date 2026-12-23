@@ -29,7 +29,7 @@ export default async function PrintAnlageVPage({ searchParams }: { searchParams:
         </div>
         <PrintButton />
       </div>
-      <AnlageVTable data={data} print />
+      <AnlageVTable tenantId={user.tenantId} data={data} print />
       <AnlageVNotes data={data} className="mt-6 text-xs text-neutral-600" />
     </div>
   );

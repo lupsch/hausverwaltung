@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { monthCharges } from "@/lib/rent-components";
 import { bankTerms, matchesTerms } from "@/lib/contractor";
 import { ibanKey, paymentState, suggestLease, suggestPast, type LeaseWhy, type Past, type SuggestLease } from "@/lib/payment-suggest";
-import type { RentRow } from "@/lib/rent-allocate";
+import { deviatesFromRent, type RentRow } from "@/lib/rent-allocate";
+import { isDepositText } from "@/lib/bank-booking";
 import { loadCostTypes } from "@/server/cost-types";
 
 // Umsatz-Assistent: Bankumsätze als Liste mit Status und Vorschlag, dazu die Auswahllisten für einen Umsatz.
@@ -80,7 +81,10 @@ async function suggestContext(tenantId: string) {
   const [leases, assigned, past] = await Promise.all([
     prisma.lease.findMany({
       where: { tenantId },
-      select: { id: true, paymentReference: true, startDate: true, endDate: true, unit: { select: { label: true } }, renters: { select: { person: PERSON } } },
+      select: {
+        id: true, paymentReference: true, startDate: true, endDate: true, rentCold: true, unit: { select: { label: true } }, renters: { select: { person: PERSON } },
+        components: true, adjustments: true, reductions: true,
+      },
     }),
     prisma.payment.findMany({
       where: { tenantId, direction: "EINGANG", counterpartyIban: { not: null }, charge: { leaseId: { not: null } } },
@@ -100,7 +104,9 @@ async function suggestContext(tenantId: string) {
     if (k && a.charge?.leaseId) learned.set(k, a.charge.leaseId); // jüngste Zuordnung gewinnt
   }
   return {
-    leases: leases.map((l): SuggestLease & { who: string } => ({
+    leases: leases.map((l): SuggestLease & { who: string; monthly: (at: Date) => number } => ({
+      // Monatsmiete laut Vertrag im Zahlungsmonat, zum Erkennen abweichender Beträge
+      monthly: (at) => cents(monthCharges({ ...l, startDate: new Date(0), endDate: null }, at.getUTCFullYear(), at.getUTCMonth(), false).reduce((s, c) => s + c.amount, 0)),
       id: l.id, unitLabel: l.unit.label, paymentReference: l.paymentReference, startDate: l.startDate, endDate: l.endDate,
       payers: l.renters.map((r) => r.person), who: l.renters.map((r) => name(r.person)).join(", "),
     })),
@@ -114,7 +120,7 @@ async function suggestContext(tenantId: string) {
 type Context = Awaited<ReturnType<typeof suggestContext>>;
 
 export type Suggestion =
-  | { kind: "rent"; leaseId: string; why: LeaseWhy; label: string; who: string }
+  | { kind: "rent"; leaseId: string; why: LeaseWhy; label: string; who: string; deposit: boolean; /** Monatsmiete, wenn der Betrag deutlich davon abweicht */ off: number | null }
   | { kind: "past"; target: Target; date: Date };
 
 function suggestionFor(p: Row, ctx: Context): Suggestion | null {
@@ -122,7 +128,9 @@ function suggestionFor(p: Row, ctx: Context): Suggestion | null {
   const lease = suggestLease(x, ctx.leases, ctx.learned);
   if (lease) {
     const l = ctx.leases.find((y) => y.id === lease.leaseId)!;
-    return { kind: "rent", ...lease, label: l.unitLabel, who: l.who };
+    const deposit = isDepositText(p.reference);
+    const monthly = l.monthly(p.date);
+    return { kind: "rent", ...lease, label: l.unitLabel, who: l.who, deposit, off: !deposit && deviatesFromRent(x.amount, monthly) ? monthly : null };
   }
   const past = suggestPast(x, ctx.past);
   return past ? { kind: "past", target: past.target, date: past.date } : null;
@@ -131,8 +139,14 @@ function suggestionFor(p: Row, ctx: Context): Suggestion | null {
 export const isAssigned = (p: Row) =>
   !!(p.charge || p.splits.length || p.costEntry || p.measureCost || p.partnerEntry || p.transferAccount || p.expenseRule);
 
-/** Liste einer Ansicht mit Status, Vorschlag und den Zahlen aller Ansichten. */
-export async function reviewList(tenantId: string, view: ReviewView) {
+/** Ansicht, in der ein Umsatz steht (Aufruf nur mit id, z. B. aus dem Mietvertrag). */
+export async function reviewViewOf(tenantId: string, id: string): Promise<ReviewView | null> {
+  for (const v of REVIEW_VIEWS) if (await prisma.payment.count({ where: { AND: [reviewWhere(tenantId, v), { id }] } })) return v;
+  return null;
+}
+
+/** Liste einer Ansicht mit Status, Vorschlag und den Zahlen aller Ansichten; `id` ist auch jenseits der ersten 200 dabei. */
+export async function reviewList(tenantId: string, view: ReviewView, id?: string) {
   const [rows, ctx, ...counts] = await Promise.all([
     prisma.payment.findMany({
       where: reviewWhere(tenantId, view),
@@ -142,6 +156,10 @@ export async function reviewList(tenantId: string, view: ReviewView) {
     suggestContext(tenantId),
     ...REVIEW_VIEWS.map((v) => prisma.payment.count({ where: reviewWhere(tenantId, v) })),
   ]);
+  if (id && !rows.some((p) => p.id === id)) {
+    const p = await prisma.payment.findFirst({ where: { AND: [reviewWhere(tenantId, view), { id }] }, include: INCLUDE });
+    if (p) rows.unshift(p);
+  }
   return {
     counts: Object.fromEntries(REVIEW_VIEWS.map((v, i) => [v, counts[i]])) as Record<ReviewView, number>,
     items: rows.map((p) => ({ p, state: paymentState(p), assigned: isAssigned(p), suggestion: isAssigned(p) ? null : suggestionFor(p, ctx) })),

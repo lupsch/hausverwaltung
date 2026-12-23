@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
 import { requireRole, WRITE_ROLES } from "@/lib/rbac";
@@ -8,26 +9,27 @@ import { getTenantCurrency } from "@/lib/tenant-currency";
 import { accountOptions } from "@/lib/cost-account";
 import { Button } from "@/components/ui/button";
 import { ReviewWorkspace, type WorkItem } from "@/components/review-workspace";
-import { REVIEW_VIEWS, bankAmount, reviewDetail, reviewList, type ReviewItem, type ReviewView } from "@/server/payment-review";
+import { REVIEW_VIEWS, bankAmount, reviewDetail, reviewList, reviewViewOf, type ReviewItem, type ReviewView } from "@/server/payment-review";
 
 /** Umsatz-Assistent: links die Umsätze mit Status, rechts der gewählte Umsatz mit seiner Zuordnung. */
 export default async function PaymentReviewPage({ searchParams }: { searchParams: Promise<{ view?: string; id?: string }> }) {
   const user = await requireRole(WRITE_ROLES);
   const sp = await searchParams;
   const t = await getTranslations();
+  const costLabel = await costTypeLabels(user.tenantId);
   const locale = await getLocale();
   const df = await getDateLocale(locale);
   const currency = await getTenantCurrency(user.tenantId);
   const m = (x: number) => money(x, locale, currency);
-  const view: ReviewView = (REVIEW_VIEWS as readonly string[]).includes(sp.view ?? "") ? (sp.view as ReviewView) : "open";
-  const { counts, items } = await reviewList(user.tenantId, view);
+  const view: ReviewView = (REVIEW_VIEWS as readonly string[]).includes(sp.view ?? "") ? (sp.view as ReviewView) : ((sp.id ? await reviewViewOf(user.tenantId, sp.id) : null) ?? "open");
+  const { counts, items } = await reviewList(user.tenantId, view, sp.id);
   const selected = items.find((i) => i.p.id === sp.id) ?? items[0] ?? null;
   const detail = selected ? await reviewDetail(user.tenantId, selected) : null;
 
   const month = (d: Date) => new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(d);
   type C = NonNullable<ReviewItem["p"]["charge"]>;
   const chargeText = (c: C) => [`${t(`chargeType.${c.type}`)} ${month(c.period)}`, c.lease?.unit.label].filter(Boolean).join(" · ");
-  const accountText = (label: string, type: string | null) => label || (type ? t(`costType.${type}`) : "");
+  const accountText = (label: string, type: string | null) => label || (type ? costLabel(type) : "");
   const person = (x: { firstName: string | null; lastName: string }) => [x.firstName, x.lastName].filter(Boolean).join(" ");
 
   /** Zeilen der vorhandenen Zuordnung */
@@ -52,7 +54,7 @@ export default async function PaymentReviewPage({ searchParams }: { searchParams
       if (c) return [t("review.kind.rent"), c.lease?.unit.label, month(c.period)].filter(Boolean).join(" · ");
       return linesOf(i)[0] ?? t("review.kind.none");
     }
-    if (s?.kind === "rent") return [t("review.kind.rent"), s.label, s.who].filter(Boolean).join(" · ");
+    if (s?.kind === "rent") return [t(s.deposit ? "chargeType.KAUTION" : "review.kind.rent"), s.label, s.who].filter(Boolean).join(" · ");
     if (s?.kind === "past") return s.target.kind === "cost" ? accountText(s.target.label, s.target.costType) : `${t(`review.kind.${s.target.kind}`)} · ${s.target.label}`;
     return "";
   };
@@ -64,7 +66,7 @@ export default async function PaymentReviewPage({ searchParams }: { searchParams
     inbound: i.p.direction === "EINGANG",
     title: i.p.counterparty || i.p.reference || "—",
     text: i.p.counterparty ? (i.p.reference ?? "") : "",
-    state: i.state === "open" && i.suggestion ? "suggested" : i.state,
+    state: i.state === "open" && i.suggestion ? (i.suggestion.kind === "rent" && i.suggestion.off != null ? "deviation" : "suggested") : i.state,
     short: shortOf(i),
   }));
 
@@ -104,12 +106,15 @@ export default async function PaymentReviewPage({ searchParams }: { searchParams
                 lines: linesOf(selected),
                 deviation: expected != null && selected.p.reviewedAt == null ? { expected: m(expected), pct: expected ? Math.round(((amount - expected) / expected) * 1000) / 10 : null } : null,
                 suggestion:
-                  s?.kind === "rent" ? { kind: "rent", leaseId: s.leaseId, text: t(`review.why.${s.why}`) }
+                  s?.kind === "rent" ? {
+                    kind: "rent", leaseId: s.leaseId, deposit: s.deposit,
+                    text: [t(`review.why.${s.why}`), s.deposit ? t("review.deposit") : s.off != null ? t("review.offRent", { amount: m(s.off) }) : ""].filter(Boolean).join(" · "),
+                  }
                   : s?.kind === "past" ? { kind: s.target.kind, target: s.target, text: t("review.why.past", { date: date(s.date, df) }) }
                   : null,
                 options: {
                   ...detail,
-                  accountOptions: accountOptions(detail.accounts, (k) => t(`costType.${k}`), null, detail.types),
+                  accountOptions: accountOptions(detail.accounts, costLabel, null, detail.types),
                 },
               }
             : null

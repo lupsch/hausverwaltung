@@ -7,7 +7,6 @@ import { prisma } from "@/lib/prisma";
 import { requireWriter } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
 import { COST_TYPES, DEFAULT_METHODS, isAccountNumber, noteMatches, parseAccountChoice, parseAccountsCsv } from "@/lib/cost-account";
-import { loadCostTypes } from "@/server/cost-types";
 import type { ActionState } from "@/lib/schemas";
 
 // Kontenplan (#202): eigene Konten anlegen, ändern, löschen und aus CSV übernehmen.
@@ -34,7 +33,8 @@ const accountSchema = z.object({
 async function numberTaken(tenantId: string, number: number | null, except?: { id?: string; type?: string }) {
   if (number == null) return false;
   if (await prisma.costAccount.findFirst({ where: { tenantId, number, ...(except?.id ? { id: { not: except.id } } : {}) }, select: { id: true } })) return true;
-  return (await loadCostTypes(tenantId)).some((x) => x.number === number && x.type !== except?.type);
+  // nur vergebene Nummern zählen; eine bloß vorbelegte weicht aus (effectiveTypes)
+  return !!(await prisma.costTypeSetting.findFirst({ where: { tenantId, number, ...(except?.type ? { type: { not: except.type as (typeof COST_TYPES)[number] } } : {}) }, select: { id: true } }));
 }
 
 type Method = (typeof DEFAULT_METHODS)[number];
@@ -77,7 +77,10 @@ export async function saveCostTypeSetting(_p: ActionState, fd: FormData): Promis
   if ("error" in keys) return fail(keys.error);
   const s35a = s35aData(fd);
   if ("error" in s35a) return fail(s35a.error);
-  const data = { number, umlagefaehig: u ? u === "true" : null, ...keys, ...s35a };
+  // eigener Name nur, wenn er vom Standard abweicht
+  const own = String(fd.get("name") ?? "").trim().slice(0, 100);
+  const name = own && own !== (await getTranslations("costType"))(type) ? own : null;
+  const data = { number, name, umlagefaehig: u ? u === "true" : null, ...keys, ...s35a };
   await prisma.costTypeSetting.upsert({
     where: { tenantId_type: { tenantId: user.tenantId, type: type as (typeof COST_TYPES)[number] } },
     create: { tenantId: user.tenantId, type: type as (typeof COST_TYPES)[number], ...data },

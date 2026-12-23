@@ -84,7 +84,9 @@
     "contracts": "Contratos",
     "review": "Revisar transações",
     "chart": "Plano de contas",
-    "import": "Migração de dados"
+    "import": "Migração de dados",
+    "contractors": "Prestadores",
+    "houseFile": "Dossiê do prédio"
   },
   "dashboard": {
     "title": "Painel",
@@ -2342,7 +2344,10 @@
       }
     },
     "house": "Prédio",
-    "houseTitle": "Arquivo do prédio"
+    "houseTitle": "Arquivo do prédio",
+    "addComment": "Comentário",
+    "comment": "Comentário",
+    "addFile": "Foto/fatura"
   },
   "table": {
     "search": "Pesquisar na tabela …",
@@ -2414,7 +2419,11 @@
     "bankName": "Nome nas transações bancárias",
     "note": "Observação",
     "payments": "Lançamentos",
-    "noPayments": "Nenhum lançamento"
+    "noPayments": "Nenhum lançamento",
+    "name": "Nome",
+    "last": "Último serviço",
+    "sum": "Total",
+    "toList": "Prestadores com ofício e serviços"
   },
   "unitListing": {
     "title": "Anúncio",
@@ -2546,7 +2555,10 @@
       "name": "Nome do inquilino",
       "unit": "Unidade no texto",
       "past": "Como em {date}"
-    }
+    },
+    "deposit": "Caução",
+    "offRent": "aluguel mensal {amount}",
+    "depositAtLease": "Criar a caução no contrato"
   },
   "keys": {
     "method": "Chave de rateio",
@@ -2565,7 +2577,8 @@
     "overview": "Visão geral",
     "keys": "Chaves de rateio",
     "contracts": "Contratos",
-    "meters": "Medidores"
+    "meters": "Medidores",
+    "file": "Dossiê do prédio"
   },
   "allocKeys": {
     "add": "Chave",
@@ -2792,5 +2805,47 @@
       "casavi": "O CSV de dados mestres (imóveis, unidades, contatos) gerado para o casavi pode ser lido diretamente.",
       "zensus": "A exportação do censo alemão de 2022 de edifícios e moradias (CSV sem cabeçalho) existe em muitos programas, inclusive Domus 1000 e Immoware24. Contém edifícios, moradias, área, cômodos, aluguel base e nomes dos moradores, mas sem contatos e sem início do contrato."
     }
+  },
+  "houseStatus": {
+    "house": "Últimas obras",
+    "unit": "Últimas obras",
+    "part": "Componente",
+    "place": "Unidade",
+    "last": "Data",
+    "measure": "Medida",
+    "parts": {
+      "HEIZUNG": "Aquecimento",
+      "DACH": "Telhado",
+      "FENSTER": "Janelas",
+      "TUEREN": "Portas",
+      "KUECHE": "Cozinha",
+      "BAD": "Banheiro",
+      "ELEKTRO": "Elétrica",
+      "WASSER": "Água/esgoto",
+      "BODEN": "Piso",
+      "FASSADE": "Fachada/varanda",
+      "MALER": "Pintura"
+    }
+  },
+  "leaseTabs": {
+    "overview": "Visão geral",
+    "payments": "Pagamentos",
+    "communication": "Comunicação",
+    "statements": "Prestações de contas",
+    "documents": "Documentos",
+    "notes": "Notas",
+    "noCharges": "Sem cobranças.",
+    "month": "Mês",
+    "parts": "Cobrança",
+    "due": "Devido",
+    "paid": "Pago",
+    "received": "Recebimento",
+    "noStatements": "Nenhuma prestação finalizada.",
+    "year": "Ano",
+    "result": "Resultado",
+    "sent": "Enviado",
+    "credit": "Crédito",
+    "backpay": "Pagamento adicional",
+    "notSent": "Não enviado"
   }
 }

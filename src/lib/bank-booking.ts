@@ -92,6 +92,12 @@ export function referenceMatches(paymentReference?: string | null, text?: string
   return have.some((_, i) => want.every((w, j) => have[i + j] === w));
 }
 
+/** Kaution laut Verwendungszweck; ohne Leerzeichen geprüft, weil Banken Wörter umbrechen („Mietkau tion“). */
+export const isDepositText = (text?: string | null) => /kaution|mietsicherheit/i.test((text ?? "").replace(/\s+/g, ""));
+
+/** Kaution nur auf Kautions-Sollstellungen, nie auf Miete oder Nebenkosten. */
+const depositFits = (o: { type?: string }, reference?: string | null) => !isDepositText(reference) || o.type === "KAUTION";
+
 /**
  * Erste offene Sollstellung (älteste Fälligkeit) mit gleichem Betrag; wird verbraucht.
  * Zuerst nach Zahlungskennung im Verwendungszweck, sonst nach passendem Zahler.
@@ -101,7 +107,7 @@ export function takeCharge(
   e: { amount: number; direction: string; reference?: string | null; counterparty?: string | null; counterpartyIban?: string | null },
 ): string | null {
   if (e.direction !== "EINGANG") return null;
-  const exact = (o: OpenCharge) => o.open > 0 && Math.abs(o.open - e.amount) < 0.005;
+  const exact = (o: OpenCharge) => o.open > 0 && Math.abs(o.open - e.amount) < 0.005 && depositFits(o, e.reference);
   const hit =
     open.find((o) => exact(o) && referenceMatches(o.paymentReference, e.reference)) ??
     open.find((o) => exact(o) && o.payers.some((p) => payerMatches(p, e.counterparty, e.counterpartyIban)));
@@ -127,7 +133,7 @@ export function takeCharges(open: OpenCharge[], e: Parameters<typeof takeCharge>
   for (const fits of [byRef, byPayer]) {
     const groups = new Map<string, OpenCharge[]>();
     for (const o of open) {
-      if (!o.group || !(o.open > 0) || !fits(o)) continue;
+      if (!o.group || !(o.open > 0) || !fits(o) || !depositFits(o, e.reference)) continue;
       groups.set(o.group, [...(groups.get(o.group) ?? []), o]);
     }
     for (const g of groups.values()) {
@@ -165,7 +171,7 @@ export function allocatePartial(
   e: Parameters<typeof takeCharge>[1] & { date?: string | null },
   rules: PartialRules,
 ): ChargeHit[] | null {
-  if (e.direction !== "EINGANG" || !(e.amount > 0)) return null;
+  if (e.direction !== "EINGANG" || !(e.amount > 0) || isDepositText(e.reference)) return null;
   const byRef = (o: OpenCharge) => referenceMatches(o.paymentReference, e.reference);
   const byPayer = (o: OpenCharge) => o.payers.some((p) => payerMatches(p, e.counterparty, e.counterpartyIban));
   for (const fits of [byRef, byPayer]) {

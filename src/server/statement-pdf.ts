@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
@@ -249,7 +250,7 @@ export async function statementPdfFor(tenantId: string, propertyId: string, year
   const place = senderLines(t?.address).city || st.property.city;
   const fmt = (d: Date) => d.toLocaleDateString("de-DE", { timeZone: "UTC" });
   const date = new Date().toLocaleDateString("de-DE");
-  const costLabel = await getTranslations({ locale: "de", namespace: "costType" });
+  const costLabel = await costTypeLabels(tenantId, "de");
   const keyLabel = await getTranslations({ locale: "de", namespace: "allocationMethod" });
   const propertyLine = `${st.property.name}, ${st.property.street}, ${st.property.zip} ${st.property.city}`;
   const recipients = new Map(

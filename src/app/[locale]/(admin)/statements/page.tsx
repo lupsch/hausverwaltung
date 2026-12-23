@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { accountLabel, accountOptions } from "@/lib/cost-account";
 import { assignCostAccount } from "@/server/actions/cost-accounts";
@@ -41,6 +42,7 @@ export default async function StatementsPage({
   const sp = await searchParams;
   const user = await requireUser();
   const t = await getTranslations();
+  const costLabel = await costTypeLabels(user.tenantId);
   const locale = await getLocale();
   const currency = await getTenantCurrency(user.tenantId);
   const tenantId = user.tenantId;
@@ -93,14 +95,14 @@ export default async function StatementsPage({
       case "deadlineSoon":
         return t(`statementRun.check.${c.code}`, { date: d(c.params.date), days: c.params.days });
       case "missingType":
-        return t("statementRun.check.missingType", { type: t(`costType.${c.params.type}`), prev: money(c.params.prev, locale, currency) });
+        return t("statementRun.check.missingType", { type: costLabel(c.params.type), prev: money(c.params.prev, locale, currency) });
       case "changedType":
         return t("statementRun.check.changedType", {
-          type: t(`costType.${c.params.type}`), prev: money(c.params.prev, locale, currency), now: money(c.params.now, locale, currency),
+          type: costLabel(c.params.type), prev: money(c.params.prev, locale, currency), now: money(c.params.now, locale, currency),
           pct: `${c.params.pct > 0 ? "+" : ""}${c.params.pct}`,
         });
       case "serviceGap":
-        return t("statementRun.check.serviceGap", { type: t(`costType.${c.params.type}`), days: c.params.days, total: c.params.totalDays });
+        return t("statementRun.check.serviceGap", { type: costLabel(c.params.type), days: c.params.days, total: c.params.totalDays });
       case "noPrepayment":
         return t("statementRun.check.noPrepayment", { unit: c.params.unit });
     }
@@ -184,7 +186,7 @@ export default async function StatementsPage({
   // Kürzungsrechte des Mieters sichtbar machen: Heizkosten ohne Verbrauch (#126), ohne CO2-Ausweis (#125)
   const costName = (id: string) => {
     const c = costRows.find((x) => x.id === id);
-    return c ? `${t(`costType.${c.type}`)}${c.note ? ` (${c.note})` : ""}` : id;
+    return c ? `${costLabel(c.type)}${c.note ? ` (${c.note})` : ""}` : id;
   };
   const fallbackCosts = [...new Set(lines.flatMap((l) => l.items.filter((i) => i.fallback).map((i) => i.costId)))].map(costName);
   const co2Missing = costRows
@@ -319,7 +321,7 @@ export default async function StatementsPage({
               </TableHeader>
               <DataBody colSpan={7}>
                 {costRows.map((c) => (
-                  <DataRow key={c.id} sort={{ type: `${t(`costType.${c.type}`)} ${c.note ?? ""}`, method: t(`allocationMethod.${c.method}`), umlage: c.umlagefaehig ? 0 : 1, amount: c.amount, prev: costRows.find((x) => x.type === c.type)?.id === c.id ? (prevByType.get(c.type) ?? null) : null }} search={`${t(`costType.${c.type}`)} ${c.note ?? ""} ${t(`allocationMethod.${c.method}`)}`} filter={{ umlage: c.umlagefaehig ? "yes" : "no" }}>
+                  <DataRow key={c.id} sort={{ type: `${costLabel(c.type)} ${c.note ?? ""}`, method: t(`allocationMethod.${c.method}`), umlage: c.umlagefaehig ? 0 : 1, amount: c.amount, prev: costRows.find((x) => x.type === c.type)?.id === c.id ? (prevByType.get(c.type) ?? null) : null }} search={`${costLabel(c.type)} ${c.note ?? ""} ${t(`allocationMethod.${c.method}`)}`} filter={{ umlage: c.umlagefaehig ? "yes" : "no" }}>
                     <TableCell>
                       {/* Mehrfachauswahl für „Konto zuweisen“ (#203) */}
                       <input type="checkbox" name="ids" value={c.id} form="bulk-account" className="size-4" aria-label={t("costAccounts.select")} />
@@ -327,10 +329,10 @@ export default async function StatementsPage({
                     <TableCell>
                       {c.account ? (
                         <>
-                          {accountLabel(c.account)} <span className="text-muted-foreground">({t(`costType.${c.type}`)})</span>
+                          {accountLabel(c.account)} <span className="text-muted-foreground">({costLabel(c.type)})</span>
                         </>
                       ) : (
-                        t(`costType.${c.type}`)
+                        costLabel(c.type)
                       )}
                       {c.note ? ` · ${c.note}` : ""}
                       <BookingList bookings={c.bookings} locale={locale} currency={currency} df={df} />
@@ -382,7 +384,7 @@ export default async function StatementsPage({
                 <option value="" disabled>
                   {t("costAccounts.account")}
                 </option>
-                {accountOptions(costAccounts, (k) => t(`costType.${k}`)).map((o) => (
+                {accountOptions(costAccounts, costLabel).map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
                   </option>

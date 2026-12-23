@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import { AlertTriangle, ArrowLeft, Mail, Phone, Globe, TrendingUp } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -26,6 +27,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
   const user = await requireUser();
   const canWrite = roleAllows(user.role, WRITE_ROLES);
   const t = await getTranslations();
+  const costLabel = await costTypeLabels(user.tenantId);
   const locale = await getLocale();
   const df = await getDateLocale(locale);
   const currency = await getTenantCurrency(user.tenantId);
@@ -54,7 +56,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
     account = a ? accountLabel(a) : null;
   } else if (choice) {
     const types = await loadCostTypes(user.tenantId);
-    account = numbered(types.find((x) => x.type === choice.type)?.number, t(`costType.${choice.type}`));
+    account = numbered(types.find((x) => x.type === choice.type)?.number, costLabel(choice.type));
   }
   const facts: [string, React.ReactNode][] = [
     [t("contracts.customerNo"), c.customerNo],

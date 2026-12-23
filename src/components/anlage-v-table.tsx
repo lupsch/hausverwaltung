@@ -1,19 +1,21 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import { getTranslations, getLocale } from "next-intl/server";
 import { money } from "@/lib/format";
 import type { AnlageV, AnlageVRow } from "@/server/tax";
 
 // Anlage-V-Übersicht (#103) als Tabelle, für Seite und Druckansicht.
 
-export async function anlageVLabel() {
+export async function anlageVLabel(tenantId: string) {
   const t = await getTranslations();
+  const costLabel = await costTypeLabels(tenantId);
   return (r: AnlageVRow, rate?: number) =>
-    r.key === "cost" ? t(`costType.${r.label}`) : r.key === "afa" && rate != null ? `${t("tax.afa")} (${String(rate).replace(".", ",")} %)` : t(`tax.${r.key}`);
+    r.key === "cost" ? costLabel(r.label ?? "SONSTIGE") : r.key === "afa" && rate != null ? `${t("tax.afa")} (${String(rate).replace(".", ",")} %)` : t(`tax.${r.key}`);
 }
 
-export async function AnlageVTable({ data, print = false }: { data: AnlageV; print?: boolean }) {
+export async function AnlageVTable({ tenantId, data, print = false }: { tenantId: string; data: AnlageV; print?: boolean }) {
   const t = await getTranslations();
   const locale = await getLocale();
-  const label = await anlageVLabel();
+  const label = await anlageVLabel(tenantId);
   const line = print ? "border-b border-neutral-300" : "border-b";
   const strong = print ? "border-t-2 border-black font-semibold" : "border-t-2 font-semibold";
   const section = (title: string, rows: AnlageVRow[], total: number, totalLabel: string) => (

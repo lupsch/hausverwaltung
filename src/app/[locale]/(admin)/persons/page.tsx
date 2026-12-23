@@ -72,6 +72,7 @@ export default async function PersonsPage({
     }),
     prisma.property.findMany({ where: { tenantId: user.tenantId }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
   ]);
+  const craftPersons = await prisma.person.count({ where: { tenantId: user.tenantId, type: "HANDWERKER" } });
   const importPresets = (
     await prisma.importPreset.findMany({ where: { tenantId: user.tenantId, entity: "person" }, orderBy: { createdAt: "asc" } })
   ).map((p) => ({ id: p.id, name: p.name, mapping: p.mapping as Record<string, number> }));
@@ -117,7 +118,9 @@ export default async function PersonsPage({
             key={g}
             size="sm"
             variant={active === g ? "default" : "outline"}
-            render={<Link href={{ pathname: "/persons", query: { type: g, ...keep } }} />}
+            // Handwerker haben eine eigene Liste mit Gewerk und Maßnahmen; hier nur, wenn Personen dieser Gruppe zugeordnet sind
+            render={<Link href={g === "HANDWERKER" && !craftPersons ? "/contractors" : { pathname: "/persons", query: { type: g, ...keep } }} />}
+            data-testid={`group-${g}`}
           >
             {t(`personType.${g}`)}
           </Button>
@@ -147,6 +150,10 @@ export default async function PersonsPage({
           </form>
         )}
       </div>
+
+      {active === "HANDWERKER" && (
+        <Link href="/contractors" className="inline-block text-sm hover:underline">{t("contractors.toList")}</Link>
+      )}
 
       {/* Mieter: aktive, beendete oder alle Mietverhältnisse */}
       {active === "MIETER" && (

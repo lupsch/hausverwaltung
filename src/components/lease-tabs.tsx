@@ -1,0 +1,144 @@
+import { FileText } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import type { leaseAccount } from "@/lib/lease-account";
+import { prisma } from "@/lib/prisma";
+import { date, money } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+export const LEASE_TABS = ["overview", "payments", "communication", "statements", "documents", "notes"] as const;
+export type LeaseTab = (typeof LEASE_TABS)[number];
+export const leaseTab = (v: string | undefined): LeaseTab => ((LEASE_TABS as readonly string[]).includes(v ?? "") ? (v as LeaseTab) : "overview");
+
+/** Reiter eines Mietvertrags, mit Anzahl wo es eine gibt. */
+export async function LeaseNav({ leaseId, active, counts }: { leaseId: string; active: LeaseTab; counts: Partial<Record<LeaseTab, number>> }) {
+  const t = await getTranslations("leaseTabs");
+  return (
+    <nav className="flex gap-1 overflow-x-auto border-b" data-testid="lease-nav">
+      {LEASE_TABS.map((k) => (
+        <Link
+          key={k}
+          href={`/leases/${leaseId}${k === "overview" ? "" : `?tab=${k}`}`}
+          data-testid={`lease-tab-${k}`}
+          className={cn(
+            "-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+            active === k ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {t(k)}
+          {counts[k] ? <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{counts[k]}</span> : null}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+type Fmt = { locale: string; currency: string; df: string };
+
+/** Zahlungen: je Monat Soll, gezahlt, offen und die Bankumsätze dazu. */
+export async function LeasePayments({ account, fmt }: { account: ReturnType<typeof leaseAccount>; fmt: Fmt }) {
+  const t = await getTranslations();
+  const m = (n: number) => money(n, fmt.locale, fmt.currency);
+  const month = (key: string) => new Intl.DateTimeFormat(fmt.locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${key}-01T00:00:00Z`));
+  return (
+    <Card>
+      <CardContent className="p-0">
+        {account.months.length === 0 ? (
+          <p className="p-6 text-sm text-muted-foreground">{t("leaseTabs.noCharges")}</p>
+        ) : (
+          <Table data-testid="lease-payments">
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("leaseTabs.month")}</TableHead>
+                <TableHead>{t("leaseTabs.parts")}</TableHead>
+                <TableHead className="text-right">{t("leaseTabs.due")}</TableHead>
+                <TableHead className="text-right">{t("leaseTabs.paid")}</TableHead>
+                <TableHead className="text-right">{t("finances.open")}</TableHead>
+                <TableHead>{t("leaseTabs.received")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {account.months.map((g) => (
+                <TableRow key={g.month} data-testid={`lease-month-${g.month}`} className={g.future ? "text-muted-foreground" : undefined}>
+                  <TableCell className="font-medium">{month(g.month)}</TableCell>
+                  <TableCell className="whitespace-normal text-muted-foreground">
+                    {g.rows.map((r) => `${r.description || t(`chargeType.${r.type}`)} ${m(r.due)}`).join(" · ")}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{m(g.due)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{m(g.paid)}</TableCell>
+                  <TableCell className={cn("text-right tabular-nums", g.open > 0.004 && !g.future && "font-medium text-destructive")}>{m(g.open)}</TableCell>
+                  <TableCell className="whitespace-normal">
+                    {g.payments.map((p) => (
+                      <Link key={p.id} href={`/finances/review?id=${p.id}`} className="mr-3 whitespace-nowrap hover:underline" data-testid={`lease-payment-${p.id}`}>
+                        {date(p.date, fmt.df)} · {m(p.amount)}
+                      </Link>
+                    ))}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Festgeschriebene Nebenkostenabrechnungen dieses Vertrags mit Ergebnis, Versand und PDF. */
+export async function LeaseStatements({ tenantId, leaseId, fmt }: { tenantId: string; leaseId: string; fmt: Fmt }) {
+  const t = await getTranslations();
+  const lines = await prisma.statementRunLine.findMany({
+    where: { leaseId, run: { tenantId } },
+    select: { id: true, balance: true, flatRate: true, sentAt: true, documentId: true, run: { select: { year: true, propertyId: true } } },
+    orderBy: { run: { year: "desc" } },
+  });
+  const m = (n: number) => money(n, fmt.locale, fmt.currency);
+  return (
+    <Card>
+      <CardContent className="p-0">
+        {lines.length === 0 ? (
+          <p className="p-6 text-sm text-muted-foreground">{t("leaseTabs.noStatements")}</p>
+        ) : (
+          <Table data-testid="lease-statements">
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("leaseTabs.year")}</TableHead>
+                <TableHead className="text-right">{t("leaseTabs.result")}</TableHead>
+                <TableHead>{t("leaseTabs.sent")}</TableHead>
+                <TableHead className="w-24" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {lines.map((l) => {
+                const b = Number(l.balance);
+                return (
+                  <TableRow key={l.id}>
+                    <TableCell className="font-medium">
+                      <Link href={`/statements?propertyId=${l.run.propertyId}&year=${l.run.year}`} className="hover:underline">{l.run.year}</Link>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {l.flatRate ? t("rentComponentType.PAUSCHALE") : `${b >= 0 ? t("leaseTabs.credit") : t("leaseTabs.backpay")} ${m(Math.abs(b))}`}
+                    </TableCell>
+                    <TableCell>{l.sentAt ? date(l.sentAt, fmt.df) : <Badge variant="outline">{t("leaseTabs.notSent")}</Badge>}</TableCell>
+                    <TableCell className="text-right">
+                      {l.documentId && (
+                        <Button variant="ghost" size="sm" render={<a href={`/api/documents/${l.documentId}?inline=1`} target="_blank" rel="noopener noreferrer" />}>
+                          <FileText className="size-4" />
+                          PDF
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

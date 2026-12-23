@@ -336,12 +336,15 @@ export async function UnitDialog({
       </label>
       {/* Wohnwertmerkmale für den Mietspiegel (Issue 04) */}
       <div className="grid grid-cols-2 gap-4">
-        <SelectField
-          name="wohnlage"
-          label={t("rentIndex.location")}
-          defaultValue={unit?.wohnlage ?? ""}
-          options={[{ value: "", label: t("common.none") }, ...["EINFACH", "MITTEL", "GUT"].map((l) => ({ value: l, label: t(`rentIndex.loc.${l}`) }))]}
-        />
+        {/* Wohnlage steht am Haus (Hausakte); hier nur eine schon gespeicherte Abweichung */}
+        {unit?.wohnlage && (
+          <SelectField
+            name="wohnlage"
+            label={t("rentIndex.location")}
+            defaultValue={unit?.wohnlage ?? ""}
+            options={[{ value: "", label: t("common.none") }, ...["EINFACH", "MITTEL", "GUT"].map((l) => ({ value: l, label: t(`rentIndex.loc.${l}`) }))]}
+          />
+        )}
         <TextField name="rentIndexAdjust" label={t("rentIndex.adjust")} type="number" step="0.01" required={false} defaultValue={unit?.rentIndexAdjust} />
       </div>
       <TextAreaField name="rentIndexNote" label={t("rentIndex.features")} rows={2} defaultValue={unit?.rentIndexNote ?? ""} />

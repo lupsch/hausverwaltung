@@ -74,7 +74,7 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
             <CardTitle className="text-base">{t("tax.anlageV", { year: String(year) })}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <AnlageVTable data={data} />
+            <AnlageVTable tenantId={user.tenantId} data={data} />
             <AnlageVNotes data={data} className="text-xs text-muted-foreground" />
           </CardContent>
         </Card>

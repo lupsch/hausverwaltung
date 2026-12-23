@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import { getTranslations, getLocale } from "next-intl/server";
 import { Plus, Pencil, Repeat, FileCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -29,9 +30,10 @@ const loadRules = (tenantId: string) =>
 
 type Opt = { value: string; label: string };
 
-async function RuleDialog({ rule, properties, accounts, types, contracts }: { rule?: Rule; properties: Opt[]; accounts: CostAccountLike[]; types: TypeSetting[]; contracts: Opt[] }) {
+async function RuleDialog({ tenantId, rule, properties, accounts, types, contracts }: { tenantId: string; rule?: Rule; properties: Opt[]; accounts: CostAccountLike[]; types: TypeSetting[]; contracts: Opt[] }) {
   const t = await getTranslations();
-  const accountOpts = accountOptions(accounts, (k) => t(`costType.${k}`), rule?.accountId, types);
+  const costLabel = await costTypeLabels(tenantId);
+  const accountOpts = accountOptions(accounts, costLabel, rule?.accountId, types);
   // eigene Schlüssel nur für das Objekt der Regel (ändert sich das Objekt, gilt wieder „wie Konto“)
   const keys = [rule?.key, rule?.key2].filter((k): k is { id: string; name: string } => !!k);
   return (
@@ -117,6 +119,7 @@ async function InvoiceDialog({ rule, year, sum }: { rule: Rule; year: number; su
 /** Wiederkehrende Ausgaben (Issue 03): Regeln, Zuordnungen des Jahres, Jahresrechnung für Abschläge. */
 export async function ExpenseRulesCard({ tenantId, currency }: { tenantId: string; currency: string }) {
   const t = await getTranslations();
+  const costLabel = await costTypeLabels(tenantId);
   const locale = await getLocale();
   const year = new Date().getUTCFullYear();
   const [rules, properties, accounts, stats, lastStats, types, contracts] = await Promise.all([
@@ -142,7 +145,7 @@ export async function ExpenseRulesCard({ tenantId, currency }: { tenantId: strin
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {rules.length > 0 && <ApplyExpenseRulesButton />}
-          {propOpts.length > 0 && <RuleDialog properties={propOpts} accounts={accounts} types={types} contracts={contractOpts} />}
+          {propOpts.length > 0 && <RuleDialog tenantId={tenantId} properties={propOpts} accounts={accounts} types={types} contracts={contractOpts} />}
         </div>
       </CardHeader>
       <CardContent className="p-0">
@@ -174,7 +177,7 @@ export async function ExpenseRulesCard({ tenantId, currency }: { tenantId: strin
                     </TableCell>
                     <TableCell>{r.property.name}</TableCell>
                     <TableCell>
-                      {r.account ? accountLabel(r.account) : numbered(typeNo.get(r.costType), t(`costType.${r.costType}`))}
+                      {r.account ? accountLabel(r.account) : numbered(typeNo.get(r.costType), costLabel(r.costType))}
                       {r.contract && <span className="block text-xs text-muted-foreground">{r.contract.name}</span>}
                       {!r.umlagefaehig && <span className="text-xs text-muted-foreground"> · {t("expenseRule.notAllocable")}</span>}
                     </TableCell>
@@ -186,7 +189,7 @@ export async function ExpenseRulesCard({ tenantId, currency }: { tenantId: strin
                     <TableCell className="text-right">
                       <span className="inline-flex items-center">
                         {r.provisional && <InvoiceDialog rule={r} year={year - 1} sum={last?.sum ?? 0} />}
-                        <RuleDialog rule={r} properties={propOpts} accounts={accounts} types={types} contracts={contractOpts} />
+                        <RuleDialog tenantId={tenantId} rule={r} properties={propOpts} accounts={accounts} types={types} contracts={contractOpts} />
                         <DeleteButton action={deleteExpenseRule} id={r.id} />
                       </span>
                     </TableCell>

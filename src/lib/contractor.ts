@@ -25,3 +25,19 @@ export function matchesTerms(
 export function paymentBalance(ps: { amount: number; direction: string }[]): number {
   return Math.round(ps.reduce((s, p) => s + (p.direction === "AUSGANG" ? p.amount : -p.amount), 0) * 100) / 100;
 }
+
+type DoneMeasure = { contractorId: string; title: string; startDate: Date; endDate: Date | null; sum: number };
+
+/** Je Handwerker: Anzahl und Summe seiner Maßnahmen, letztes Datum; Titel neueste zuerst. */
+export function contractorSummary(measures: DoneMeasure[]): Map<string, { count: number; sum: number; last: Date; titles: string[] }> {
+  const out = new Map<string, { count: number; sum: number; last: Date; titles: string[] }>();
+  const at = (m: DoneMeasure) => m.endDate ?? m.startDate;
+  for (const m of [...measures].sort((a, b) => +at(b) - +at(a))) {
+    const d = out.get(m.contractorId) ?? { count: 0, sum: 0, last: at(m), titles: [] };
+    d.count++;
+    d.sum = Math.round((d.sum + m.sum) * 100) / 100;
+    d.titles.push(m.title);
+    out.set(m.contractorId, d);
+  }
+  return out;
+}

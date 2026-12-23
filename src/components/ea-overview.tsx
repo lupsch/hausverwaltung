@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import { getTranslations } from "next-intl/server";
 import { Download, X } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -31,6 +32,7 @@ export async function EaTab({
   df: string;
 }) {
   const t = await getTranslations();
+  const costLabel = await costTypeLabels(tenantId);
   const properties = await prisma.property.findMany({ where: { tenantId }, orderBy: { name: "asc" }, select: { id: true, name: true } });
   const now = new Date().getUTCFullYear();
   const year = Number(yearParam) || now;
@@ -69,7 +71,7 @@ export async function EaTab({
   );
   if (!prop) return <Card><CardContent className="p-6 text-sm text-muted-foreground">{t("ea.empty")}</CardContent></Card>;
 
-  const ea = await loadEa(tenantId, prop.id, year, { type: (k) => t(`costType.${k}`), income: (k) => t(`ea.kind.${k}`) });
+  const ea = await loadEa(tenantId, prop.id, year, { type: costLabel, income: (k) => t(`ea.kind.${k}`) });
   const selected = group ? [...ea.income, ...ea.expenses].find((s) => s.group === group) ?? { group, label: "" } : null;
   const journal = group ? ea.rows.filter((r) => r.group === group) : ea.rows;
   const base = `?tab=ea&prop=${prop.id}&y=${year}`;

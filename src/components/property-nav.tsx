@@ -7,9 +7,10 @@ const TABS = [
   { key: "keys", path: "/keys" },
   { key: "meters", path: "/meters" },
   { key: "contracts", path: "/contracts" },
+  { key: "file", path: "/file" },
 ] as const;
 
-/** Reiter eines Objekts: Übersicht, Umlageschlüssel, Zähler, Verträge. */
+/** Reiter eines Objekts: Übersicht, Umlageschlüssel, Zähler, Verträge, Hausakte. */
 export async function PropertyNav({ propertyId, active }: { propertyId: string; active: (typeof TABS)[number]["key"] }) {
   const t = await getTranslations("propertyNav");
   return (

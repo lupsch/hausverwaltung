@@ -56,7 +56,7 @@ export default async function ContractorPage({ params }: { params: Promise<{ id:
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="ghost" size="sm" render={<Link href="/tickets" />}>
+        <Button variant="ghost" size="sm" render={<Link href="/contractors" />}>
           <ArrowLeft className="size-4" />
           {t("tickets.contractors")}
         </Button>

@@ -1,3 +1,4 @@
+import { NOT_PENDING_STATEMENT } from "@/server/statement-docs";
 import path from "node:path";
 import type { NextRequest } from "next/server";
 import { auth } from "@/auth";
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const u = await prisma.user.findUnique({ where: { id: session.user.id }, select: { personId: true } });
     const personId = u?.personId ?? "__none__";
     // dazu Abrechnungen der eigenen Mietverträge, wie in der Portal-Liste (#198): auch für Mitmieter
-    where = { id, tenantId, OR: [{ personId }, { category: "ABRECHNUNG", lease: { renters: { some: { personId } } } }] };
+    where = { id, tenantId, OR: [{ personId }, { category: "ABRECHNUNG", lease: { renters: { some: { personId } } } }], ...NOT_PENDING_STATEMENT };
   }
 
   const doc = await prisma.document.findFirst({ where });

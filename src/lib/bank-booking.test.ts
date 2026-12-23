@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { allocatePartial, chargeGroup, foldText, matchBooking, newBookings, PARTIAL_NOTE, payerMatches, referenceMatches, takeCharge, takeCharges, type OpenCharge, type Payer } from "./bank-booking";
+import { allocatePartial, chargeGroup, foldText, isDepositText, matchBooking, newBookings, PARTIAL_NOTE, payerMatches, referenceMatches, takeCharge, takeCharges, type OpenCharge, type Payer } from "./bank-booking";
 
 vi.mock("server-only", () => ({}));
 
@@ -245,5 +245,25 @@ describe("matchBooking", () => {
     expect(matchBooking(o(), { amount: 800, direction: "EINGANG", reference: "1203" }, rules)).toEqual({ hits: [{ id: "a", amount: 800 }] });
     expect(matchBooking(o(), { amount: 700, direction: "EINGANG", reference: "1203", date: "2026-11-03" }, rules)).toEqual({ hits: [{ id: "a", amount: 700 }], note: PARTIAL_NOTE });
     expect(matchBooking(o(), { amount: 700, direction: "EINGANG", reference: "1203" }, null)).toEqual({ hits: null });
+  });
+});
+
+describe("Kaution", () => {
+  const payer: Payer = { firstName: "Eva", lastName: "Meier", iban: "DE1", accountHolder: null };
+  const open = (): OpenCharge[] => [
+    { id: "m", open: 500, payers: [payer], group: "l:2026-05", type: "MIETE" },
+    { id: "k", open: 500, payers: [payer], group: "l:2026-06", type: "KAUTION" },
+  ];
+  const e = (reference: string) => ({ amount: 500, direction: "EINGANG", reference, counterparty: "Eva Meier", counterpartyIban: "DE1", date: "2026-05-02" });
+  const rules = { nkFirst: false, arrearsFirst: true, overpayToNk: true };
+  it("erkennt umgebrochene Wörter", () => {
+    expect(isDepositText("2. Rate Mietkau tion")).toBe(true);
+    expect(isDepositText("Miete Mai")).toBe(false);
+  });
+  it("geht nie automatisch auf die Miete, auch bei gleichem Betrag", () => {
+    expect(takeCharges(open().slice(0, 1), e("Kaution"))).toBeNull();
+    expect(allocatePartial(open().slice(0, 1), e("Kaution"), rules)).toBeNull();
+    expect(takeCharges(open(), e("Kaution"))).toEqual([{ id: "k", amount: 500 }]);
+    expect(takeCharge(open(), e("Miete"))).toBe("m");
   });
 });

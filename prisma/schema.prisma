@@ -1329,6 +1329,7 @@ model Document {
   inboundAttachments    InboundEmailAttachment[]
   payments              Payment[] // als Beleg verknüpfte Kontobewegungen (#23)
   letters               Letter[]                 @relation("LetterPdf") // Briefe, deren PDF dieses Dokument ist (#58)
+  statementLine         StatementRunLine? // festgeschriebene Einzelabrechnung
   letterAttachments     Letter[]                 @relation("LetterAttachments") // als Anlage mitversendet (#66)
   appointments          Appointment[] // als Unterlage verknüpfte Termine (#74)
   createdAt             DateTime                 @default(now())
@@ -1875,6 +1876,8 @@ model StatementRunLine {
   creditSettledAt DateTime?
   prepaymentNew   Decimal?         @db.Decimal(10, 2) // übernommene neue monatliche Vorauszahlung (§ 560 Abs. 4 BGB)
   prepaymentFrom  DateTime?
+  documentId      String?          @unique // abgelegtes PDF der Einzelabrechnung
+  document        Document?        @relation(fields: [documentId], references: [id], onDelete: SetNull)
 
   @@unique([runId, key])
   @@index([leaseId])
@@ -2020,12 +2023,27 @@ model UnitMeasure {
   modernization Boolean       @default(false) // Grundlage einer Modernisierungsmieterhöhung (§ 559 BGB)
   note          String?
   costs         MeasureCost[]
+  comments      MeasureComment[]
   documents     Document[]
   createdAt     DateTime      @default(now())
 
   @@index([tenantId])
   @@index([unitId])
   @@index([propertyId])
+}
+
+// Verlauf einer Maßnahme: datierte Kommentare
+model MeasureComment {
+  id         String      @id @default(cuid())
+  tenantId   String
+  measureId  String
+  measure    UnitMeasure @relation(fields: [measureId], references: [id], onDelete: Cascade)
+  date       DateTime
+  text       String
+  authorName String?
+  createdAt  DateTime    @default(now())
+
+  @@index([measureId])
 }
 
 // Kosten einer Maßnahme, manuell oder aus einer Bankbuchung (je Buchung höchstens einmal)
@@ -2052,6 +2070,7 @@ model CostTypeSetting {
   tenantId     String
   type         CostType
   number       Int?
+  name         String? // eigene Bezeichnung statt der Kostenart
   umlagefaehig Boolean?
   method       AllocationMethodDb?
   method2      AllocationMethodDb?

@@ -12,6 +12,7 @@ import { COST_TYPES, accountDefaults, noteMatches, type KeyDefault, type TypeSet
 import { money } from "@/lib/format";
 import { saveCostAccount, saveCostTypeSetting, deleteCostAccount, importCostAccounts, assignAccountByNote } from "@/server/actions/cost-accounts";
 import { KeyInputs } from "@/components/key-inputs";
+import { costTypeLabels } from "@/server/cost-type-label";
 import { loadCostTypes } from "@/server/cost-types";
 
 type Account = {
@@ -20,7 +21,7 @@ type Account = {
 };
 
 /** Standardkonto (Kostenart): Nummer, Umlagefähigkeit, Schlüssel und § 35a. */
-async function TypeDialog({ setting }: { setting: TypeSetting }) {
+async function TypeDialog({ setting, label }: { setting: TypeSetting; label: string }) {
   const t = await getTranslations();
   return (
     <CrudDialog
@@ -29,20 +30,23 @@ async function TypeDialog({ setting }: { setting: TypeSetting }) {
           <Pencil className="size-4" />
         </Button>
       }
-      title={`${t("costAccounts.editType")}: ${t(`costType.${setting.type}`)}`}
+      title={`${t("costAccounts.editType")}: ${label}`}
       action={saveCostTypeSetting}
       submitLabel={t("common.save")}
     >
       <input type="hidden" name="type" value={setting.type} />
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-3 gap-4">
         <TextField name="number" label={t("costAccounts.number")} type="number" required={false} defaultValue={setting.number ?? undefined} />
-        <SelectField
-          name="umlagefaehig"
-          label={t("costAccounts.umlagefaehig")}
-          options={[{ value: "true", label: t("common.yes") }, { value: "false", label: t("common.no") }]}
-          defaultValue={String(setting.umlagefaehig)}
-        />
+        <div className="col-span-2">
+          <TextField name="name" label={t("costAccounts.name")} required={false} defaultValue={label} />
+        </div>
       </div>
+      <SelectField
+        name="umlagefaehig"
+        label={t("costAccounts.umlagefaehig")}
+        options={[{ value: "true", label: t("common.yes") }, { value: "false", label: t("common.no") }]}
+        defaultValue={String(setting.umlagefaehig)}
+      />
       <KeyInputs value={setting} s35a="pct" />
     </CrudDialog>
   );
@@ -164,6 +168,7 @@ async function AssignDialog({ account, preview }: { account: Account; preview: R
 /** Kontenplan (#202): Standardkonten der Kostenarten und eigene Konten, gemeinsam nach Nummer. */
 export async function CostAccountsTab({ tenantId }: { tenantId: string }) {
   const t = await getTranslations();
+  const costLabel = await costTypeLabels(tenantId);
   const [accounts, usage, typeUsage, open, types] = await Promise.all([
     prisma.costAccount.findMany({ where: { tenantId }, orderBy: [{ number: "asc" }, { name: "asc" }] }),
     prisma.costEntry.groupBy({ by: ["accountId"], where: { tenantId, accountId: { not: null } }, _count: true }),
@@ -184,7 +189,7 @@ export async function CostAccountsTab({ tenantId }: { tenantId: string }) {
   const yesNo = (v: string | null | undefined) => (v == null ? "–" : v === "true" ? t("common.yes") : t("common.no"));
   // eine Liste: Standardkonten und eigene Konten nach Nummer, ohne Nummer zuletzt
   const rows = [
-    ...types.map((x) => ({ kind: "type" as const, n: x.number, name: t(`costType.${x.type}`), x })),
+    ...types.map((x) => ({ kind: "type" as const, n: x.number, name: costLabel(x.type), x })),
     ...accounts.map((a) => ({ kind: "acc" as const, n: a.number, name: a.name, a })),
   ].sort((p, q) => (p.n ?? Infinity) - (q.n ?? Infinity) || p.name.localeCompare(q.name));
   return (
@@ -221,14 +226,14 @@ export async function CostAccountsTab({ tenantId }: { tenantId: string }) {
                       <a href={`?tab=ea&g=${encodeURIComponent(`type:${r.x.type}`)}#ea-journal`} className="hover:underline">{r.name}</a>{" "}
                       <Badge variant="outline">{t("costAccounts.standard")}</Badge>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{r.name}</TableCell>
+                    <TableCell className="text-muted-foreground">{t(`costType.${r.x.type}`)}</TableCell>
                     <TableCell>{yesNo(d?.umlagefaehig)}</TableCell>
                     <TableCell>{keyText(d)}</TableCell>
                     <TableCell>{s35aText(d)}</TableCell>
                     <TableCell className="text-right tabular-nums">{typeUsed.get(r.x.type) ?? 0}</TableCell>
                     <TableCell>
                       <div className="flex justify-end">
-                        <TypeDialog setting={r.x} />
+                        <TypeDialog setting={r.x} label={r.name} />
                       </div>
                     </TableCell>
                   </TableRow>
@@ -246,7 +251,7 @@ export async function CostAccountsTab({ tenantId }: { tenantId: string }) {
                     </a>{" "}
                     {!a.active && <Badge variant="outline">{t("costAccounts.inactive")}</Badge>}
                   </TableCell>
-                  <TableCell>{t(`costType.${a.costType}`)}</TableCell>
+                  <TableCell>{costLabel(a.costType)}</TableCell>
                   <TableCell className={a.umlagefaehig == null ? inh : ""}>{yesNo(d?.umlagefaehig)}</TableCell>
                   <TableCell className={a.method == null ? inh : ""}>{keyText(d)}</TableCell>
                   <TableCell className={a.s35aKind == null && a.s35aPct == null ? inh : ""}>{s35aText(d)}</TableCell>

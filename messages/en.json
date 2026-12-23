@@ -84,7 +84,9 @@
     "contracts": "Contracts",
     "review": "Review transactions",
     "chart": "Chart of accounts",
-    "import": "Data migration"
+    "import": "Data migration",
+    "contractors": "Contractors",
+    "houseFile": "House file"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -2342,7 +2344,10 @@
       }
     },
     "house": "Building",
-    "houseTitle": "Building file"
+    "houseTitle": "Building file",
+    "addComment": "Comment",
+    "comment": "Comment",
+    "addFile": "Photo/invoice"
   },
   "table": {
     "search": "Search table …",
@@ -2414,7 +2419,11 @@
     "bankName": "Name in bank transactions",
     "note": "Note",
     "payments": "Transactions",
-    "noPayments": "No transactions"
+    "noPayments": "No transactions",
+    "name": "Name",
+    "last": "Last job",
+    "sum": "Total",
+    "toList": "Contractors with trade and jobs"
   },
   "unitListing": {
     "title": "Listing",
@@ -2546,7 +2555,10 @@
       "name": "Tenant's name",
       "unit": "Unit in the text",
       "past": "As on {date}"
-    }
+    },
+    "deposit": "Deposit",
+    "offRent": "monthly rent {amount}",
+    "depositAtLease": "Create the deposit on the lease"
   },
   "keys": {
     "method": "Allocation key",
@@ -2565,7 +2577,8 @@
     "overview": "Overview",
     "keys": "Allocation keys",
     "contracts": "Contracts",
-    "meters": "Meters"
+    "meters": "Meters",
+    "file": "House file"
   },
   "allocKeys": {
     "add": "Key",
@@ -2792,5 +2805,47 @@
       "casavi": "The master data CSV (properties, units, contacts) as generated for casavi can be read directly.",
       "zensus": "The export for the German 2022 census of buildings and housing (CSV without header) exists in many programs, including Domus 1000 and Immoware24. It holds buildings, flats, area, rooms, base rent and occupant names, but no contact details and no lease start."
     }
+  },
+  "houseStatus": {
+    "house": "Last done",
+    "unit": "Last done",
+    "part": "Component",
+    "place": "Unit",
+    "last": "Date",
+    "measure": "Measure",
+    "parts": {
+      "HEIZUNG": "Heating",
+      "DACH": "Roof",
+      "FENSTER": "Windows",
+      "TUEREN": "Doors",
+      "KUECHE": "Kitchen",
+      "BAD": "Bathroom",
+      "ELEKTRO": "Electrics",
+      "WASSER": "Water/sewage",
+      "BODEN": "Flooring",
+      "FASSADE": "Facade/balcony",
+      "MALER": "Painting"
+    }
+  },
+  "leaseTabs": {
+    "overview": "Overview",
+    "payments": "Payments",
+    "communication": "Communication",
+    "statements": "Statements",
+    "documents": "Documents",
+    "notes": "Notes",
+    "noCharges": "No charges.",
+    "month": "Month",
+    "parts": "Charge",
+    "due": "Due",
+    "paid": "Paid",
+    "received": "Received",
+    "noStatements": "No finalised statement.",
+    "year": "Year",
+    "result": "Result",
+    "sent": "Sent",
+    "credit": "Credit",
+    "backpay": "Additional payment",
+    "notSent": "Not sent"
   }
 }

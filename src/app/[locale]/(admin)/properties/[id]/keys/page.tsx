@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -23,6 +24,7 @@ export default async function PropertyKeysPage({ params, searchParams }: { param
   const user = await requireUser();
   const canWrite = roleAllows(user.role, WRITE_ROLES);
   const t = await getTranslations();
+  const costLabel = await costTypeLabels(user.tenantId);
   const locale = await getLocale();
   const df = await getDateLocale(locale);
   const property = await prisma.property.findFirst({ where: { id, tenantId: user.tenantId }, select: { id: true, name: true } });
@@ -53,7 +55,7 @@ export default async function PropertyKeysPage({ params, searchParams }: { param
     return `${p} % ${keyLabel(d.method)} / ${100 - p} % ${keyLabel(d.method2)}`;
   };
   const overridden = new Set(ctx.overrides.map((o) => o.choice));
-  const accounts = accountOptions(ctx.accounts, (k) => t(`costType.${k}`), null, ctx.types);
+  const accounts = accountOptions(ctx.accounts, costLabel, null, ctx.types);
 
   return (
     <div className="space-y-6">

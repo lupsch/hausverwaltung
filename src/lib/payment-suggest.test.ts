@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { allocateRent } from "./rent-allocate";
+import { allocateRent, deviatesFromRent } from "./rent-allocate";
 import { paymentState, suggestLease, suggestPast, unitInText, type SuggestLease } from "./payment-suggest";
 
 vi.mock("server-only", () => ({}));
@@ -46,6 +46,18 @@ describe("allocateRent", () => {
   it("Knopf Rückstände zuerst", () => expect(allocateRent(710, "2026-10-05", rows, "arrears")).toEqual({ a: 10, b: 10, m: 600, n: 90 }));
   it("genau ein alter Monat", () => expect(allocateRent(10, "2026-10-05", rows)).toEqual({ a: 10 }));
   it("Überzahlung auf NK des Monats, spätere Monate bleiben", () => expect(allocateRent(800, "2026-10-05", rows)).toEqual({ a: 10, b: 10, m: 600, n: 180 }));
+});
+
+it("Kautionsraten: nur mit deposit, Miete nie darauf", () => {
+  const rows = [{ id: "k", month: "2026-10", type: "KAUTION", open: 500 }, { id: "m", month: "2026-10", type: "MIETE", open: 500 }];
+  expect(allocateRent(500, "2026-10-05", rows)).toEqual({ m: 500 });
+  expect(allocateRent(500, "2026-10-05", rows, "deposit")).toEqual({ k: 500 });
+});
+
+it("Abweichung von der Monatsmiete ab 10 %", () => {
+  expect(deviatesFromRent(500, 580)).toBe(true);
+  expect(deviatesFromRent(570, 580)).toBe(false);
+  expect(deviatesFromRent(500, 0)).toBe(false);
 });
 
 describe("suggestPast", () => {

@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import { getTranslations } from "next-intl/server";
 import { Pencil, Plus, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -78,7 +79,7 @@ export async function PropertyPartnersCard({
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
       select: { id: true, firstName: true, lastName: true },
     }),
-    getTranslations("costType"),
+    costTypeLabels(tenantId),
   ]);
   const personOpts = persons.map((p) => ({
     value: p.id,

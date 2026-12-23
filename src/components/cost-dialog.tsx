@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import { Pencil, Plus, Receipt } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
@@ -61,7 +62,7 @@ export async function CostDialog({
 }) {
   const t = await getTranslations();
   // Kontenplan (#202): eigene Konten und Standardkonten der Kostenarten
-  const tType = await getTranslations("costType");
+  const tType = await costTypeLabels((await requireUser()).tenantId);
   // ohne festes Objekt (aus Dokument) keine eigenen Schlüssel und keine Objekt-Vorgaben
   const ctx = await loadAccountContext((await requireUser()).tenantId, properties ? null : propertyId);
   const accountOpts = accountOptions(ctx.accounts, (k) => tType(k), cost?.accountId, ctx.types);

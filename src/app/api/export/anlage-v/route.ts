@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import { getTranslations } from "next-intl/server";
 import { auth } from "@/auth";
 import { actingTenantId } from "@/lib/acting-tenant";
@@ -14,11 +15,13 @@ export async function GET(req: Request) {
 
   const q = new URL(req.url).searchParams;
   const year = Number(q.get("year")) || new Date().getFullYear() - 1;
-  const data = await computeAnlageV(await actingTenantId(session.user), q.get("propertyId") ?? "", year);
+  const tenantId = await actingTenantId(session.user);
+  const data = await computeAnlageV(tenantId, q.get("propertyId") ?? "", year);
   if (!data) return new Response("Not found", { status: 404 });
 
   const t = await getTranslations({ locale: "de" });
-  const label = (key: string, l?: string) => (key === "cost" ? t(`costType.${l}`) : t(`tax.${key}`));
+  const costLabel = await costTypeLabels(tenantId, "de");
+  const label = (key: string, l?: string) => (key === "cost" ? costLabel(l ?? "SONSTIGE") : t(`tax.${key}`));
   const decimal = (n: number) => n.toFixed(2).replace(".", ",");
   const rows = [
     ...data.income.map((r) => [t("tax.income"), label(r.key), decimal(r.amount)]),

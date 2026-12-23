@@ -13,7 +13,7 @@ import { epostPing } from "@/lib/adapters/epost";
 import { MAX_RECIPIENT_LINES } from "@/server/letter-pdf";
 import {
   dropLetterPdf, fillPersonPlaceholders, greetingFromForm, withGreeting, refreshLetterStatus, letterProviders, setLetterStatus, letterAttachmentDocs, letterRecipients, senderLines,
-  renderLetterPdf, saveLetterPdf, serialLetterRecipients, serialLetters, tenantGreeting, type LetterProvider, type LetterOptions,
+  renderLetterPdf, serialLetterRecipients, serialLetters, tenantGreeting, type LetterProvider, type LetterOptions,
 } from "@/server/letters";
 import { letterEditable } from "@/lib/letter-draft";
 import { getLocale } from "next-intl/server";
@@ -24,7 +24,7 @@ import { dunningFor } from "@/server/dunning";
 import { fileWohnungsgeber, wohnungsgeberPdf } from "@/server/wohnungsgeber";
 import { deliverLetter, queueLetter, type QueueResult } from "@/server/outbox";
 import { ensureStatementRun, markStatementSent } from "@/server/statement-runs";
-import { statementPdfFor } from "@/server/statement-pdf";
+import { ensureStatementDocs } from "@/server/statement-docs";
 import { money } from "@/lib/format";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { queueEmails } from "@/server/outbox";
@@ -60,21 +60,19 @@ async function storeLetter(
   user: SessionUser,
   l: {
     personId: string | null; recipient: string[]; subject: string; body: string; place: string; date: string; attachmentIds: string[]; propertyId?: string;
-    pdf?: { data: Buffer; name: string; category: "ABRECHNUNG"; leaseId?: string | null; unitId?: string | null }; // fertiges Brief-PDF statt aus dem Text (Abrechnung per Post)
+    pdfDocumentId?: string; // fertiges, schon abgelegtes PDF statt aus dem Text (Abrechnung per Post)
   },
   opts: { draft?: boolean } = {},
 ) {
   const letter = await prisma.letter.create({
     data: {
       tenantId: user.tenantId, personId: l.personId, recipient: l.recipient.join("\n"), subject: l.subject, body: l.body, sentById: user.id,
-      place: l.place || null, letterDate: l.date || null, fixedPdf: !!l.pdf,
+      place: l.place || null, letterDate: l.date || null, fixedPdf: !!l.pdfDocumentId, documentId: l.pdfDocumentId ?? null,
       statusEvents: { create: { status: "ENTWURF" } },
       attachments: { connect: l.attachmentIds.map((id) => ({ id })) },
     },
   });
-  if (l.pdf) {
-    await saveLetterPdf(user.tenantId, letter.id, l.pdf.data, { name: l.pdf.name, category: l.pdf.category, personId: l.personId, propertyId: l.propertyId, leaseId: l.pdf.leaseId, unitId: l.pdf.unitId });
-  } else if (!opts.draft) {
+  if (!l.pdfDocumentId && !opts.draft) {
     await renderLetterPdf(user.tenantId, letter.id, l.propertyId);
   }
   await audit(user, "CREATE", "Letter", letter.id, opts.draft ? `Entwurf: ${l.subject}` : l.subject);
@@ -296,13 +294,11 @@ export async function letterStatementToTenants(_p: ActionState, fd: FormData): P
       skipped.push(u.label);
       continue;
     }
-    // ponytail: rechnet die Abrechnung je Mietverhältnis neu, wie der Mailversand
-    const single = await statementPdfFor(user.tenantId, propertyId, year, u.key);
-    if (!single) continue;
+    const documentId = (await ensureStatementDocs(user.tenantId, propertyId, year, [u.key])).get(u.key);
+    if (!documentId) continue;
     const subject = `Betriebskostenabrechnung ${st.period.label} · ${u.label}`; // "2025" bzw. "2025/26", wie der Mailversand
     const letter = await storeLetter(user, {
-      personId: letters[0].personId, propertyId, recipient: letters[0].recipient, subject, body: subject, place: "", date: "", attachmentIds: [],
-      pdf: { data: single.pdf, name: `Abrechnung ${st.period.label.replace("/", "-")} - ${u.label}.pdf`, category: "ABRECHNUNG", leaseId: u.leaseId, unitId: u.id },
+      personId: letters[0].personId, propertyId, recipient: letters[0].recipient, subject, body: subject, place: "", date: "", attachmentIds: [], pdfDocumentId: documentId,
     });
     ids.push(letter.id);
     sentKeys.push(u.key);
@@ -363,11 +359,11 @@ export async function refreshLetters(_p: ActionState, _fd: FormData): Promise<Ac
 export async function deleteLetter(fd: FormData): Promise<void> {
   const user = await requireWriter();
   const id = str(fd.get("id"));
-  const letter = await prisma.letter.findFirst({ where: { id, tenantId: user.tenantId }, include: { document: true } });
+  const letter = await prisma.letter.findFirst({ where: { id, tenantId: user.tenantId }, include: { document: { include: { statementLine: { select: { id: true } } } } } });
   if (!letter) return;
   await prisma.letter.delete({ where: { id: letter.id } });
-  // Das erzeugte Brief-PDF mitlöschen (#70), sonst bleibt es verwaist in den Dokumenten.
-  if (letter.document) {
+  // Das erzeugte Brief-PDF mitlöschen (#70), sonst bleibt es verwaist in den Dokumenten. Die abgelegte Abrechnung bleibt.
+  if (letter.document && !letter.document.statementLine) {
     await prisma.document.delete({ where: { id: letter.document.id } });
     await deleteDocumentStorage(letter.document.storageKey).catch(() => {});
   }

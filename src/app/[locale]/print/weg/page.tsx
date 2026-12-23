@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { getTranslations, getLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -16,6 +17,7 @@ export default async function PrintWegPage({
   const sp = await searchParams;
   const user = await requireRole([...WRITE_ROLES, "BEIRAT"]);
   const t = await getTranslations();
+  const costLabel = await costTypeLabels(user.tenantId);
   const locale = await getLocale();
   const currency = await getTenantCurrency(user.tenantId);
 
@@ -57,7 +59,7 @@ export default async function PrintWegPage({
         <tbody>
           {costs.map((c) => (
             <tr key={c.id} className="border-b border-neutral-300">
-              <td className="py-1">{t(`costType.${c.type}`)}{c.note ? ` · ${c.note}` : ""}</td>
+              <td className="py-1">{costLabel(c.type)}{c.note ? ` · ${c.note}` : ""}</td>
               <td className="py-1">{scopeLabel(c.subcommunityId)}</td>
               <td className="py-1">{t(`allocationMethod.${c.method}`)}</td>
               <td className="py-1 text-right">{money(Number(c.amount), locale, currency)}</td>

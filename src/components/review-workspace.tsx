@@ -26,7 +26,7 @@ type Selected = {
   id: string; inbound: boolean; amount: number; day: string; account: string; iban: string; counterparty: string; reference: string; note: string;
   contractor: string; contract: { id: string; name: string } | null; assigned: boolean; lines: string[];
   deviation: { expected: string; pct: number | null } | null;
-  suggestion: { kind: "rent"; leaseId: string; text: string } | { kind: Target["kind"]; target: Target; text: string } | null;
+  suggestion: { kind: "rent"; leaseId: string; deposit: boolean; text: string } | { kind: Target["kind"]; target: Target; text: string } | null;
   options: Options;
 };
 type Kind = "rent" | "cost" | "measure" | "transfer" | "partner" | "none";
@@ -396,7 +396,8 @@ function RentForm({ s, formRef, run, foot, locale, currency }: {
   const de = !locale.startsWith("en");
   const show = (n: number) => (de ? n.toFixed(2).replace(".", ",") : n.toFixed(2));
   const month = s.day.slice(0, 7);
-  const fill = (id: string, mode: RentMode = "auto") => {
+  const deposit = s.suggestion?.kind === "rent" && s.suggestion.deposit;
+  const fill = (id: string, mode: RentMode = deposit ? "deposit" : "auto") => {
     const l = leases.find((x) => x.id === id);
     return Object.fromEntries(Object.entries(l ? allocateRent(s.amount, s.day, l.rows, mode) : {}).map(([k, v]) => [k, show(v)]));
   };
@@ -408,9 +409,9 @@ function RentForm({ s, formRef, run, foot, locale, currency }: {
   const num = (id: string) => parseAmount(vals[id]) ?? 0;
   const sum = Math.round((lease?.rows ?? []).reduce((a, r) => a + num(r.id), 0) * 100) / 100;
   const rest = Math.round((s.amount - sum) * 100) / 100;
-  const months = [...new Set((lease?.rows ?? []).map((r) => r.month))].filter((x) => later || x <= month || lease?.rows.some((r) => r.month === x && num(r.id) > 0));
-  const hasLater = (lease?.rows ?? []).some((r) => r.month > month && !num(r.id));
-  const hasArrears = (lease?.rows ?? []).some((r) => r.month < month) && (lease?.rows ?? []).some((r) => r.month === month);
+  const months = [...new Set((lease?.rows ?? []).map((r) => r.month))].filter((x) => (deposit ? lease?.rows.some((r) => r.month === x && r.type === "KAUTION") : later) || (!deposit && x <= month) || lease?.rows.some((r) => r.month === x && num(r.id) > 0));
+  const hasLater = !deposit && (lease?.rows ?? []).some((r) => r.month > month && !num(r.id));
+  const hasArrears = !deposit && (lease?.rows ?? []).some((r) => r.month < month) && (lease?.rows ?? []).some((r) => r.month === month);
   const monthName = (x: string) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${x}-01T00:00:00Z`));
   const cols = [
     { key: "MIETE", label: t("review.cold") }, { key: "NEBENKOSTEN", label: t("review.nk") },
@@ -436,7 +437,10 @@ function RentForm({ s, formRef, run, foot, locale, currency }: {
           setVals(fill(id));
         }}
       />
-      {lease && (
+      {lease && deposit && months.length === 0 && (
+        <Link href={`/leases/${lease.id}`} className="block text-sm hover:underline" data-testid="review-deposit-link">{t("review.depositAtLease")}</Link>
+      )}
+      {lease && !(deposit && months.length === 0) && (
         <div className="space-y-2">
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">

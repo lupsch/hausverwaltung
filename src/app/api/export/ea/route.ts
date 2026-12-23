@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import { getTranslations } from "next-intl/server";
 import { auth } from "@/auth";
 import { actingTenantId } from "@/lib/acting-tenant";
@@ -19,7 +20,8 @@ export async function GET(req: Request) {
   if (!property) return new Response("Not found", { status: 404 });
 
   const t = await getTranslations({ locale: "de" });
-  const ea = await loadEa(tenantId, property.id, year, { type: (k) => t(`costType.${k}`), income: (k) => t(`ea.kind.${k}`) });
+  const costLabel = await costTypeLabels(tenantId, "de");
+  const ea = await loadEa(tenantId, property.id, year, { type: costLabel, income: (k) => t(`ea.kind.${k}`) });
   const decimal = (n: number) => n.toFixed(2).replace(".", ",");
   const rows = ea.rows.map((r) => [
     r.date.toISOString().slice(0, 10),

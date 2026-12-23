@@ -2,12 +2,28 @@
 
 export type RentRow = { id: string; month: string; type: string; open: number };
 
-/** auto: übliche Monatsmiete erkennen, sonst Rückstände zuerst · arrears: Rückstände zuerst · month: nur Zahlungsmonat */
-export type RentMode = "auto" | "arrears" | "month";
+/** auto: übliche Monatsmiete erkennen, sonst Rückstände zuerst · arrears: Rückstände zuerst · month: nur Zahlungsmonat · deposit: nur Kautionsraten */
+export type RentMode = "auto" | "arrears" | "month" | "deposit";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const rank = (t: string) => (t === "MIETE" ? 0 : t === "NEBENKOSTEN" ? 1 : 2);
 export const nextMonth = (m: string) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 1)).toISOString().slice(0, 7);
+
+/** Betrag der Reihe nach auf die Zeilen verteilen. */
+function fillRows(amount: number, seq: RentRow[]) {
+  const out: Record<string, number> = {};
+  let rest = r2(amount);
+  for (const r of seq) {
+    if (rest <= 0.004) break;
+    const take = r2(Math.min(r.open, rest));
+    out[r.id] = take;
+    rest = r2(rest - take);
+  }
+  return { out, rest };
+}
+
+/** Weicht der Eingang um mehr als 10 % von der Monatsmiete ab (z. B. Kaution, Nachzahlung, Teilzahlung)? */
+export const deviatesFromRent = (amount: number, monthly: number) => monthly > 0 && Math.abs(amount - monthly) > monthly * 0.1 + 0.005;
 
 /** Ab diesem Anteil am offenen Monat gilt eine Zahlung als dessen Miete (Rest bleibt offen). */
 const REGULAR = 0.9;
@@ -19,7 +35,9 @@ const REGULAR = 0.9;
  */
 export function allocateRent(amount: number, date: string, rows: RentRow[], mode: RentMode = "auto"): Record<string, number> {
   const month = date.slice(0, 7);
-  const open = rows.filter((r) => r.open > 0.004);
+  if (mode === "deposit") return fillRows(amount, rows.filter((r) => r.type === "KAUTION" && r.open > 0.004).sort((a, b) => a.month.localeCompare(b.month))).out;
+  // Kautionsraten bekommen nie einen Mieteingang
+  const open = rows.filter((r) => r.open > 0.004 && r.type !== "KAUTION");
   const sum = (m: string) => r2(open.filter((r) => r.month === m).reduce((s, r) => s + r.open, 0));
   const exact = (m: string) => sum(m) > 0 && Math.abs(sum(m) - amount) < 0.005;
   const regular = (m: string) => sum(m) >= amount - 0.005 && amount >= sum(m) * REGULAR;
@@ -27,17 +45,10 @@ export function allocateRent(amount: number, date: string, rows: RentRow[], mode
   const near = [month, ...(Number(date.slice(8, 10)) >= 20 ? [nextMonth(month)] : [])];
   const target = mode === "month" ? month : mode === "arrears" ? undefined : (near.find(exact) ?? near.find(regular) ?? past.find(exact));
 
-  const out: Record<string, number> = {};
-  let rest = r2(amount);
   const seq = open
     .filter((r) => (target ? r.month === target : r.month <= month))
     .sort((a, b) => a.month.localeCompare(b.month) || rank(a.type) - rank(b.type));
-  for (const r of seq) {
-    if (rest <= 0.004) break;
-    const take = r2(Math.min(r.open, rest));
-    out[r.id] = take;
-    rest = r2(rest - take);
-  }
+  const { out, rest } = fillRows(amount, seq);
   if (rest > 0.004) {
     const nk = rows.find((r) => r.month === (target ?? month) && r.type === "NEBENKOSTEN");
     if (nk) out[nk.id] = r2((out[nk.id] ?? 0) + rest);

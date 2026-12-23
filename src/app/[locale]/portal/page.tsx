@@ -1,3 +1,4 @@
+import { NOT_PENDING_STATEMENT } from "@/server/statement-docs";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { getTranslations, getLocale } from "next-intl/server";
 import { Plus } from "lucide-react";
@@ -67,6 +68,7 @@ export default async function PortalPage() {
             tenantId: user.tenantId,
             // dazu Abrechnungen der eigenen Mietverträge (auch für Mitmieter, an die sie nicht adressiert sind)
             OR: [{ personId: dbUser.personId }, { category: "ABRECHNUNG", leaseId: { in: renters.map((r) => r.leaseId) } }],
+            ...NOT_PENDING_STATEMENT,
           },
           orderBy: { createdAt: "desc" },
         })

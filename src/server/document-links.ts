@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
@@ -35,7 +36,7 @@ export async function documentLinkOptions(tenantId: string, locale: string, curr
     prisma.insurance.findMany({ where: { tenantId }, select: { id: true, insurer: true, type: true }, orderBy: { insurer: "asc" } }),
     prisma.costEntry.findMany({ where: { tenantId }, select: { id: true, year: true, type: true, amount: true, property: { select: { name: true } } }, orderBy: [{ year: "desc" }, { type: "asc" }] }),
     prisma.note.findMany({ where: { tenantId }, select: { id: true, title: true }, orderBy: { updatedAt: "desc" } }),
-    getTranslations("costType"),
+    costTypeLabels(tenantId),
     getTranslations("insuranceType"),
     prisma.contract.findMany({ where: { tenantId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);

@@ -84,7 +84,9 @@
     "contracts": "Verträge",
     "review": "Umsätze prüfen",
     "chart": "Kontenplan",
-    "import": "Datenübernahme"
+    "import": "Datenübernahme",
+    "contractors": "Handwerker",
+    "houseFile": "Hausakte"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -2342,7 +2344,10 @@
       }
     },
     "house": "Haus",
-    "houseTitle": "Hausakte"
+    "houseTitle": "Hausakte",
+    "addComment": "Kommentar",
+    "comment": "Kommentar",
+    "addFile": "Foto/Rechnung"
   },
   "table": {
     "search": "In Tabelle suchen …",
@@ -2414,7 +2419,11 @@
     "bankName": "Name in Bankbuchungen",
     "note": "Notiz",
     "payments": "Buchungen",
-    "noPayments": "Keine Buchungen"
+    "noPayments": "Keine Buchungen",
+    "name": "Name",
+    "last": "Zuletzt",
+    "sum": "Summe",
+    "toList": "Handwerker mit Gewerk und Maßnahmen"
   },
   "unitListing": {
     "title": "Inserat",
@@ -2546,7 +2555,10 @@
       "name": "Name des Mieters",
       "unit": "Wohnung im Verwendungszweck",
       "past": "Wie am {date}"
-    }
+    },
+    "deposit": "Kaution",
+    "offRent": "Monatsmiete {amount}",
+    "depositAtLease": "Kaution am Mietvertrag anlegen"
   },
   "keys": {
     "method": "Umlageschlüssel",
@@ -2565,7 +2577,8 @@
     "overview": "Übersicht",
     "keys": "Umlageschlüssel",
     "contracts": "Verträge",
-    "meters": "Zähler"
+    "meters": "Zähler",
+    "file": "Hausakte"
   },
   "allocKeys": {
     "add": "Schlüssel",
@@ -2792,5 +2805,47 @@
       "casavi": "Die Stammdaten-CSV (Liegenschaften, Einheiten, Kontakte), wie sie für casavi erzeugt wird, lässt sich direkt einlesen.",
       "zensus": "Der Export für die Gebäude- und Wohnungszählung 2022 (CSV ohne Kopfzeile) ist in vielen Programmen vorhanden, auch in Domus 1000 und Immoware24. Er enthält Gebäude, Wohnungen, Fläche, Zimmer, Nettokaltmiete und Namen der Bewohner, aber keine Kontaktdaten und keinen Mietbeginn."
     }
+  },
+  "houseStatus": {
+    "house": "Zuletzt gemacht",
+    "unit": "Zuletzt gemacht",
+    "part": "Bauteil",
+    "place": "Wohnung",
+    "last": "Datum",
+    "measure": "Maßnahme",
+    "parts": {
+      "HEIZUNG": "Heizung",
+      "DACH": "Dach",
+      "FENSTER": "Fenster",
+      "TUEREN": "Türen",
+      "KUECHE": "Küche",
+      "BAD": "Bad",
+      "ELEKTRO": "Elektrik",
+      "WASSER": "Wasser/Abwasser",
+      "BODEN": "Boden",
+      "FASSADE": "Fassade/Balkon",
+      "MALER": "Malerarbeiten"
+    }
+  },
+  "leaseTabs": {
+    "overview": "Übersicht",
+    "payments": "Zahlungen",
+    "communication": "Kommunikation",
+    "statements": "Abrechnungen",
+    "documents": "Dokumente",
+    "notes": "Notizen",
+    "noCharges": "Keine Sollstellungen.",
+    "month": "Monat",
+    "parts": "Sollstellung",
+    "due": "Soll",
+    "paid": "Gezahlt",
+    "received": "Eingang",
+    "noStatements": "Keine festgeschriebene Abrechnung.",
+    "year": "Jahr",
+    "result": "Ergebnis",
+    "sent": "Versendet",
+    "credit": "Guthaben",
+    "backpay": "Nachzahlung",
+    "notSent": "Nicht versendet"
   }
 }

@@ -6,8 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { requireWriter } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
 import { money } from "@/lib/format";
-import { statementPdfFor } from "@/server/statement-pdf";
-import { saveFile } from "@/lib/storage";
+import { dropUnsentStatementDocs, ensureStatementDocs } from "@/server/statement-docs";
 import { ensureStatementRun, markStatementSent } from "@/server/statement-runs";
 import { queueEmails } from "@/server/outbox";
 import { parseDecimal, type ActionState } from "@/lib/schemas";
@@ -34,6 +33,8 @@ export async function finalizeStatement(_p: ActionState, fd: FormData): Promise<
   if (!propertyId) return { error: "Kein Objekt" };
   const { run } = await ensureStatementRun(user.tenantId, propertyId, year, user.email);
   await audit(user, "CREATE", "StatementRun", run.id, `Abrechnung ${year} festgeschrieben`);
+  // Einzelabrechnungen am Mietvertrag ablegen; schlägt das fehl, holt der Versand es nach
+  await ensureStatementDocs(user.tenantId, propertyId, year).catch((e) => console.error("[statement-docs]", e));
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -47,6 +48,7 @@ export async function unfinalizeStatement(_p: ActionState, fd: FormData): Promis
   // Verrechnete bzw. ausgezahlte Guthaben haben schon Buchungen: nach erneutem Festschreiben stünden sie wieder offen
   if (await prisma.statementRunLine.count({ where: { runId: run.id, creditStatus: { in: ["VERRECHNET", "AUSGEZAHLT"] } } }))
     return { error: "Erst die Guthaben zurücksetzen (verrechnet bzw. ausgezahlt), dann die Festschreibung aufheben" };
+  await dropUnsentStatementDocs(user.tenantId, run.id);
   await prisma.statementRun.delete({ where: { id: run.id } });
   await audit(user, "DELETE", "StatementRun", run.id, `Abrechnung ${year} Festschreibung aufgehoben`);
   revalidatePath("/", "layout");
@@ -124,28 +126,9 @@ export async function emailStatementToTenants(_p: ActionState, fd: FormData): Pr
       `Ergebnis: ${money(Math.abs(u.balance), "de", currency)} ${kind}\n\n` +
       `Mit freundlichen Grüßen\n${st.property?.tenantName ?? ""}`;
 
-    // Einzelabrechnung mit allen Rechenschritten (#94) im Storage ablegen und als Dokument archivieren.
-    // ponytail: erzeugt die PDF je Mietverhältnis einzeln; bei sehr großen Objekten einmal laden und durchreichen.
-    const single = await statementPdfFor(user.tenantId, propertyId, year, u.key);
-    if (!single) continue;
-    const pdf = single.pdf;
-    const name = `Abrechnung ${st.period.label.replace("/", "-")} - ${u.label}.pdf`;
-    const storageKey = await saveFile(pdf, name);
-    const doc = await prisma.document.create({
-      data: {
-        tenantId: user.tenantId,
-        propertyId,
-        unitId: u.id,
-        // Mieter sieht die Abrechnung im Portal (Person und Vertrag)
-        personId: u.renterPersonIds[0] ?? null,
-        leaseId: u.leaseId,
-        name,
-        category: "ABRECHNUNG",
-        mime: "application/pdf",
-        size: pdf.length,
-        storageKey,
-      },
-    });
+    // beim Festschreiben abgelegtes PDF mit allen Rechenschritten (#94), sonst jetzt ablegen
+    const documentId = (await ensureStatementDocs(user.tenantId, propertyId, year, [u.key])).get(u.key);
+    if (!documentId) continue;
 
     const msg = await prisma.emailMessage.create({
       data: {
@@ -154,7 +137,7 @@ export async function emailStatementToTenants(_p: ActionState, fd: FormData): Pr
         subject: `Betriebskostenabrechnung ${st.period.label} · ${u.label}`,
         body,
         status: "ENTWURF",
-        attachments: { create: [{ documentId: doc.id }] },
+        attachments: { create: [{ documentId }] },
       },
     });
     ids.push(msg.id);

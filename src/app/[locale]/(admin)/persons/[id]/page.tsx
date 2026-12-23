@@ -6,22 +6,15 @@ import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { NoteCards, NoteDialog } from "@/components/notes";
 import { Link } from "@/i18n/navigation";
-import { money, date, dateTime, decimal } from "@/lib/format";
+import { money, date, decimal } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PersonDialog } from "@/components/entity-dialogs";
 import { LeaseDialog } from "@/components/lease-dialogs";
-import { EmailViewDialog } from "@/components/email-view-dialog";
-import { AttachmentImportProvider } from "@/components/mail-attachments";
-import { fromInbound, fromOutbound } from "@/lib/mail-attachments";
-import { attachmentDefaults, attachmentImportOptions } from "@/server/attachments";
-import { EmailCompose } from "@/components/email-compose";
-import { sendEmail } from "@/server/actions/email";
-import { addr, ownMailIdentity } from "@/lib/threads";
-import { threadKey } from "@/lib/inbound";
-import { Download, FileText, Paperclip, Send } from "lucide-react";
+import { CommunicationCard } from "@/components/communication-list";
+import { DocumentList } from "@/components/document-list";
 import { PhoneLink } from "@/components/phone-link";
 
 export default async function PersonDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -47,7 +40,7 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
   });
   if (!person) notFound();
 
-  const [units, customDefs, leaseDefs, own, documents, templates] = await Promise.all([
+  const [units, customDefs, leaseDefs] = await Promise.all([
     prisma.unit.findMany({
       where: { tenantId: user.tenantId },
       include: { building: { include: { property: true } } },
@@ -63,82 +56,14 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
       orderBy: { createdAt: "asc" },
       select: { key: true, label: true },
     }),
-    ownMailIdentity(user.tenantId),
-    prisma.document.findMany({
-      where: { tenantId: user.tenantId },
-      orderBy: { createdAt: "desc" },
-      take: 100,
-      select: { id: true, name: true },
-    }),
-    prisma.template.findMany({
-      where: { tenantId: user.tenantId },
-      orderBy: [{ category: "asc" }, { name: "asc" }],
-      select: { id: true, name: true, subject: true, body: true },
-    }),
   ]);
-  // E-Mail-Kommunikationsverlauf (#39): ausgehende Mails (an To/Cc) und eingehende
-  // Mails (per IMAP-Import, Absender = Kontakt) chronologisch zusammengeführt.
-  const [outbound, inbound] = person.email
-    ? await Promise.all([
-        prisma.emailMessage.findMany({
-          where: {
-            tenantId: user.tenantId,
-            OR: [
-              { toAddress: { contains: person.email, mode: "insensitive" } },
-              { cc: { contains: person.email, mode: "insensitive" } },
-            ],
-          },
-          include: {
-            attachments: { include: { document: { select: { id: true, name: true, mime: true } } } },
-            sentBy: { select: { name: true } },
-          },
-          orderBy: { createdAt: "desc" },
-        }),
-        prisma.inboundEmail.findMany({
-          where: {
-            tenantId: user.tenantId,
-            OR: [{ personId: person.id }, { fromAddress: { equals: person.email, mode: "insensitive" } }],
-          },
-          include: { attachments: true },
-          orderBy: { receivedAt: "desc" },
-        }),
-      ])
-    : [[], []];
-  const emailStatusVariant = (s: string) =>
-    s === "GESENDET" ? "secondary" : s === "FEHLER" ? "destructive" : "outline";
-
-  // Ein- und ausgehende Mails in einheitlicher Form (gleiche Zeile, gleicher Dialog).
-  // Von/An immer als „Name <Adresse>“: Verwaltung = Mandantenname + SMTP- bzw.
-  // IMAP-Adresse, Kontakt = Kontaktname (#44).
-  const personName = `${person.firstName} ${person.lastName}`.trim();
-  const toLabel = (to: string) =>
-    to.trim().toLowerCase() === person.email?.toLowerCase() ? addr(personName, person.email!) : to;
-  // Briefe an den Kontakt (#69) gehören mit in den Verlauf.
-  const letters = await prisma.letter.findMany({
-    where: { tenantId: user.tenantId, personId: person.id },
-    select: { id: true, subject: true, status: true, sentAt: true, createdAt: true, documentId: true },
+  const letterCount = await prisma.letter.count({ where: { tenantId: user.tenantId, personId: person.id } });
+  // eigene Dokumente und die der Mietverträge
+  const linkedDocs = await prisma.document.findMany({
+    where: { tenantId: user.tenantId, OR: [{ personId: id }, { leaseId: { in: person.renters.map((r) => r.leaseId) } }] },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, name: true, category: true, createdAt: true },
   });
-  const communication = [
-    ...letters.map((l) => ({ dir: "letter" as const, id: l.id, date: l.sentAt ?? l.createdAt, subject: l.subject, status: l.status as string, documentId: l.documentId })),
-    ...outbound.map((m) => ({
-      dir: "out" as const, id: m.id, date: m.sentAt ?? m.createdAt, subject: m.subject, status: m.status as string | null,
-      thread: threadKey(m), sender: m.sentBy?.name ?? null, from: own.from, toAddress: toLabel(m.toAddress), cc: m.cc, body: m.body, html: m.html,
-      attachments: m.attachments.map(fromOutbound),
-    })),
-    ...inbound.map((m) => ({
-      dir: "in" as const, id: m.id, date: m.receivedAt, subject: m.subject ?? "(ohne Betreff)", status: null,
-      thread: threadKey(m), sender: m.fromName || personName, from: addr(m.fromName || personName, m.fromAddress), toAddress: own.inbox,
-      cc: null, body: m.body, html: null, attachments: m.attachments.map(fromInbound),
-    })),
-  ].sort((a, b) => b.date.getTime() - a.date.getTime());
-
-  // Anhänge übernehmen (#52), vorbelegt mit Kontakt + Objekt/Einheit (#51)
-  const canWrite = roleAllows(user.role, WRITE_ROLES);
-  const [importOptions, defaultsMap] =
-    canWrite && inbound.length
-      ? await Promise.all([attachmentImportOptions(user.tenantId), attachmentDefaults(user.tenantId, [person.id])])
-      : [null, new Map()];
-  const importDefaults = defaultsMap.get(person.id);
 
   const customValues = (person.custom as Record<string, string>) ?? {};
   const unitOpts = units.map((u) => ({
@@ -147,7 +72,6 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
   }));
 
   return (
-    <AttachmentImportProvider options={importOptions}>
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
@@ -255,90 +179,16 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
         </CardContent>
       </Card>
 
-      {/* Kommunikation: E-Mails (#39) und Briefe (#69) */}
-      {(person.email || letters.length > 0) && (
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-            <div>
-              <CardTitle className="text-base">{t("persons.communication")}</CardTitle>
-              <p className="text-xs text-muted-foreground">{t("persons.communicationHint")}</p>
-            </div>
-            {person.email && <EmailCompose
-              persons={[]}
-              documents={documents}
-              templates={templates}
-              defaultTo={person.email}
-              triggerLabel={t("persons.newMessage")}
-            />}
-          </CardHeader>
-          <CardContent className="space-y-1.5">
-            {communication.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("persons.noCommunication")}</p>
-            ) : (
-              communication.map((c) => c.dir === "letter" ? (
-                <div key={c.dir + c.id} className="flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 font-medium">
-                      <FileText className="size-4 shrink-0 text-muted-foreground" />
-                      <Link href="/communication?box=letters" className="truncate hover:underline">{c.subject}</Link>
-                    </div>
-                    <div className="text-xs text-muted-foreground">{dateTime(c.date, df)} · {t("persons.letter")}</div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Badge variant="outline">{t(`letterStatus.${c.status}`)}</Badge>
-                    {c.documentId && (
-                      <Button variant="ghost" size="icon" aria-label={t("documents.download")} render={<a href={`/api/documents/${c.documentId}`} />}>
-                        <Download className="size-4" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div key={c.dir + c.id} className="flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 font-medium">
-                      <Link href={`/communication/thread/${c.thread}`} className="truncate hover:underline">{c.subject}</Link>
-                      {c.attachments.length > 0 && (
-                        <span className="flex items-center gap-0.5 text-xs text-muted-foreground">
-                          <Paperclip className="size-3" />
-                          {c.attachments.length}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {dateTime(c.date, df)}
-                      {c.sender ? ` · ${c.sender}` : ""}
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    {c.status ? (
-                      <Badge variant={emailStatusVariant(c.status)}>{t(`emailStatus.${c.status}`)}</Badge>
-                    ) : (
-                      <Badge variant="secondary">{t("persons.received")}</Badge>
-                    )}
-                    {c.status && c.status !== "GESENDET" && (
-                      <form action={sendEmail}>
-                        <input type="hidden" name="id" value={c.id} />
-                        <Button type="submit" variant="ghost" size="icon" aria-label={t("email.send")} title={t("email.send")}>
-                          <Send className="size-4" />
-                        </Button>
-                      </form>
-                    )}
-                    <EmailViewDialog
-                      message={{
-                        from: c.from, toAddress: c.toAddress, cc: c.cc, date: dateTime(c.date, df),
-                        subject: c.subject, body: c.body, html: c.html, attachments: c.attachments,
-                      }}
-                      inbound={c.dir === "in"}
-                      importDefaults={importDefaults}
-                    />
-                  </div>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      )}
+      {(person.email || letterCount > 0) && <CommunicationCard tenantId={user.tenantId} role={user.role} persons={[person]} df={df} />}
+
+      <Card data-testid="person-documents">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardTitle className="text-base">{t("documents.title")}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-1.5">
+          <DocumentList documents={linkedDocs} df={df} />
+        </CardContent>
+      </Card>
 
       {customDefs.length > 0 && (
         <Card>
@@ -370,6 +220,5 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
         </CardContent>
       </Card>
     </div>
-    </AttachmentImportProvider>
   );
 }

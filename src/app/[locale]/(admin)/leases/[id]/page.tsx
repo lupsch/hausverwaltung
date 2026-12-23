@@ -1,5 +1,5 @@
 import { getTenantCurrency } from "@/lib/tenant-currency";
-import { ArrowLeft, X, Check, FileText } from "lucide-react";
+import { ArrowLeft, X, Check } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
@@ -39,6 +39,11 @@ import {
 } from "@/components/lease-dialogs";
 import { DeleteButton } from "@/components/delete-button";
 import { LinkedDocs } from "@/components/document-dialog";
+import { CommunicationCard } from "@/components/communication-list";
+import { DocumentList } from "@/components/document-list";
+import { LeaseNav, LeasePayments, LeaseStatements, leaseTab } from "@/components/lease-tabs";
+import { LeaseMeasuresCard } from "@/components/house-status";
+import { leaseAccount } from "@/lib/lease-account";
 import { NoteCards, NoteDialog } from "@/components/notes";
 import { WohnungsgeberDialog } from "@/components/wohnungsgeber-dialog";
 import { configuredProviders } from "@/server/letters";
@@ -60,8 +65,9 @@ import {
   deleteResident,
 } from "@/server/actions/leases";
 
-export default async function LeaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LeaseDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
+  const tab = leaseTab((await searchParams).tab);
   const user = await requireUser();
   const t = await getTranslations();
   const locale = await getLocale();
@@ -82,7 +88,11 @@ export default async function LeaseDetailPage({ params }: { params: Promise<{ id
       notes: { include: { _count: { select: { documents: true } } }, orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }] },
       adjustments: { orderBy: { effectiveDate: "asc" } },
       deposit: { include: { account: true, deductions: { orderBy: { createdAt: "asc" } } } },
-      charges: { where: { type: "KAUTION" }, select: { amount: true, dueDate: true, payments: { select: { amount: true } } }, orderBy: { dueDate: "asc" } },
+      charges: {
+        select: { id: true, type: true, period: true, description: true, amount: true, dueDate: true, payments: { select: { id: true, splitFromId: true, date: true, amount: true } } },
+        orderBy: { dueDate: "asc" },
+      },
+      _count: { select: { statementLines: true } },
     },
   });
   if (!lease) notFound();
@@ -115,6 +125,12 @@ export default async function LeaseDetailPage({ params }: { params: Promise<{ id
   }));
   const accountOpts = kautionAccounts.map((a) => ({ value: a.id, label: a.name }));
 
+  const depositCharges = lease.charges.filter((c) => c.type === "KAUTION");
+  const account = leaseAccount(lease.charges, new Date());
+  const depositOpen = leaseAccount(depositCharges, new Date(8.64e15)).open;
+  const renters = lease.renters.map((r) => r.person);
+  const canWrite = roleAllows(user.role, WRITE_ROLES);
+  const fmt = { locale, currency, df };
   const warm = Number(lease.rentCold) + recurringComponentAmountAt(lease.components, new Date());
 
   // Mieterhöhung mit Zustimmung (#155): Versandstand/Zugang je Erhöhung, Vorschläge für den Dialog
@@ -139,11 +155,33 @@ export default async function LeaseDetailPage({ params }: { params: Promise<{ id
             {t("leases.title")}
           </Button>
           <h1 className="text-2xl font-semibold tracking-tight">
-            {lease.unit.building.property.name} · {lease.unit.label}
+            <Link href={`/properties/${lease.unit.building.property.id}`} className="hover:underline">{lease.unit.building.property.name}</Link>
+            {" · "}
+            <Link href={`/units/${lease.unitId}`} className="hover:underline">{lease.unit.label}</Link>
           </h1>
+          <p className="text-sm">
+            {renters.map((p, i) => (
+              <span key={p.id}>
+                {i > 0 && ", "}
+                <Link href={`/persons/${p.id}`} className="hover:underline">{[p.firstName, p.lastName].filter(Boolean).join(" ")}</Link>
+              </span>
+            ))}
+          </p>
           <p className="text-sm text-muted-foreground">
             {date(lease.startDate, df)} – {lease.endDate ? date(lease.endDate, df) : t("leases.unlimited")}
           </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-sm" data-testid="lease-status">
+            <span>{t("leases.warmRent")}: <span className="font-medium tabular-nums">{money(warm, locale, currency)}</span></span>
+            <Link href={`/leases/${lease.id}?tab=payments`} className="hover:underline" data-testid="lease-open">
+              {t("finances.open")}: <span className={account.open > 0.004 ? "font-medium tabular-nums text-destructive" : "font-medium tabular-nums"}>{money(account.open, locale, currency)}</span>
+            </Link>
+            {lease.deposit && (
+              <span>
+                {t("deposit.title")}: <span className="font-medium tabular-nums">{money(Number(lease.deposit.amount), locale, currency)}</span>
+                {depositCharges.length > 0 && depositOpen <= 0.004 ? ` · ${t("deposit.paidFull")}` : depositOpen > 0.004 ? ` · ${t("finances.open")} ${money(depositOpen, locale, currency)}` : ""}
+              </span>
+            )}
+          </div>
           {lease.note && <p className="mt-2 max-w-2xl whitespace-pre-line text-sm">{lease.note}</p>}
         </div>
         <div className="flex gap-1">
@@ -179,6 +217,21 @@ export default async function LeaseDetailPage({ params }: { params: Promise<{ id
         </div>
       </div>
 
+      <LeaseNav
+        leaseId={lease.id}
+        active={tab}
+        counts={{ statements: lease._count.statementLines, documents: lease.documents.length, notes: lease.notes.length }}
+      />
+
+      {tab === "payments" && <LeasePayments account={account} fmt={fmt} />}
+      {tab === "communication" && <CommunicationCard tenantId={user.tenantId} role={user.role} persons={renters} df={df} />}
+      {tab === "statements" && <LeaseStatements tenantId={user.tenantId} leaseId={lease.id} fmt={fmt} />}
+
+      {tab === "overview" && (
+      <>
+      {lease.notes.some((n) => n.pinned) && (
+        <NoteCards canWrite={canWrite} notes={lease.notes.filter((n) => n.pinned).map((n) => ({ ...n, documentCount: n._count.documents }))} />
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Mieter */}
         <Card>
@@ -193,7 +246,7 @@ export default async function LeaseDetailPage({ params }: { params: Promise<{ id
               lease.renters.map((r) => (
                 <div key={r.id} className="flex items-center justify-between rounded-md border px-3 py-2">
                   <span className="text-sm">
-                    {r.person.firstName} {r.person.lastName}
+                    <Link href={`/persons/${r.personId}`} className="hover:underline">{[r.person.firstName, r.person.lastName].filter(Boolean).join(" ")}</Link>
                     {r.person.email ? ` · ${r.person.email}` : ""}
                     {(r.moveIn || r.moveOut) && (
                       <span className="block text-xs text-muted-foreground">
@@ -312,8 +365,8 @@ export default async function LeaseDetailPage({ params }: { params: Promise<{ id
                 );
                 const cap = depositCap(initialRent(Number(lease.rentCold), lease.adjustments) ?? Number(lease.rentCold));
                 const overCap = ["WOHNUNG", "ZIMMER"].includes(lease.unit.type) && Number(dep.amount) > cap + 0.005;
-                const due = lease.charges.reduce((s, c) => s + Number(c.amount), 0);
-                const paid = lease.charges.reduce((s, c) => s + c.payments.reduce((x, p) => x + Number(p.amount), 0), 0);
+                const due = depositCharges.reduce((s, c) => s + Number(c.amount), 0);
+                const paid = depositCharges.reduce((s, c) => s + c.payments.reduce((x, p) => x + Number(p.amount), 0), 0);
                 const settle = depositSettlement(Number(dep.amount), interest, dep.deductions);
                 const settling = !!dep.returnedDate || dep.deductions.length > 0;
                 return (
@@ -345,21 +398,21 @@ export default async function LeaseDetailPage({ params }: { params: Promise<{ id
                   </div>
                   {/* Eingang der Kaution über Sollstellungen (Raten) */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm">
-                    {lease.charges.length > 0 ? (
+                    {depositCharges.length > 0 ? (
                       <span>
                         {t("deposit.paidOf", { paid: money(paid, locale, currency), due: money(due, locale, currency) })}
                         {paid + 0.005 >= due ? (
                           <Badge variant="outline" className="ml-2">{t("deposit.paidFull")}</Badge>
                         ) : (
                           <span className="ml-2 text-xs text-muted-foreground">
-                            {t("deposit.installmentsOpen", { n: lease.charges.filter((c) => c.payments.reduce((x, p) => x + Number(p.amount), 0) + 0.005 < Number(c.amount)).length })}
+                            {t("deposit.installmentsOpen", { n: depositCharges.filter((c) => c.payments.reduce((x, p) => x + Number(p.amount), 0) + 0.005 < Number(c.amount)).length })}
                           </span>
                         )}
                       </span>
                     ) : (
                       <span className="text-muted-foreground">{t("deposit.noCharges")}</span>
                     )}
-                    {lease.charges.length === 0 && Number(dep.amount) > 0 && <DepositChargesDialog leaseId={lease.id} />}
+                    {depositCharges.length === 0 && Number(dep.amount) > 0 && <DepositChargesDialog leaseId={lease.id} />}
                   </div>
                   {/* Kautionsabrechnung beim Auszug */}
                   <div className="space-y-1.5 border-t pt-3 text-sm">
@@ -587,19 +640,23 @@ export default async function LeaseDetailPage({ params }: { params: Promise<{ id
         )}
       </Card>
 
+      <LeaseMeasuresCard tenantId={user.tenantId} unitId={lease.unitId} fmt={fmt} />
+      </>
+      )}
+
       {/* Interne Notizen zum Mietvertrag (#249) */}
-      <Card data-testid="lease-notes">
+      {tab === "notes" && <Card data-testid="lease-notes">
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-base">{t("notes.title")}</CardTitle>
-          {roleAllows(user.role, WRITE_ROLES) && <NoteDialog preset={{ leaseId: lease.id }} />}
+          {canWrite && <NoteDialog preset={{ leaseId: lease.id }} />}
         </CardHeader>
         <CardContent>
-          <NoteCards canWrite={roleAllows(user.role, WRITE_ROLES)} notes={lease.notes.map((n) => ({ ...n, documentCount: n._count.documents }))} />
+          <NoteCards canWrite={canWrite} notes={lease.notes.map((n) => ({ ...n, documentCount: n._count.documents }))} />
         </CardContent>
-      </Card>
+      </Card>}
 
       {/* Mietvertrag, Nachträge, Übergabeprotokolle direkt am Vertrag (#99) */}
-      <Card>
+      {tab === "documents" && <Card data-testid="lease-documents">
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-base">{t("documents.title")}</CardTitle>
           <LinkedDocs
@@ -614,29 +671,9 @@ export default async function LeaseDetailPage({ params }: { params: Promise<{ id
           />
         </CardHeader>
         <CardContent className="space-y-1.5">
-          {lease.documents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("documents.noneLinked")}</p>
-          ) : (
-            lease.documents.map((d) => (
-              <a
-                key={d.id}
-                href={`/api/documents/${d.id}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between gap-2 rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <FileText className="size-4 shrink-0" />
-                  <span className="truncate">{d.name}</span>
-                </span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {t(`documentCategory.${d.category}`)} · {date(d.createdAt, df)}
-                </span>
-              </a>
-            ))
-          )}
+          <DocumentList documents={lease.documents} df={df} />
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }

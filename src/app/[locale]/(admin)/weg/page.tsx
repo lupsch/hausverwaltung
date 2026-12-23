@@ -1,3 +1,4 @@
+import { costTypeLabels } from "@/server/cost-type-label";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { getTranslations, getLocale } from "next-intl/server";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
@@ -29,6 +30,7 @@ export default async function WegPage({
   const sp = await searchParams;
   const user = await requireUser();
   const t = await getTranslations();
+  const costLabel = await costTypeLabels(user.tenantId);
   const locale = await getLocale();
   const currency = await getTenantCurrency(user.tenantId);
   const tenantId = user.tenantId;
@@ -289,9 +291,9 @@ export default async function WegPage({
               </TableHeader>
               <DataBody colSpan={5}>
                 {costs.map((c) => (
-                  <DataRow key={c.id} sort={{ item: `${t(`costType.${c.type}`)} ${c.note ?? ""}`, scope: scopeLabel(c.subcommunityId), method: t(`allocationMethod.${c.method}`), amount: Number(c.amount) }} search={`${t(`costType.${c.type}`)} ${c.note ?? ""} ${scopeLabel(c.subcommunityId)}`}>
+                  <DataRow key={c.id} sort={{ item: `${costLabel(c.type)} ${c.note ?? ""}`, scope: scopeLabel(c.subcommunityId), method: t(`allocationMethod.${c.method}`), amount: Number(c.amount) }} search={`${costLabel(c.type)} ${c.note ?? ""} ${scopeLabel(c.subcommunityId)}`}>
                     <TableCell className="font-medium">
-                      {t(`costType.${c.type}`)}
+                      {costLabel(c.type)}
                       {c.note && <span className="font-normal text-muted-foreground"> · {c.note}</span>}
                     </TableCell>
                     <TableCell>
