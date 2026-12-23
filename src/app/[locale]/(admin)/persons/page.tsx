@@ -103,9 +103,6 @@ export default async function PersonsPage({
           <p className="text-sm text-muted-foreground">{t("persons.subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" render={<a href="/api/export/persons" />}>
-            {t("common.exportCsv")}
-          </Button>
           <ImportDialog entity="person" presets={importPresets} />
           <PersonDialog customDefs={customDefs} />
         </div>

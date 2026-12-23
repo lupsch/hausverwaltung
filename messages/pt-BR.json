@@ -851,18 +851,17 @@
     "rent": "Aluguel líquido (sem encargos)"
   },
   "dunning": {
-    "title": "Cobranças em aberto",
-    "subtitle": "Cobranças e débitos em aberto de todos os imóveis administrados",
+    "title": "Cobranças em atraso",
+    "subtitle": "Débitos vencidos por inquilino",
     "minDays": "Mín. de dias em atraso",
-    "empty": "Nenhum débito pendente.",
+    "empty": "Nenhum débito vencido.",
     "property": "Imóvel",
-    "debtors": "Devedores com débito",
-    "openItems": "Itens em aberto",
-    "dunned": "cobrados",
-    "notDunned": "não cobrados",
-    "maxDelay": "Máx. de dias em atraso",
-    "debt": "Dívida total",
-    "total": "Total geral"
+    "tenant": "Inquilino",
+    "items": "Itens",
+    "since": "Em aberto desde",
+    "days": "{count, plural, one {# dia} other {# dias}}",
+    "level": "Cobrado",
+    "debt": "Em aberto"
   },
   "finances": {
     "eurExportsUnavailable": "As exportações DATEV e SEPA só estão disponíveis em EUR.",
@@ -935,6 +934,7 @@
     "datevExport": "Exportar DATEV",
     "sepaExport": "Débito direto SEPA (pain.008)",
     "openItemsCsv": "Itens em aberto (CSV)",
+    "setup": "Configuração",
     "tab_charges": "Cobranças",
     "tab_payments": "Movimentações",
     "tab_accounts": "Contas",
@@ -2392,6 +2392,8 @@
     "addFile": "Foto/fatura"
   },
   "table": {
+    "sortBy": "Ordenar por",
+    "sortFlip": "Inverter ordem",
     "prevPage": "Página anterior",
     "nextPage": "Próxima página",
     "search": "Pesquisar na tabela …",

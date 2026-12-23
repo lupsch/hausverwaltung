@@ -104,6 +104,12 @@ export default async function ReportsPage() {
             <Download className="size-4" />
             {t("reports.exportTenants")}
           </Button>
+          {(["units", "persons", "tickets"] as const).map((k) => (
+            <Button key={k} size="sm" variant="outline" render={<a href={`/api/export/${k}`} />}>
+              <Download className="size-4" />
+              {t(`${k}.title`)} CSV
+            </Button>
+          ))}
         </div>
       </div>
 

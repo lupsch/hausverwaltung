@@ -1,10 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
-import { Download } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { DataTable, DataBody, DataRow, SortHead } from "@/components/data-table";
@@ -44,10 +42,6 @@ export default async function PropertiesPage() {
           <p className="text-sm text-muted-foreground">{t("properties.subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" render={<a href="/api/export/properties" />}>
-            <Download className="size-4" />
-            {t("common.exportCsv")}
-          </Button>
           <ImportDialog entity="property" presets={importPresets} />
           <PropertyDialog customDefs={customDefs} />
         </div>

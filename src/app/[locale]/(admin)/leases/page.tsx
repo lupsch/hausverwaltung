@@ -3,12 +3,10 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { recurringComponentAmountAt, rentColdAt } from "@/lib/rent-components";
 import { requireUser } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
-import { Download } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { money, date } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { LeaseDialog } from "@/components/lease-dialogs";
@@ -79,10 +77,6 @@ export default async function LeasesPage() {
           <p className="text-sm text-muted-foreground">{t("leases.subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" render={<a href="/api/export/tenants" />}>
-            <Download className="size-4" />
-            {t("common.exportCsv")}
-          </Button>
           <LeaseDialog units={unitOpts} persons={personOpts} customDefs={customDefs} />
         </div>
       </div>

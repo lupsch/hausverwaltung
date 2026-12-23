@@ -9,18 +9,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { DataTable, DataBody, DataRow, SortHead } from "@/components/data-table";
 import { Clock } from "lucide-react";
-import { TicketDialog, TicketHistoryDialog, ContractorDialog, MaintenanceDialog } from "@/components/ticket-dialogs";
+import { TicketDialog, TicketHistoryDialog, MaintenanceDialog } from "@/components/ticket-dialogs";
 import { DeleteButton } from "@/components/delete-button";
 import { LinkedDocs } from "@/components/document-dialog";
 import {
   deleteTicket,
-  deleteContractor,
   deleteMaintenance,
   advanceMaintenance,
   addTicketTime,
 } from "@/server/actions/maintenance";
-import { PhoneLink } from "@/components/phone-link";
-import { Link } from "@/i18n/navigation";
 
 export default async function TicketsPage() {
   const user = await requireUser();
@@ -69,9 +66,6 @@ export default async function TicketsPage() {
           <p className="text-sm text-muted-foreground">{t("tickets.subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" render={<a href="/api/export/tickets" />}>
-            {t("common.exportCsv")}
-          </Button>
           <TicketDialog properties={propertyOpts} units={unitOpts} contractors={contractorOpts} users={userOpts} />
         </div>
       </div>
@@ -171,82 +165,45 @@ export default async function TicketsPage() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Handwerker */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="text-base">{t("tickets.contractors")}</CardTitle>
-            <ContractorDialog />
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {contractors.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("tickets.noContractors")}</p>
-            ) : (
-              contractors.map((c) => (
-                <div key={c.id} className="flex items-center justify-between rounded-md border px-3 py-2">
-                  <div className="text-sm">
-                    <Link href={`/contractors/${c.id}`} className="font-medium hover:underline" data-testid={`contractor-${c.id}`}>
-                      {c.name}
-                    </Link>
-                    <span className="text-muted-foreground"> · {c.trade}</span>
-                    {c.phone || c.email ? (
-                      <div className="text-xs text-muted-foreground">
-                        {c.phone && <PhoneLink phone={c.phone} />}
-                        {c.phone && c.email ? " · " : ""}
-                        {c.email}
-                      </div>
-                    ) : null}
-                  </div>
-                  <div className="flex items-center">
-                    <ContractorDialog contractor={c} />
-                    <DeleteButton action={deleteContractor} id={c.id} />
+      {/* Wartung */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardTitle className="text-base">{t("tickets.maintenance")}</CardTitle>
+          <MaintenanceDialog properties={propertyOpts} contractors={contractorOpts} />
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {maintenance.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("tickets.noMaintenance")}</p>
+          ) : (
+            maintenance.map((m) => (
+              <div key={m.id} className="flex items-center justify-between rounded-md border px-3 py-2">
+                <div className="text-sm">
+                  <span className="font-medium">{m.title}</span>
+                  <div className="text-xs text-muted-foreground">
+                    {m.property.name} · {t("tickets.nextDue")}: {date(m.nextDue, df)}
+                    {m.nextDue < now && (
+                      <Badge variant="destructive" className="ml-2">
+                        {t("tickets.overdue")}
+                      </Badge>
+                    )}
                   </div>
                 </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Wartung */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="text-base">{t("tickets.maintenance")}</CardTitle>
-            <MaintenanceDialog properties={propertyOpts} contractors={contractorOpts} />
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {maintenance.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("tickets.noMaintenance")}</p>
-            ) : (
-              maintenance.map((m) => (
-                <div key={m.id} className="flex items-center justify-between rounded-md border px-3 py-2">
-                  <div className="text-sm">
-                    <span className="font-medium">{m.title}</span>
-                    <div className="text-xs text-muted-foreground">
-                      {m.property.name} · {t("tickets.nextDue")}: {date(m.nextDue, df)}
-                      {m.nextDue < now && (
-                        <Badge variant="destructive" className="ml-2">
-                          {t("tickets.overdue")}
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <form action={advanceMaintenance}>
-                      <input type="hidden" name="id" value={m.id} />
-                      <Button type="submit" variant="ghost" size="sm">
-                        {t("tickets.markNext")}
-                      </Button>
-                    </form>
-                    <LinkedDocs link={`maintenance:${m.id}`} count={m._count.documents} preset={{ propertyId: m.propertyId, category: "PROTOKOLL" }} />
-                    <MaintenanceDialog properties={propertyOpts} contractors={contractorOpts} contract={m} />
-                    <DeleteButton action={deleteMaintenance} id={m.id} />
-                  </div>
+                <div className="flex items-center gap-1">
+                  <form action={advanceMaintenance}>
+                    <input type="hidden" name="id" value={m.id} />
+                    <Button type="submit" variant="ghost" size="sm">
+                      {t("tickets.markNext")}
+                    </Button>
+                  </form>
+                  <LinkedDocs link={`maintenance:${m.id}`} count={m._count.documents} preset={{ propertyId: m.propertyId, category: "PROTOKOLL" }} />
+                  <MaintenanceDialog properties={propertyOpts} contractors={contractorOpts} contract={m} />
+                  <DeleteButton action={deleteMaintenance} id={m.id} />
                 </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </div>
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

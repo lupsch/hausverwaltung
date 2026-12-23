@@ -43,6 +43,9 @@ import { reviewWhere } from "@/server/payment-review";
 // Finanzen in Reitern (#53), lange Listen seitenweise.
 const TABS = ["charges", "payments", "accounts", "mandates", "recurring", "chart", "ea", "io"] as const;
 type Tab = (typeof TABS)[number];
+// Selten gebraucht: gemeinsam unter „Einrichtung“
+const SETUP: readonly Tab[] = ["accounts", "mandates", "chart", "io"];
+const MAIN = TABS.filter((tb) => !SETUP.includes(tb));
 const PAGE_SIZE = 50;
 
 // Sortierbare Spalten der Kontobewegungen → Prisma-Sortierung (auf dem Server, über alle Seiten)
@@ -262,19 +265,24 @@ export default async function FinancesPage({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-b">
-        <div className="flex flex-wrap gap-1">
-          {TABS.map((tb) => (
-            <Link
-              key={tb}
-              href={href(tb)}
-              className={cn(
-                "-mb-px border-b-2 px-3 py-2 text-sm font-medium",
-                tab === tb ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {t(`finances.tab_${tb}`)}
-            </Link>
-          ))}
+        <div className="flex max-w-full gap-1 overflow-x-auto">
+          {[...MAIN, SETUP[0]].map((tb) => {
+            const setup = SETUP.includes(tb);
+            const active = setup ? SETUP.includes(tab) : tab === tb;
+            return (
+              <Link
+                key={tb}
+                href={href(tb)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium",
+                  active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t(setup ? "finances.setup" : `finances.tab_${tb}`)}
+              </Link>
+            );
+          })}
         </div>
         {tab === "charges" && (
           <span className="pb-2 text-sm text-muted-foreground">
@@ -282,6 +290,16 @@ export default async function FinancesPage({
           </span>
         )}
       </div>
+
+      {SETUP.includes(tab) && (
+        <div className="flex flex-wrap gap-1" data-testid="finance-setup">
+          {SETUP.map((tb) => (
+            <Button key={tb} size="sm" variant={tab === tb ? "secondary" : "ghost"} aria-current={tab === tb ? "page" : undefined} render={<Link href={href(tb)} />}>
+              {t(`finances.tab_${tb}`)}
+            </Button>
+          ))}
+        </div>
+      )}
 
       {tab === "charges" && grouped && (
         <OpenItemsByLease
