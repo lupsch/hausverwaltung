@@ -30,7 +30,10 @@ async function paymentOf(tenantId: string, fd: FormData) {
   return prisma.payment.findFirst({ where: { id: str(fd.get("paymentId")), tenantId, splitFromId: null } });
 }
 
-const reviewed = (id: string) => prisma.payment.update({ where: { id }, data: { reviewedAt: new Date(), skippedAt: null } });
+/** Markierung „Zur Prüfung“ beim Buchen: gesetzt mit `flag=1`, sonst erledigt; die Notiz bleibt stehen. */
+const flagData = (fd: FormData) => (str(fd.get("flag")) === "1" ? { flaggedAt: new Date(), flagNote: str(fd.get("flagNote")) || null } : { flaggedAt: null });
+
+const reviewed = (id: string, fd: FormData) => prisma.payment.update({ where: { id }, data: { reviewedAt: new Date(), skippedAt: null, ...flagData(fd) } });
 
 /** Passt so (automatische Zuordnung bestätigt) bzw. ohne Zuordnung erledigt, optional mit Notiz. */
 export async function reviewDone(fd: FormData): Promise<ReviewResult> {
@@ -38,7 +41,7 @@ export async function reviewDone(fd: FormData): Promise<ReviewResult> {
   const p = await paymentOf(user.tenantId, fd);
   if (!p) return back(fd, "Buchung nicht gefunden");
   const note = str(fd.get("note"));
-  await prisma.payment.update({ where: { id: p.id }, data: { reviewedAt: new Date(), skippedAt: null, ...(note ? { note } : {}) } });
+  await prisma.payment.update({ where: { id: p.id }, data: { reviewedAt: new Date(), skippedAt: null, ...flagData(fd), ...(note ? { note } : {}) } });
   return back(fd);
 }
 
@@ -48,7 +51,7 @@ export async function confirmAutoAssigned(fd: FormData): Promise<ReviewResult> {
   const ids = fd.getAll("id").map(String).filter(Boolean);
   const all = str(fd.get("all")) === "1";
   await prisma.payment.updateMany({
-    where: { tenantId: user.tenantId, reviewedAt: null, skippedAt: null, autoAssigned: true, expectedAmount: null, ...(all ? {} : { id: { in: ids } }) },
+    where: { tenantId: user.tenantId, reviewedAt: null, skippedAt: null, flaggedAt: null, autoAssigned: true, expectedAmount: null, ...(all ? {} : { id: { in: ids } }) },
     data: { reviewedAt: new Date() },
   });
   return back(fd);
@@ -62,7 +65,7 @@ export async function acceptNewAmount(fd: FormData): Promise<ReviewResult> {
   await prisma.$transaction([
     ...(p.expenseRuleId ? [prisma.expenseRule.update({ where: { id: p.expenseRuleId }, data: { expectedAmount: p.amount } })] : []),
     ...(p.contractId ? [prisma.contract.update({ where: { id: p.contractId }, data: { amount: p.amount } })] : []),
-    prisma.payment.update({ where: { id: p.id }, data: { expectedAmount: null, reviewedAt: new Date() } }),
+    prisma.payment.update({ where: { id: p.id }, data: { expectedAmount: null, reviewedAt: new Date(), ...flagData(fd) } }),
   ]);
   return back(fd);
 }
@@ -73,6 +76,16 @@ export async function reviewSkip(fd: FormData): Promise<ReviewResult> {
   const p = await paymentOf(user.tenantId, fd);
   if (!p || p.reviewedAt) return back(fd, "Buchung nicht gefunden");
   await prisma.payment.update({ where: { id: p.id }, data: { skippedAt: str(fd.get("resume")) === "1" ? null : new Date() } });
+  return back(fd);
+}
+
+/** „Zur Prüfung“ markieren (`flag=1`, auch zum Ändern der Notiz) bzw. geprüft; ob gebucht ist, bleibt unberührt. */
+export async function reviewFlag(fd: FormData): Promise<ReviewResult> {
+  const user = await requireWriter();
+  const p = await paymentOf(user.tenantId, fd);
+  if (!p) return back(fd, "Buchung nicht gefunden");
+  const flag = flagData(fd);
+  await prisma.payment.update({ where: { id: p.id }, data: { ...flag, ...(flag.flaggedAt && p.flaggedAt ? { flaggedAt: p.flaggedAt } : {}), skippedAt: null } });
   return back(fd);
 }
 
@@ -124,7 +137,7 @@ export async function reviewRent(fd: FormData): Promise<ReviewResult> {
   if (own !== new Set(allocations.map((a) => a.chargeId)).size) return back(fd, "Sollstellung gehört nicht zum Vertrag");
   const r = await assignPayment(tenantId, p.id, allocations);
   if ("error" in r) return back(fd, r.error);
-  await prisma.payment.update({ where: { id: p.id }, data: { reviewedAt: new Date(), skippedAt: null, expectedAmount: null } });
+  await prisma.payment.update({ where: { id: p.id }, data: { reviewedAt: new Date(), skippedAt: null, ...flagData(fd), expectedAmount: null } });
   const learned = area ? null : await learnIban(tenantId, target, p.counterparty, p.counterpartyIban);
   return { ...back(fd), ...(learned ? { info: learned } : {}) } as ReviewResult;
 }
@@ -219,7 +232,7 @@ export async function reviewCost(fd: FormData): Promise<ReviewResult> {
     const ruleId = asRule ? await saveRule(tx, tenantId, p, lines, contractId, str(fd.get("ruleText")) || null) : null;
     await tx.payment.update({
       where: { id: p.id },
-      data: { reviewedAt: new Date(), skippedAt: null, expectedAmount: null, ...(contractId ? { contractId } : {}), ...(ruleId ? { expenseRuleId: ruleId } : {}) },
+      data: { reviewedAt: new Date(), skippedAt: null, ...flagData(fd), expectedAmount: null, ...(contractId ? { contractId } : {}), ...(ruleId ? { expenseRuleId: ruleId } : {}) },
     });
   });
   return back(fd);
@@ -255,7 +268,7 @@ export async function reviewPartner(fd: FormData): Promise<ReviewResult> {
   if (!p) return back(fd, "Buchung nicht gefunden");
   const r = await assignPaymentToPartner({}, fd);
   if (r.error) return back(fd, r.error);
-  await reviewed(p.id);
+  await reviewed(p.id, fd);
   return back(fd);
 }
 
@@ -283,7 +296,7 @@ export async function reviewTransfer(fd: FormData): Promise<ReviewResult> {
   });
   const linked = !!(await prisma.bankLink.findFirst({ where: { tenantId: user.tenantId, accountId: other.id }, select: { id: true } }));
   await prisma.$transaction(async (tx) => {
-    await tx.payment.update({ where: { id: p.id }, data: { transferAccountId: other.id, reviewedAt: new Date(), skippedAt: null } });
+    await tx.payment.update({ where: { id: p.id }, data: { transferAccountId: other.id, reviewedAt: new Date(), skippedAt: null, ...flagData(fd) } });
     if (mirror) await tx.payment.update({ where: { id: mirror.id }, data: { transferAccountId: p.accountId, reviewedAt: new Date() } });
     else if (!linked)
       await tx.payment.create({

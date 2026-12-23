@@ -1365,10 +1365,13 @@
     "persons": "Participants",
     "documents": "Documents",
     "empty": "No appointments this month.",
-    "legendAppointment": "Appointment",
-    "legendMaintenance": "Maintenance",
-    "legendMeeting": "Meeting",
-    "legendDeadline": "Deadline"
+    "group": {
+      "appointment": "Appointments",
+      "lease": "Leases",
+      "maintenance": "Maintenance",
+      "meeting": "Meetings",
+      "deadline": "Deadlines"
+    }
   },
   "appointmentType": {
     "BESICHTIGUNG": "Viewing",
@@ -1876,6 +1879,14 @@
   "deadline": {
     "title": "Deadlines this month",
     "empty": "No deadlines this month.",
+    "LEASE_START": "Lease starts: {unit} · {property}",
+    "RENT_NEW": "New rent applies: {unit} · {property}",
+    "TICKET_VISIT": "Contractor visit: {title}",
+    "TICKET_DUE": "Ticket due: {title}",
+    "TICKET_REMINDER": "Follow-up: {title}",
+    "LOAN_FIXED": "Fixed interest ends: {lender} · {property}",
+    "METER_CALIBRATION": "Calibration expires: {count, plural, one {# meter} other {# meters}} · {property}",
+    "BANK_CONSENT": "Renew bank access: {bank}",
     "LEASE_END": "Lease ends: {unit} · {property}",
     "RENT_STEP": "Graduated rent: new base rent {unit} · {property}",
     "RENT_INCREASE": "Rent increase possible (§ 558 BGB): {unit} · {property}",
@@ -2530,6 +2541,9 @@
     "unassign": "Remove assignment",
     "book": "Book",
     "resume": "Resume",
+    "flagOnly": "Set aside",
+    "flagBook": "Book and mark",
+    "flagDone": "Checked",
     "skip": "Skip",
     "ok": "Correct",
     "change": "change",
@@ -2571,12 +2585,14 @@
     "view": {
       "open": "Open",
       "auto": "Automatic",
+      "flagged": "To check",
       "skipped": "Skipped",
       "done": "Done"
     },
     "empty": {
       "open": "All transactions have been reviewed.",
       "auto": "Nothing to confirm.",
+      "flagged": "Nothing marked for checking.",
       "skipped": "Nothing skipped.",
       "done": "No reviewed transactions yet."
     },
@@ -2588,6 +2604,7 @@
       "autoDone": "Automatic",
       "manual": "Manual",
       "legacy": "Existing",
+      "flagged": "To check",
       "skipped": "Skipped"
     },
     "kind": {

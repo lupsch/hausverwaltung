@@ -1,9 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { collectDeadlines, type Deadline } from "@/lib/deadlines";
 
-/** Fristen eines Mandanten im Zeitraum (Kalenderseite und ICS-Abo). */
-export async function loadDeadlines(tenantId: string, from: Date, to: Date): Promise<Deadline[]> {
-  const [leases, properties, insurances, tasks, maintenance, contracts] = await Promise.all([
+/** Fristen eines Mandanten im Zeitraum (Kalenderseite und ICS-Abo). Darlehen und Bankzugang nur mit `finance` (Verwaltungsrollen). */
+export async function loadDeadlines(tenantId: string, from: Date, to: Date, finance: boolean): Promise<Deadline[]> {
+  const range = { gte: from, lte: to };
+  const [leases, properties, insurances, tasks, maintenance, contracts, tickets, loans, meters, bankLinks] = await Promise.all([
     prisma.lease.findMany({
       where: { tenantId, OR: [{ endDate: null }, { endDate: { gte: from } }] },
       select: {
@@ -20,6 +21,16 @@ export async function loadDeadlines(tenantId: string, from: Date, to: Date): Pro
     prisma.task.findMany({ where: { tenantId, done: false, dueDate: { gte: from, lte: to } }, select: { id: true, title: true, dueDate: true, done: true } }),
     prisma.maintenanceContract.findMany({ where: { tenantId, nextDue: { gte: from, lte: to } }, select: { id: true, title: true, nextDue: true, property: { select: { name: true } } } }),
     prisma.contract.findMany({ where: { tenantId, active: true, endDate: { gte: from } }, select: { id: true, name: true, endDate: true, noticeMonths: true, property: { select: { name: true } } } }),
+    prisma.ticket.findMany({
+      where: { tenantId, status: { not: "ERLEDIGT" }, OR: [{ dueDate: range }, { reminderDate: range }, { visitAt: range }] },
+      select: { id: true, title: true, dueDate: true, reminderDate: true, visitAt: true },
+    }),
+    finance ? prisma.loan.findMany({ where: { tenantId, fixedUntil: range }, select: { id: true, lender: true, fixedUntil: true, propertyId: true, property: { select: { name: true } } } }) : [],
+    prisma.meter.findMany({
+      where: { tenantId, removedAt: null, calibratedUntil: range },
+      select: { calibratedUntil: true, property: { select: { id: true, name: true } }, unit: { select: { building: { select: { property: { select: { id: true, name: true } } } } } } },
+    }),
+    finance ? prisma.bankLink.findMany({ where: { tenantId, consentValidUntil: range }, select: { id: true, aspspName: true, consentValidUntil: true } }) : [],
   ]);
   return collectDeadlines(
     {
@@ -35,6 +46,13 @@ export async function loadDeadlines(tenantId: string, from: Date, to: Date): Pro
       tasks,
       maintenance: maintenance.map((m) => ({ id: m.id, title: m.title, nextDue: m.nextDue, property: m.property.name })),
       contracts: contracts.map((c) => ({ id: c.id, name: c.name, endDate: c.endDate, noticeMonths: c.noticeMonths, property: c.property?.name ?? "" })),
+      tickets,
+      loans: loans.map((l) => ({ id: l.id, lender: l.lender, fixedUntil: l.fixedUntil, propertyId: l.propertyId, property: l.property.name })),
+      meters: meters.flatMap((m) => {
+        const p = m.property ?? m.unit?.building.property;
+        return p ? [{ propertyId: p.id, property: p.name, calibratedUntil: m.calibratedUntil }] : [];
+      }),
+      bankLinks: bankLinks.map((b) => ({ id: b.id, bank: b.aspspName, validUntil: b.consentValidUntil })),
     },
     from,
     to,

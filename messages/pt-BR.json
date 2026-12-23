@@ -1365,10 +1365,13 @@
     "persons": "Participantes",
     "documents": "Documentos",
     "empty": "Nenhum compromisso neste mês.",
-    "legendAppointment": "Compromisso",
-    "legendMaintenance": "Manutenção",
-    "legendMeeting": "Reunião",
-    "legendDeadline": "Prazo"
+    "group": {
+      "appointment": "Compromissos",
+      "lease": "Contratos de locação",
+      "maintenance": "Manutenção",
+      "meeting": "Assembleias",
+      "deadline": "Prazos"
+    }
   },
   "appointmentType": {
     "BESICHTIGUNG": "Visita",
@@ -1876,6 +1879,14 @@
   "deadline": {
     "title": "Prazos deste mês",
     "empty": "Nenhum prazo neste mês.",
+    "LEASE_START": "Início do contrato: {unit} · {property}",
+    "RENT_NEW": "Novo aluguel em vigor: {unit} · {property}",
+    "TICKET_VISIT": "Visita do prestador: {title}",
+    "TICKET_DUE": "Chamado com vencimento: {title}",
+    "TICKET_REMINDER": "Lembrete: {title}",
+    "LOAN_FIXED": "Fim dos juros fixos: {lender} · {property}",
+    "METER_CALIBRATION": "Calibração expira: {count, plural, one {# medidor} other {# medidores}} · {property}",
+    "BANK_CONSENT": "Renovar acesso bancário: {bank}",
     "LEASE_END": "Fim do contrato: {unit} · {property}",
     "RENT_STEP": "Aluguel escalonado: novo aluguel {unit} · {property}",
     "RENT_INCREASE": "Reajuste possível (§ 558 BGB): {unit} · {property}",
@@ -2530,6 +2541,9 @@
     "unassign": "Remover atribuição",
     "book": "Lançar",
     "resume": "Retomar",
+    "flagOnly": "Deixar de lado",
+    "flagBook": "Lançar e marcar",
+    "flagDone": "Verificado",
     "skip": "Pular",
     "ok": "Correto",
     "change": "alterar",
@@ -2571,12 +2585,14 @@
     "view": {
       "open": "Em aberto",
       "auto": "Automático",
+      "flagged": "A verificar",
       "skipped": "Pulados",
       "done": "Concluídos"
     },
     "empty": {
       "open": "Todos os lançamentos foram conferidos.",
       "auto": "Nada a confirmar.",
+      "flagged": "Nada marcado para verificação.",
       "skipped": "Nada pulado.",
       "done": "Nenhum lançamento conferido ainda."
     },
@@ -2588,6 +2604,7 @@
       "autoDone": "Automático",
       "manual": "Manual",
       "legacy": "Existente",
+      "flagged": "A verificar",
       "skipped": "Pulado"
     },
     "kind": {

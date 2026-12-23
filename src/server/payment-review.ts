@@ -13,7 +13,7 @@ import { loadCostTypes } from "@/server/cost-types";
 
 // Umsatz-Assistent: Bankumsätze als Liste mit Status und Vorschlag, dazu die Auswahllisten für einen Umsatz.
 
-export const REVIEW_VIEWS = ["open", "auto", "skipped", "done"] as const;
+export const REVIEW_VIEWS = ["open", "auto", "flagged", "skipped", "done"] as const;
 export type ReviewView = (typeof REVIEW_VIEWS)[number];
 
 /** Automatisch übernommen und ohne Abweichung: nur noch zu bestätigen. */
@@ -22,10 +22,11 @@ const AUTO_OK = { autoAssigned: true, expectedAmount: null };
 /** Filter je Ansicht; „open“ ist auch die Zahl auf dem Dashboard. */
 export function reviewWhere(tenantId: string, view: ReviewView): Prisma.PaymentWhereInput {
   const base = { tenantId, splitFromId: null };
+  if (view === "flagged") return { ...base, flaggedAt: { not: null } };
   if (view === "done") return { ...base, reviewedAt: { not: null } };
-  if (view === "skipped") return { ...base, reviewedAt: null, skippedAt: { not: null } };
-  if (view === "auto") return { ...base, reviewedAt: null, skippedAt: null, ...AUTO_OK };
-  return { ...base, reviewedAt: null, skippedAt: null, NOT: AUTO_OK };
+  if (view === "skipped") return { ...base, reviewedAt: null, flaggedAt: null, skippedAt: { not: null } };
+  if (view === "auto") return { ...base, reviewedAt: null, skippedAt: null, flaggedAt: null, ...AUTO_OK };
+  return { ...base, reviewedAt: null, skippedAt: null, flaggedAt: null, NOT: AUTO_OK };
 }
 
 const PERSON = { select: { firstName: true, lastName: true, iban: true, accountHolder: true } } as const;

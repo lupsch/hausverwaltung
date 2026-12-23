@@ -938,6 +938,8 @@ model Payment {
   // Umsatz-Assistent: geprüft am (null = noch durchzugehen); Umbuchung von/auf eigenes Konto
   reviewedAt        DateTime?
   skippedAt         DateTime? // zurückgestellt, bleibt offen, bis wieder aufgenommen
+  flaggedAt         DateTime? // „Zur Prüfung“: es fehlt noch etwas; gebucht oder noch offen
+  flagNote          String? // was fehlt; bleibt nach der Prüfung stehen
   transferAccountId String?
   transferAccount   Account?          @relation("PaymentTransfer", fields: [transferAccountId], references: [id], onDelete: SetNull)
   chargeId          String?

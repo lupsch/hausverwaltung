@@ -68,8 +68,9 @@ export default async function PaymentReviewPage({ searchParams }: { searchParams
     inbound: i.p.direction === "EINGANG",
     title: i.p.counterparty || i.p.reference || "—",
     text: i.p.counterparty ? (i.p.reference ?? "") : "",
-    state: i.state === "open" && i.suggestion ? ((i.suggestion.kind === "rent" ? i.suggestion.off : i.suggestion.was) != null ? "deviation" : "suggested") : i.state,
+    state: i.p.flaggedAt && !i.p.reviewedAt ? "flagged" : i.state === "open" && i.suggestion ? ((i.suggestion.kind === "rent" ? i.suggestion.off : i.suggestion.was) != null ? "deviation" : "suggested") : i.state,
     short: shortOf(i),
+    flag: i.p.flaggedAt ? (i.p.flagNote ?? "") : null,
   }));
 
   const s = selected?.suggestion ?? null;
@@ -103,6 +104,9 @@ export default async function PaymentReviewPage({ searchParams }: { searchParams
                 counterparty: selected.p.counterparty ?? "",
                 reference: selected.p.reference ?? "",
                 note: selected.p.note ?? "",
+                flag: selected.p.flaggedAt ? date(selected.p.flaggedAt, df) : null,
+                flagNote: selected.p.flagNote ?? "",
+                booked: selected.p.reviewedAt != null,
                 contractor: detail.contractor ?? "",
                 contract: selected.p.contract,
                 assigned: selected.assigned,

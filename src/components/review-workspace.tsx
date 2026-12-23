@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, Check, CheckCheck, Circle, History, Pause, Plus, Sparkles, Undo2, UserCheck, X, Zap, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Check, CheckCheck, Circle, Flag, History, Pause, Plus, Sparkles, Undo2, UserCheck, X, Zap, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -17,14 +17,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { ReviewDetail, ReviewView, Target } from "@/server/payment-review";
 import type { PaymentState } from "@/lib/payment-suggest";
 import {
-  acceptNewAmount, confirmAutoAssigned, reviewCost, reviewDone, reviewPartner, reviewRent, reviewSkip, reviewTransfer, reviewUndo, type ReviewResult,
+  acceptNewAmount, confirmAutoAssigned, reviewCost, reviewDone, reviewFlag, reviewPartner, reviewRent, reviewSkip, reviewTransfer, reviewUndo, type ReviewResult,
 } from "@/server/actions/payment-review";
 
-type State = PaymentState | "suggested";
-export type WorkItem = { id: string; date: string; amount: string; inbound: boolean; title: string; text: string; state: State; short: string };
+type State = PaymentState | "suggested" | "flagged";
+export type WorkItem = { id: string; date: string; amount: string; inbound: boolean; title: string; text: string; state: State; short: string; /** Notiz, wenn zur Prüfung markiert */ flag: string | null };
 type Options = ReviewDetail & { accountOptions: { value: string; label: string }[] };
 type Selected = {
   id: string; inbound: boolean; amount: number; day: string; account: string; iban: string; counterparty: string; reference: string; note: string;
+  /** zur Prüfung markiert am */ flag: string | null; flagNote: string; booked: boolean;
   contractor: string; contract: { id: string; name: string } | null; assigned: boolean; lines: string[];
   deviation: { expected: string; pct: number | null } | null;
   suggestion: { kind: "rent"; leaseId: string; deposit: boolean; text: string } | { kind: Target["kind"]; target: Target; text: string } | null;
@@ -43,6 +44,7 @@ const STATE: Record<State, { icon: LucideIcon; cls: string }> = {
   autoDone: { icon: Zap, cls: "text-emerald-600 dark:text-emerald-400" },
   manual: { icon: UserCheck, cls: "text-emerald-600 dark:text-emerald-400" },
   legacy: { icon: History, cls: "text-muted-foreground" },
+  flagged: { icon: Flag, cls: "text-orange-700 dark:text-orange-400" },
   skipped: { icon: Pause, cls: "text-violet-600 dark:text-violet-400" },
 };
 
@@ -140,7 +142,7 @@ export function ReviewWorkspace({ view, counts, items, selected, locale, currenc
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        {(["open", "auto", "skipped", "done"] as const).map((v) => (
+        {(["open", "auto", "flagged", "skipped", "done"] as const).map((v) => (
           <Button key={v} size="sm" variant={v === view ? "default" : "outline"} render={<Link href={href(v)} />} data-testid={`review-view-${v}`} aria-current={v === view}>
             {t(`review.view.${v}`)}
             <span className="tabular-nums opacity-70">{counts[v]}</span>
@@ -191,6 +193,12 @@ export function ReviewWorkspace({ view, counts, items, selected, locale, currenc
                     <StateBadge state={i.state} />
                     <span className="truncate">{i.short}</span>
                   </span>
+                  {i.flag != null && (i.flag || i.state !== "flagged") && (
+                    <span className="flex items-center gap-1 text-xs text-orange-700 dark:text-orange-400">
+                      <Flag className="size-3 shrink-0" />
+                      <span className="truncate">{i.flag || t("review.view.flagged")}</span>
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -204,6 +212,16 @@ export function ReviewWorkspace({ view, counts, items, selected, locale, currenc
 
 const Key = ({ k }: { k: string }) => <kbd className="hidden rounded border bg-muted px-1 font-sans text-[10px] text-muted-foreground lg:inline">{k}</kbd>;
 
+function FlagButton({ pending, open, onClick }: { pending: boolean; open: boolean; onClick: () => void }) {
+  const t = useTranslations("review");
+  return (
+    <Button type="button" variant="outline" disabled={pending} aria-expanded={open} onClick={onClick} data-testid="review-flag">
+      <Flag className="size-4" />
+      {t("view.flagged")}
+    </Button>
+  );
+}
+
 function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }: {
   s: Selected; item: WorkItem; view: ReviewView; pending: boolean; run: Run; skip: (resume?: boolean) => void;
   formRef: React.RefObject<HTMLFormElement | null>; locale: string; currency: Currency;
@@ -216,6 +234,18 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
     ...(o.partners.length ? (["partner"] as const) : []), "none",
   ];
   const [kind, setKind] = useState<Kind>(s.suggestion && kinds.includes(s.suggestion.kind) ? s.suggestion.kind : s.inbound ? "rent" : "cost");
+  const [flagging, setFlagging] = useState(false);
+  const [flagNote, setFlagNote] = useState(s.flagNote);
+  const saveFlag = (on: boolean, stay = false) => {
+    const fd = new FormData();
+    fd.set("paymentId", s.id);
+    if (on) {
+      fd.set("flag", "1");
+      fd.set("flagNote", flagNote);
+    }
+    run(reviewFlag, fd, { stay });
+    if (stay) setFlagging(false);
+  };
   const submit = (action: Action, undo = true) => (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
@@ -227,20 +257,54 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
     fd.set("paymentId", s.id);
     run(action, fd, { stay });
   };
-  const done = view === "done";
+  const done = s.booked;
   // Notizzeilen, die nur Gegenseite oder IBAN wiederholen (Altimport), nicht doppelt zeigen
   const note = s.note.split("\n").filter((l) => !(s.iban && l.endsWith(s.iban)) && !(s.counterparty && l.endsWith(s.counterparty))).join("\n");
   const foot = (
     <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+      {/* „Buchen und markieren“ setzt flag für dieses eine Absenden */}
+      <input type="hidden" name="flag" defaultValue="" />
+      <input type="hidden" name="flagNote" value={flagNote} />
       <Button type="submit" disabled={pending} data-testid="review-book">
         <Check className="size-4" />
         {kind === "none" ? t("review.markDone") : t("review.book")}
         <Key k="↵" />
       </Button>
-      <Button type="button" variant="outline" disabled={pending} onClick={() => skip(view === "skipped")} data-testid="review-skip">
-        {view === "skipped" ? t("review.resume") : t("review.skip")}
-        {view === "open" && <Key k="S" />}
-      </Button>
+      {!s.flag && (
+        <Button type="button" variant="outline" disabled={pending} onClick={() => skip(view === "skipped")} data-testid="review-skip">
+          {view === "skipped" ? t("review.resume") : t("review.skip")}
+          {view === "open" && <Key k="S" />}
+        </Button>
+      )}
+      {!s.flag && <FlagButton pending={pending} open={flagging} onClick={() => setFlagging(!flagging)} />}
+    </div>
+  );
+  const flagForm = flagging && (
+    <div className="space-y-3 rounded-lg border border-orange-500/40 bg-orange-500/10 p-3" data-testid="review-flag-form">
+      <label className="grid gap-1 text-sm">
+        {t("review.note")}
+        <input value={flagNote} onChange={(e) => setFlagNote(e.target.value)} maxLength={500} autoFocus className={cn(FIELD, "bg-background")} data-testid="review-flag-note" />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" disabled={pending} onClick={() => saveFlag(true, !!s.flag)} data-testid="review-flag-save">
+          {s.flag ? t("common.save") : t("review.flagOnly")}
+        </Button>
+        {!s.flag && !s.booked && (
+          <Button
+            type="button" size="sm" variant="outline" disabled={pending} data-testid="review-flag-book"
+            onClick={() => {
+              const flag = formRef.current?.elements.namedItem("flag") as HTMLInputElement | null;
+              if (!flag) return;
+              flag.value = "1";
+              formRef.current?.requestSubmit();
+              flag.value = "";
+            }}
+          >
+            {t("review.flagBook")}
+          </Button>
+        )}
+        <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setFlagging(false)}>{t("common.cancel")}</Button>
+      </div>
     </div>
   );
 
@@ -265,6 +329,22 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
           {s.reference && <div className="break-words">{s.reference}</div>}
           {note && <div className="whitespace-pre-line text-xs text-muted-foreground">{note}</div>}
         </div>
+
+        {s.flag && !flagging && (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-orange-500/40 bg-orange-500/10 p-2 text-sm" data-testid="review-flagged">
+            <Flag className="size-4 shrink-0 text-orange-700 dark:text-orange-400" />
+            <span className="min-w-0 break-words">
+              {s.flagNote || t("review.view.flagged")} <span className="text-muted-foreground">· {s.flag}</span>
+            </span>
+            <span className="ml-auto flex gap-2">
+              <Button size="sm" variant="ghost" disabled={pending} onClick={() => setFlagging(true)} data-testid="review-flag-edit">{t("review.note")}</Button>
+              <Button size="sm" variant="outline" disabled={pending} onClick={() => saveFlag(false)} data-testid="review-flag-clear">
+                {s.booked ? t("review.flagDone") : t("review.resume")}
+              </Button>
+            </span>
+          </div>
+        )}
+        {!s.flag && s.flagNote && <div className="text-xs text-muted-foreground">{s.flagNote}</div>}
 
         {s.deviation && (
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-sm" data-testid="review-deviation">
@@ -299,6 +379,7 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
                 <Undo2 className="size-4" />
                 {t("review.unassign")}
               </Button>
+              {!s.flag && <FlagButton pending={pending} open={flagging} onClick={() => setFlagging(!flagging)} />}
             </div>
           </form>
         ) : (
@@ -361,6 +442,7 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
             )}
           </>
         )}
+        {flagForm}
       </CardContent>
     </Card>
   );
@@ -417,7 +499,9 @@ function RentForm({ s, formRef, run, foot, locale, currency }: {
       ref={formRef} className="space-y-4" data-testid="review-rent"
       onSubmit={(e) => {
         e.preventDefault();
+        const form = new FormData(e.currentTarget);
         const fd = new FormData();
+        for (const k of ["flag", "flagNote"]) fd.set(k, String(form.get(k) ?? ""));
         fd.set("paymentId", s.id);
         fd.set("leaseId", leaseId);
         fd.set("rows", JSON.stringify((lease?.rows ?? []).map((r) => ({ id: r.id, amount: num(r.id) })).filter((r) => r.amount > 0)));

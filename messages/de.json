@@ -1365,10 +1365,13 @@
     "persons": "Teilnehmer",
     "documents": "Unterlagen",
     "empty": "Keine Termine in diesem Monat.",
-    "legendAppointment": "Termin",
-    "legendMaintenance": "Wartung",
-    "legendMeeting": "Versammlung",
-    "legendDeadline": "Frist"
+    "group": {
+      "appointment": "Termine",
+      "lease": "Mietverträge",
+      "maintenance": "Instandhaltung",
+      "meeting": "Versammlungen",
+      "deadline": "Fristen"
+    }
   },
   "appointmentType": {
     "BESICHTIGUNG": "Besichtigung",
@@ -1876,6 +1879,14 @@
   "deadline": {
     "title": "Fristen dieses Monats",
     "empty": "Keine Fristen in diesem Monat.",
+    "LEASE_START": "Mietbeginn: {unit} · {property}",
+    "RENT_NEW": "Neue Miete gilt: {unit} · {property}",
+    "TICKET_VISIT": "Handwerkertermin: {title}",
+    "TICKET_DUE": "Auftrag fällig: {title}",
+    "TICKET_REMINDER": "Wiedervorlage: {title}",
+    "LOAN_FIXED": "Zinsbindung endet: {lender} · {property}",
+    "METER_CALIBRATION": "Eichung läuft ab: {count, plural, one {# Zähler} other {# Zähler}} · {property}",
+    "BANK_CONSENT": "Bankzugang erneuern: {bank}",
     "LEASE_END": "Vertragsende: {unit} · {property}",
     "RENT_STEP": "Staffelmiete: neue Kaltmiete {unit} · {property}",
     "RENT_INCREASE": "Mieterhöhung möglich (§ 558 BGB): {unit} · {property}",
@@ -2530,6 +2541,9 @@
     "unassign": "Zuordnung lösen",
     "book": "Buchen",
     "resume": "Wieder aufnehmen",
+    "flagOnly": "Zurücklegen",
+    "flagBook": "Buchen und markieren",
+    "flagDone": "Geprüft",
     "skip": "Überspringen",
     "ok": "Passt",
     "change": "ändern",
@@ -2571,12 +2585,14 @@
     "view": {
       "open": "Offen",
       "auto": "Automatisch",
+      "flagged": "Zur Prüfung",
       "skipped": "Übersprungen",
       "done": "Erledigt"
     },
     "empty": {
       "open": "Alle Umsätze sind geprüft.",
       "auto": "Nichts zu bestätigen.",
+      "flagged": "Nichts zur Prüfung markiert.",
       "skipped": "Nichts übersprungen.",
       "done": "Noch keine geprüften Umsätze."
     },
@@ -2588,6 +2604,7 @@
       "autoDone": "Automatisch",
       "manual": "Von Hand",
       "legacy": "Altbestand",
+      "flagged": "Zur Prüfung",
       "skipped": "Übersprungen"
     },
     "kind": {
