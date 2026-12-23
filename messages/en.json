@@ -961,7 +961,17 @@
     "byCharge": "Individually",
     "monthsEach": "{count, plural, one {# month} other {# months}} at {amount} each",
     "monthsSince": "{count, plural, one {# month} other {# months}} since {month}",
-    "tenantCount": "{count, plural, one {# tenant} other {# tenants}}"
+    "tenantCount": "{count, plural, one {# tenant} other {# tenants}}",
+    "statusWAIVED": "Not pursued",
+    "waive": "Do not pursue",
+    "waiveAll": "All",
+    "waiveSave": "Do not pursue {amount}",
+    "waiveDone": "{count, plural, one {# item closed} other {# items closed}}",
+    "waiveResume": "Pursue again",
+    "waiveSmall": "Small remainders ({count})",
+    "openAmount": "{amount} open",
+    "paidOfDue": "{paid} of {due} paid",
+    "waivedCount": "Not pursued ({count})"
   },
   "accountType": {
     "BANK": "Bank account",
@@ -2631,7 +2641,8 @@
     },
     "deposit": "Deposit",
     "offRent": "monthly rent {amount}",
-    "depositAtLease": "Create the deposit on the lease"
+    "depositAtLease": "Create the deposit on the lease",
+    "bookWaive": "Book, do not pursue remaining {amount}"
   },
   "keys": {
     "method": "Allocation key",

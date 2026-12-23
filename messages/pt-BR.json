@@ -961,7 +961,17 @@
     "byCharge": "Individualmente",
     "monthsEach": "{count, plural, one {# mês} other {# meses}} de {amount}",
     "monthsSince": "{count, plural, one {# mês} other {# meses}} desde {month}",
-    "tenantCount": "{count, plural, one {# inquilino} other {# inquilinos}}"
+    "tenantCount": "{count, plural, one {# inquilino} other {# inquilinos}}",
+    "statusWAIVED": "Não cobrado",
+    "waive": "Não cobrar",
+    "waiveAll": "Todos",
+    "waiveSave": "Não cobrar {amount}",
+    "waiveDone": "{count, plural, one {# item encerrado} other {# itens encerrados}}",
+    "waiveResume": "Voltar a cobrar",
+    "waiveSmall": "Restos pequenos ({count})",
+    "openAmount": "{amount} em aberto",
+    "paidOfDue": "{paid} de {due} pagos",
+    "waivedCount": "Não cobrados ({count})"
   },
   "accountType": {
     "BANK": "Conta bancária",
@@ -2631,7 +2641,8 @@
     },
     "deposit": "Caução",
     "offRent": "aluguel mensal {amount}",
-    "depositAtLease": "Criar a caução no contrato"
+    "depositAtLease": "Criar a caução no contrato",
+    "bookWaive": "Lançar, não cobrar o resto de {amount}"
   },
   "keys": {
     "method": "Chave de rateio",

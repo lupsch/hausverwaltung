@@ -5,6 +5,7 @@ import { Printer } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
+import { chargeOpen } from "@/lib/charge-open";
 import { arrears } from "@/lib/dunning";
 import { date, money } from "@/lib/format";
 import { configuredProviders } from "@/server/letters";
@@ -51,7 +52,7 @@ export default async function DunningPage({
   }
   const rows = [...groups].flatMap(([key, list]) => {
     const due = arrears(list.map((c) => ({
-      id: c.id, dueDate: c.dueDate, amount: Number(c.amount), paid: c.payments.reduce((a, p) => a + Number(p.amount), 0),
+      id: c.id, dueDate: c.dueDate, amount: Number(c.amount), paid: Number(c.amount) - chargeOpen(c),
       dunnings: c.dunnings.map((d) => ({ ...d, fee: Number(d.fee) })),
     })), now);
     if (!due || due.days < minDays) return [];

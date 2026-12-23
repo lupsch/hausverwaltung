@@ -1,6 +1,7 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
+import { chargeOpen } from "@/lib/charge-open";
 import { arrears, dunningDocument, dunningLetterBody, lastNotice } from "@/lib/dunning";
 import { buildLetterPdf, letterRecipients, paymentAccount, senderLines, tenantContact, tenantGreeting } from "@/server/letters";
 
@@ -17,7 +18,7 @@ export async function leaseArrears(tenantId: string, leaseId: string) {
     include: { payments: { select: { amount: true } }, dunnings: true },
   });
   return arrears(charges.map((c) => ({
-    id: c.id, dueDate: c.dueDate, amount: Number(c.amount), paid: c.payments.reduce((a, p) => a + Number(p.amount), 0),
+    id: c.id, dueDate: c.dueDate, amount: Number(c.amount), paid: Number(c.amount) - chargeOpen(c),
     dunnings: c.dunnings.map((d) => ({ level: d.level, date: d.date, fee: Number(d.fee) })),
   })), new Date());
 }
@@ -47,10 +48,9 @@ export async function dunningFor(tenantId: string, target: DunningTarget) {
   });
   if (!charge?.lease) return null;
   const lease = charge.lease;
-  const paid = charge.payments.reduce((a, p) => a + Number(p.amount), 0);
   const dun = charge.dunnings[0];
   const fee = letter ? letter.fee : dun ? Number(dun.fee) : 0;
-  const open = letter ? letter.items.reduce((s, i) => s + i.open, 0) : Number(charge.amount) - paid;
+  const open = letter ? letter.items.reduce((s, i) => s + i.open, 0) : chargeOpen(charge);
   const typeLabel = await getTranslations({ locale: "de", namespace: "chargeType" });
   const details = letter ? await prisma.charge.findMany({ where: { id: { in: letter.items.map((i) => i.id) } }, select: { id: true, type: true, period: true } }) : [];
   const property = lease.unit.building.property;

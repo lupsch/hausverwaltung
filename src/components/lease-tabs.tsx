@@ -54,7 +54,12 @@ export async function LeasePayments({ account, fmt }: { account: ReturnType<type
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{m(g.due)}</TableCell>
                   <TableCell className="text-right tabular-nums">{m(g.paid)}</TableCell>
-                  <TableCell className={cn("text-right tabular-nums", g.open > 0.004 && !g.future && "font-medium text-destructive")}>{m(g.open)}</TableCell>
+                  <TableCell className={cn("text-right tabular-nums", g.open > 0.004 && !g.future && "font-medium text-destructive")}>
+                    {m(g.open)}
+                    {g.rows.some((r) => r.waived != null) && (
+                      <span className="block text-xs text-muted-foreground" title={g.rows.map((r) => r.waived).filter(Boolean).join("\n") || undefined}>{t("finances.statusWAIVED")}</span>
+                    )}
+                  </TableCell>
                   <TableCell className="whitespace-normal">
                     {g.payments.map((p) => (
                       <Link key={p.id} href={`/finances/review?id=${p.id}`} className="mr-3 whitespace-nowrap hover:underline" data-testid={`lease-payment-${p.id}`}>

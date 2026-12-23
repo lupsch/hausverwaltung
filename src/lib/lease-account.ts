@@ -1,16 +1,18 @@
+import { chargeOpen, isWaived } from "@/lib/charge-open";
+
 /** Mietkonto eines Vertrags: Sollstellungen je Monat mit Soll, gezahlt und offen. */
-export type AccountCharge = { id: string; type: string; period: Date; dueDate: Date; amount: unknown; description: string | null; payments: { id: string; splitFromId: string | null; date: Date; amount: unknown }[] };
+export type AccountCharge = { id: string; type: string; period: Date; dueDate: Date; amount: unknown; waivedAmount: unknown; waivedNote: string | null; description: string | null; payments: { id: string; splitFromId: string | null; date: Date; amount: unknown }[] };
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 
 export function leaseAccount(charges: AccountCharge[], now: Date) {
-  const months = new Map<string, { month: string; rows: { id: string; type: string; description: string | null; due: number; paid: number; open: number }[]; payments: { id: string; date: Date; amount: number }[]; future: boolean }>();
+  const months = new Map<string, { month: string; rows: { id: string; type: string; description: string | null; due: number; paid: number; open: number; waived: string | null }[]; payments: { id: string; date: Date; amount: number }[]; future: boolean }>();
   for (const c of charges) {
     const month = c.period.toISOString().slice(0, 7);
     const g = months.get(month) ?? { month, rows: [], payments: [], future: true };
     const due = cents(Number(c.amount));
     const paid = cents(c.payments.reduce((s, p) => s + Number(p.amount), 0));
-    g.rows.push({ id: c.id, type: c.type, description: c.description, due, paid, open: cents(due - paid) });
+    g.rows.push({ id: c.id, type: c.type, description: c.description, due, paid, open: chargeOpen(c), waived: isWaived(c) ? (c.waivedNote ?? "") : null });
     if (c.dueDate <= now) g.future = false;
     // Teilbeträge desselben Umsatzes (Kaltmiete/Nebenkosten) als eine Zahlung zeigen
     for (const p of c.payments) {
@@ -32,7 +34,7 @@ export function leaseAccount(charges: AccountCharge[], now: Date) {
     .sort((a, b) => b.month.localeCompare(a.month));
   // offen zählt nur Fälliges; eine Überzahlung mindert keine andere Sollstellung
   const open = cents(
-    charges.filter((c) => c.dueDate <= now).reduce((s, c) => s + Math.max(0, Number(c.amount) - c.payments.reduce((x, p) => x + Number(p.amount), 0)), 0),
+    charges.filter((c) => c.dueDate <= now).reduce((s, c) => s + Math.max(0, chargeOpen(c)), 0),
   );
   return { months: list, open };
 }

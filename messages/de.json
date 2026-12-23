@@ -961,7 +961,17 @@
     "byCharge": "Einzeln",
     "monthsEach": "{count, plural, one {# Monat} other {# Monate}} je {amount}",
     "monthsSince": "{count, plural, one {# Monat} other {# Monate}} seit {month}",
-    "tenantCount": "{count, plural, one {# Mieter} other {# Mieter}}"
+    "tenantCount": "{count, plural, one {# Mieter} other {# Mieter}}",
+    "statusWAIVED": "Nicht verfolgt",
+    "waive": "Nicht verfolgen",
+    "waiveAll": "Alle",
+    "waiveSave": "{amount} nicht verfolgen",
+    "waiveDone": "{count, plural, one {# Posten abgeschlossen} other {# Posten abgeschlossen}}",
+    "waiveResume": "Wieder verfolgen",
+    "waiveSmall": "Kleine Reste ({count})",
+    "openAmount": "{amount} offen",
+    "paidOfDue": "{paid} von {due} gezahlt",
+    "waivedCount": "Nicht verfolgt ({count})"
   },
   "accountType": {
     "BANK": "Bankkonto",
@@ -2631,7 +2641,8 @@
     },
     "deposit": "Kaution",
     "offRent": "Monatsmiete {amount}",
-    "depositAtLease": "Kaution am Mietvertrag anlegen"
+    "depositAtLease": "Kaution am Mietvertrag anlegen",
+    "bookWaive": "Buchen, Rest {amount} nicht verfolgen"
   },
   "keys": {
     "method": "Umlageschlüssel",

@@ -3,7 +3,7 @@ import { leaseAccount, type AccountCharge } from "./lease-account";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 const c = (id: string, type: string, month: string, amount: number, payments: AccountCharge["payments"] = []): AccountCharge => ({
-  id, type, period: d(`${month}-01`), dueDate: d(`${month}-03`), amount, description: null, payments,
+  id, type, period: d(`${month}-01`), dueDate: d(`${month}-03`), amount, waivedAmount: null, waivedNote: null, description: null, payments,
 });
 
 describe("leaseAccount", () => {

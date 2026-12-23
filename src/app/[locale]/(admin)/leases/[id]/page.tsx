@@ -89,7 +89,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
       adjustments: { orderBy: { effectiveDate: "asc" } },
       deposit: { include: { account: true, deductions: { orderBy: { createdAt: "asc" } } } },
       charges: {
-        select: { id: true, type: true, period: true, description: true, amount: true, dueDate: true, payments: { select: { id: true, splitFromId: true, date: true, amount: true } } },
+        select: { id: true, type: true, period: true, description: true, amount: true, waivedAmount: true, waivedNote: true, dueDate: true, payments: { select: { id: true, splitFromId: true, date: true, amount: true } } },
         orderBy: { dueDate: "asc" },
       },
       _count: { select: { statementLines: true } },
