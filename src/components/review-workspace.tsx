@@ -510,7 +510,9 @@ function CostFields({ s, locale, currency }: { s: Selected; locale: string; curr
   const [rule, setRule] = useState(false);
   const split = lines.length > 1;
   const set = (i: number, x: Partial<Line>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...x } : l)));
-  const measures = !s.inbound && o.measures.length > 0;
+  // Maßnahme nur bei Instandhaltung anbieten; eine schon gewählte bleibt sichtbar
+  const upkeep = (account: string) => account === "type:INSTANDHALTUNG" || o.accounts.some((a) => `acc:${a.id}` === account && a.costType === "INSTANDHALTUNG");
+  const withMeasure = (l: Line) => !s.inbound && o.measures.length > 0 && (upkeep(l.account) || !!l.measureId);
 
   // das letzte leere Betragsfeld zeigt den Rest, sobald alle anderen ausgefüllt sind
   const given = lines.map((l) => parseAmount(l.amount));
@@ -541,7 +543,7 @@ function CostFields({ s, locale, currency }: { s: Selected; locale: string; curr
       <div className="space-y-3">
         {lines.map((l, i) => (
           <div key={i} className={cn("grid gap-3 sm:grid-cols-2", split && "rounded-lg border p-3")} data-testid={`cost-line-${i}`}>
-            <Select name={i ? `account_${i}` : "account"} label={t("review.costAccount")} options={o.accountOptions} value={l.account} onChange={(v) => set(i, { account: v })} />
+            <Select name={i ? `account_${i}` : "account"} label={t("review.costAccount")} options={o.accountOptions} value={l.account} onChange={(v) => set(i, { account: v, ...(upkeep(v) ? {} : { measureId: "" }) })} />
             <label className="grid gap-1 text-sm">
               {t("review.place")}
               <select name={i ? `place_${i}` : "place"} required value={l.place} onChange={(e) => set(i, { place: e.target.value })} className={FIELD}>
@@ -554,7 +556,7 @@ function CostFields({ s, locale, currency }: { s: Selected; locale: string; curr
                 ))}
               </select>
             </label>
-            {measures && (
+            {withMeasure(l) && (
               <Select name={`measure_${i}`} label={t("review.measure")} required={false} options={o.measures.map((x) => ({ value: x.id, label: x.label }))} value={l.measureId} onChange={(v) => pickMeasure(i, v)} />
             )}
             {split && (
