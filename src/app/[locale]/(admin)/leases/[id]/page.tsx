@@ -148,7 +148,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
         <div className="space-y-1">
           <Button variant="ghost" size="sm" render={<Link href="/leases" />}>
             <ArrowLeft className="size-4" />
@@ -184,7 +184,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
           </div>
           {lease.note && <p className="mt-2 max-w-2xl whitespace-pre-line text-sm">{lease.note}</p>}
         </div>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {/* Mieterwechsel (Issue 06) */}
           {!lease.endDate || lease.endDate >= new Date() ? <StartChangeDialog leases={[]} leaseId={lease.id} /> : null}
           <WohnungsgeberDialog

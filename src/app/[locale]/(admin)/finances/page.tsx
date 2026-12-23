@@ -248,15 +248,17 @@ export default async function FinancesPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t("finances.title")}</h1>
           <p className="text-sm text-muted-foreground">{t("finances.subtitle")}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <GenerateDialog />
-          <ChargeDialog leases={leaseOpts} />
-        </div>
+        {tab === "charges" && (
+          <div className="flex flex-wrap gap-2">
+            <GenerateDialog />
+            <ChargeDialog leases={leaseOpts} />
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-b">
@@ -274,9 +276,11 @@ export default async function FinancesPage({
             </Link>
           ))}
         </div>
-        <span className="pb-2 text-sm text-muted-foreground">
-          {t("finances.totalOpen")}: <span className="font-semibold text-foreground">{money(totalOpen, locale, currency)}</span>
-        </span>
+        {tab === "charges" && (
+          <span className="pb-2 text-sm text-muted-foreground">
+            {t("finances.totalOpen")}: <span className="font-semibold text-foreground">{money(totalOpen, locale, currency)}</span>
+          </span>
+        )}
       </div>
 
       {tab === "charges" && grouped && (

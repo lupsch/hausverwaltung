@@ -180,22 +180,24 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold tracking-tight">
-          {isUnit ? t("unitFile.title") : t("unitFile.houseTitle")}
-        </h2>
-        {dossier && (
-          <Button
-            variant="outline"
-            size="sm"
-            data-testid="unit-file-pdf"
-            render={<a href={`/api/unit-file/${unitId}/pdf?locale=${fmt.locale}`} />}
-          >
-            <Download className="size-4" />
-            {t("unitDossier.pdf")}
-          </Button>
-        )}
-      </div>
+      {isUnit && (
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold tracking-tight">
+            {t("unitFile.title")}
+          </h2>
+          {dossier && (
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="unit-file-pdf"
+              render={<a href={`/api/unit-file/${unitId}/pdf?locale=${fmt.locale}`} />}
+            >
+              <Download className="size-4" />
+              {t("unitDossier.pdf")}
+            </Button>
+          )}
+        </div>
+      )}
       {isUnit ? (
         <FeaturesCard
           scope={scope}

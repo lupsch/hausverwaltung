@@ -57,6 +57,9 @@ export default async function LeasesPage() {
   }));
   const personOpts = persons.map((p) => ({ value: p.id, label: `${p.lastName}${p.firstName ? `, ${p.firstName}` : ""}` }));
 
+  // Objektname nur zeigen, wenn es mehrere Objekte gibt
+  const manyProperties = new Set([...units.map((u) => u.building.property.id)]).size > 1;
+
   const now = new Date();
   const statusOf = (l: (typeof leases)[number]) => {
     if (l.startDate > now) return { key: "future", variant: "outline" as const };
@@ -70,12 +73,12 @@ export default async function LeasesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t("leases.title")}</h1>
           <p className="text-sm text-muted-foreground">{t("leases.subtitle")}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" render={<a href="/api/export/tenants" />}>
             <Download className="size-4" />
             {t("common.exportCsv")}
@@ -100,13 +103,13 @@ export default async function LeasesPage() {
                   defaultValue: "active", // standardmäßig nur laufende Verträge
                 },
                 { col: "ends", label: t("leases.end"), options: [{ value: "90", label: t("leases.endsSoon") }] },
-                {
+                ...(manyProperties ? [{
                   col: "property",
                   label: t("units.property"),
                   options: [...new Map(leases.map((l) => [l.unit.building.property.id, l.unit.building.property.name]))]
                     .map(([value, label]) => ({ value, label }))
                     .sort((a, b) => a.label.localeCompare(b.label, "de")),
-                },
+                }] : []),
               ]}
             >
             <Table>
@@ -144,12 +147,12 @@ export default async function LeasesPage() {
                       search={`${unitLabel} ${tenants} ${l.paymentReference ?? ""}`}
                       filter={{ status: st.key, property: l.unit.building.property.id, ends: l.endDate && l.endDate >= now && l.endDate <= in90 ? "90" : "" }}
                     >
-                      <TableCell className="font-medium">
+                      <TableCell className="min-w-32 whitespace-normal font-medium">
                         <Link href={`/leases/${l.id}`} className="hover:underline">
-                          {unitLabel}
+                          {manyProperties ? unitLabel : l.unit.label}
                         </Link>
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell className="min-w-32 whitespace-normal text-muted-foreground">
                         {tenants || t("common.none")}
                       </TableCell>
                       <TableCell className="text-right">{money(cold(l), locale, currency)}</TableCell>

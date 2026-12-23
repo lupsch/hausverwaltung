@@ -162,7 +162,7 @@ export async function ExpenseRulesCard({ tenantId, currency }: { tenantId: strin
             <TableHeader>
               <TableRow>
                 <TableHead>{t("expenseRule.name")}</TableHead>
-                <TableHead>{t("units.property")}</TableHead>
+                {properties.length > 1 && <TableHead>{t("units.property")}</TableHead>}
                 <TableHead>{t("costAccounts.account")}</TableHead>
                 <TableHead>{t("expenseRule.matchTitle")}</TableHead>
                 <TableHead className="text-right">{year - 1}</TableHead>
@@ -177,11 +177,11 @@ export async function ExpenseRulesCard({ tenantId, currency }: { tenantId: strin
                 const cell = (s?: { count: number; sum: number }) => (s ? `${money(s.sum, locale, currency)} (${s.count}×)` : "–");
                 return (
                   <TableRow key={r.id} className={r.active ? undefined : "opacity-60"}>
-                    <TableCell className="font-medium">
+                    <TableCell className="whitespace-normal font-medium">
                       {r.name}
                       {r.provisional && <Badge variant="outline" className="ml-2">{t("expenseRule.provisionalBadge")}</Badge>}
                     </TableCell>
-                    <TableCell>{r.property.name}</TableCell>
+                    {properties.length > 1 && <TableCell>{r.property.name}</TableCell>}
                     <TableCell>
                       {(r.parts.length ? r.parts : [{ id: r.id, account: r.account, costType: r.costType, unit: null, amount: null }]).map((x) => (
                         <span key={x.id} className="block">

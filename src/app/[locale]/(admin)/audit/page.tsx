@@ -49,6 +49,8 @@ export default async function AuditPage({
   ]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const actionVariant = (a: string) => (a === "DELETE" ? "destructive" : a === "CREATE" ? "default" : "secondary");
+  // unbekannte Arten bleiben wie gespeichert
+  const entityName = (e: string) => (t.has(`auditEntity.${e}`) ? t(`auditEntity.${e}`) : e);
   const qs = (p: number) => `/audit?${new URLSearchParams({ ...(action ? { action } : {}), ...(entity ? { entity } : {}), page: String(p) })}`;
 
   return (
@@ -70,7 +72,7 @@ export default async function AuditPage({
           <label className="text-xs text-muted-foreground">{t("audit.entity")}</label>
           <select name="entity" defaultValue={entity} className="flex h-9 rounded-lg border border-input bg-transparent px-3 text-sm dark:bg-input/30">
             <option value="">{t("common.all")}</option>
-            {entities.map((e) => (<option key={e.entity} value={e.entity}>{e.entity}</option>))}
+            {entities.map((e) => (<option key={e.entity} value={e.entity}>{entityName(e.entity)}</option>))}
           </select>
         </div>
         <Button type="submit" size="sm" variant="outline">{t("common.search")}</Button>
@@ -97,7 +99,7 @@ export default async function AuditPage({
                     <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(l.createdAt, locale)}</TableCell>
                     <TableCell>{l.userName ?? "—"}</TableCell>
                     <TableCell><Badge variant={actionVariant(l.action)}>{t(`auditAction.${l.action}`)}</Badge></TableCell>
-                    <TableCell className="text-muted-foreground">{l.entity}</TableCell>
+                    <TableCell className="text-muted-foreground">{entityName(l.entity)}</TableCell>
                     <TableCell>{l.summary ?? "—"}</TableCell>
                   </TableRow>
                 ))}

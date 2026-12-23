@@ -1353,6 +1353,8 @@
     "notConfigured": "Without ANTHROPIC_API_KEY the assistant only shows a metrics summary. Set the key for real AI answers."
   },
   "calendar": {
+    "prev": "Previous month",
+    "next": "Next month",
     "title": "Calendar",
     "subtitle": "Appointments, deadlines, maintenance and meetings at a glance",
     "add": "Appointment",
@@ -1385,6 +1387,35 @@
     "entity": "Entity",
     "summary": "Description",
     "pageOf": "Page {page} of {pages}"
+  },
+  "auditEntity": {
+    "ApiToken": "API token",
+    "Appointment": "Appointment",
+    "Charge": "Charge",
+    "Contract": "Contract",
+    "CostAccount": "Cost account",
+    "CostBooking": "Cost booking",
+    "CostEntry": "Cost item",
+    "CostTypeSetting": "Cost type",
+    "Document": "Document",
+    "EmailMessage": "Email",
+    "EmailThread": "Conversation",
+    "ExpenseRule": "Recurring expense",
+    "Import": "Import",
+    "InboundEmail": "Incoming email",
+    "Lease": "Lease",
+    "Letter": "Letter",
+    "Note": "Note",
+    "Payment": "Payment",
+    "Person": "Person",
+    "Property": "Property",
+    "StatementRun": "Statement",
+    "StatementRunLine": "Tenant statement",
+    "Task": "Task",
+    "Tenant": "Settings",
+    "Ticket": "Ticket",
+    "Unit": "Unit",
+    "User": "User"
   },
   "auditAction": {
     "CREATE": "Created",
@@ -1471,6 +1502,7 @@
     "regards": "Kind regards"
   },
   "search": {
+    "shortcut": "Ctrl K",
     "title": "Search",
     "placeholder": "Properties, units, people…",
     "prompt": "Enter a search term to search properties, units, people and leases.",
@@ -2355,16 +2387,17 @@
       }
     },
     "house": "Building",
-    "houseTitle": "Building file",
     "addComment": "Comment",
     "comment": "Comment",
     "addFile": "Photo/invoice"
   },
   "table": {
+    "prevPage": "Previous page",
+    "nextPage": "Next page",
     "search": "Search table …",
     "filterAll": "{label}: all",
     "reset": "Reset",
-    "count": "{total} entries",
+    "count": "{total, plural, one {# entry} other {# entries}}",
     "countFiltered": "{visible} of {total}",
     "noMatches": "No matches",
     "csvHint": "Download the shown rows as CSV",

@@ -32,7 +32,7 @@ export default async function ContractorsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
         <h1 className="text-2xl font-semibold tracking-tight">{t("tickets.contractors")}</h1>
         <ContractorDialog />
       </div>
@@ -46,7 +46,7 @@ export default async function ContractorsPage() {
                 <TableHeader>
                   <TableRow>
                     <SortHead col="name">{t("contractors.name")}</SortHead>
-                    <SortHead col="trade">{t("fields.trade")}</SortHead>
+                    <SortHead col="trade">{t("tickets.trade")}</SortHead>
                     <SortHead>{t("fields.phone")}</SortHead>
                     <SortHead col="count" firstDir="desc" className="text-right">{t("unitFile.measures")}</SortHead>
                     <SortHead col="last" firstDir="desc">{t("contractors.last")}</SortHead>

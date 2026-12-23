@@ -67,6 +67,9 @@ export default async function UnitsPage() {
       ? p.buildings.map((b) => ({ value: b.id, label: `${p.name} · ${b.name}` }))
       : [{ value: `property:${p.id}`, label: `${p.name} · ${t("buildings.defaultName")}` }],
   );
+  // Objekt und Gebäude nur zeigen, wenn es mehrere gibt
+  const manyProperties = properties.length > 1;
+  const manyBuildings = manyProperties || properties.some((p) => p.buildings.length > 1);
   const importPresets = (
     await prisma.importPreset.findMany({ where: { tenantId: user.tenantId, entity: "unit" }, orderBy: { createdAt: "asc" } })
   ).map((p) => ({ id: p.id, name: p.name, mapping: p.mapping as Record<string, number> }));
@@ -96,12 +99,12 @@ export default async function UnitsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t("units.title")}</h1>
           <p className="text-sm text-muted-foreground">{t("units.subtitle")}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" render={<a href="/api/export/units" />}>
             {t("common.exportCsv")}
           </Button>
@@ -115,14 +118,14 @@ export default async function UnitsPage() {
           {units.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">{t("units.empty")}</p>
           ) : (
-            <DataTable csvName={t("units.title")} defaultSort="unit:asc" filters={[{ col: "property", label: t("units.property"), options: properties.map((x) => ({ value: x.id, label: x.name })) }, { col: "type", label: t("fields.type"), options: [...new Set(units.map((u) => u.type))].map((k) => ({ value: k, label: t(`unitType.${k}`) })) }, { col: "status", label: t("units.status"), options: [{ value: "occupied", label: t("units.occupied") }, { value: "vacant", label: t("units.vacant") }] }]}>
+            <DataTable csvName={t("units.title")} defaultSort="unit:asc" filters={[...(manyProperties ? [{ col: "property", label: t("units.property"), options: properties.map((x) => ({ value: x.id, label: x.name })) }] : []), { col: "type", label: t("fields.type"), options: [...new Set(units.map((u) => u.type))].map((k) => ({ value: k, label: t(`unitType.${k}`) })) }, { col: "status", label: t("units.status"), options: [{ value: "occupied", label: t("units.occupied") }, { value: "vacant", label: t("units.vacant") }] }]}>
 <Table>
               <TableHeader>
                 <TableRow>
                   <SortHead col="unit">{t("fields.label")}</SortHead>
                   <SortHead col="type">{t("fields.type")}</SortHead>
-                  <SortHead col="property">{t("units.property")}</SortHead>
-                  <SortHead col="building">{t("units.building")}</SortHead>
+                  {manyProperties && <SortHead col="property">{t("units.property")}</SortHead>}
+                  {manyBuildings && <SortHead col="building">{t("units.building")}</SortHead>}
                   <SortHead col="area" firstDir="desc" className="text-right">{t("fields.area")}</SortHead>
                   <SortHead col="status">{t("units.status")}</SortHead>
                   <SortHead col="tenant">{t("units.tenant")}</SortHead>
@@ -143,10 +146,8 @@ export default async function UnitsPage() {
                       </Link>
                     </TableCell>
                     <TableCell>{t(`unitType.${u.type}`)}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {u.building.property.name}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{u.building.name}</TableCell>
+                    {manyProperties && <TableCell className="text-muted-foreground">{u.building.property.name}</TableCell>}
+                    {manyBuildings && <TableCell className="text-muted-foreground">{u.building.name}</TableCell>}
                     <TableCell className="text-right">{String(u.area)}</TableCell>
                     <TableCell>
                       {occupied(u.leases) ? (
@@ -155,7 +156,7 @@ export default async function UnitsPage() {
                         <Badge variant="outline">{t("units.vacant")}</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="min-w-32 whitespace-normal text-muted-foreground">
                       {tenantNames(u.leases) || <span className="text-xs">{t("common.none")}</span>}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{rent != null ? money(rent, locale, currency) : <span className="text-muted-foreground">–</span>}</TableCell>

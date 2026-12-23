@@ -1353,6 +1353,8 @@
     "notConfigured": "Ohne ANTHROPIC_API_KEY zeigt der Assistent nur eine Kennzahlen-Zusammenfassung. Setzen Sie den Schlüssel für echte KI-Antworten."
   },
   "calendar": {
+    "prev": "Voriger Monat",
+    "next": "Nächster Monat",
     "title": "Kalender",
     "subtitle": "Termine, Fristen, Wartungen und Versammlungen im Überblick",
     "add": "Termin",
@@ -1385,6 +1387,35 @@
     "entity": "Objekt",
     "summary": "Beschreibung",
     "pageOf": "Seite {page} von {pages}"
+  },
+  "auditEntity": {
+    "ApiToken": "API-Zugang",
+    "Appointment": "Termin",
+    "Charge": "Sollstellung",
+    "Contract": "Vertrag",
+    "CostAccount": "Konto (Kontenplan)",
+    "CostBooking": "Kostenbuchung",
+    "CostEntry": "Kostenposition",
+    "CostTypeSetting": "Kostenart",
+    "Document": "Dokument",
+    "EmailMessage": "E-Mail",
+    "EmailThread": "Unterhaltung",
+    "ExpenseRule": "Wiederkehrende Ausgabe",
+    "Import": "Import",
+    "InboundEmail": "Eingegangene E-Mail",
+    "Lease": "Mietvertrag",
+    "Letter": "Brief",
+    "Note": "Notiz",
+    "Payment": "Zahlung",
+    "Person": "Person",
+    "Property": "Objekt",
+    "StatementRun": "Abrechnung",
+    "StatementRunLine": "Abrechnung je Mieter",
+    "Task": "Aufgabe",
+    "Tenant": "Einstellungen",
+    "Ticket": "Ticket",
+    "Unit": "Einheit",
+    "User": "Benutzer"
   },
   "auditAction": {
     "CREATE": "Angelegt",
@@ -1471,6 +1502,7 @@
     "regards": "Mit freundlichen Grüßen"
   },
   "search": {
+    "shortcut": "Strg K",
     "title": "Suche",
     "placeholder": "Objekte, Einheiten, Personen…",
     "prompt": "Suchbegriff eingeben, um Objekte, Einheiten, Personen und Verträge zu durchsuchen.",
@@ -2355,16 +2387,17 @@
       }
     },
     "house": "Haus",
-    "houseTitle": "Hausakte",
     "addComment": "Kommentar",
     "comment": "Kommentar",
     "addFile": "Foto/Rechnung"
   },
   "table": {
+    "prevPage": "Vorige Seite",
+    "nextPage": "Nächste Seite",
     "search": "In Tabelle suchen …",
     "filterAll": "{label}: alle",
     "reset": "Zurücksetzen",
-    "count": "{total} Einträge",
+    "count": "{total, plural, one {# Eintrag} other {# Einträge}}",
     "countFiltered": "{visible} von {total}",
     "noMatches": "Keine Treffer",
     "csvHint": "Angezeigte Zeilen als CSV herunterladen",

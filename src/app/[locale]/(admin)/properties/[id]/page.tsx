@@ -169,7 +169,7 @@ export default async function PropertyDetailPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
         <div className="space-y-1">
           <Button variant="ghost" size="sm" render={<Link href="/properties" />}>
             <ArrowLeft className="size-4" />
@@ -186,7 +186,7 @@ export default async function PropertyDetailPage({
             </Badge>
           </div>
         </div>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           <PropertyDialog
             customDefs={customDefs}
             property={{

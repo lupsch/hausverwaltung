@@ -1353,6 +1353,8 @@
     "notConfigured": "Sem ANTHROPIC_API_KEY, o assistente exibe apenas um resumo de métricas. Configure a chave para obter respostas de IA."
   },
   "calendar": {
+    "prev": "Mês anterior",
+    "next": "Próximo mês",
     "title": "Calendário",
     "subtitle": "Compromissos, prazos, manutenção e reuniões em um só lugar",
     "add": "Compromisso",
@@ -1385,6 +1387,35 @@
     "entity": "Entidade",
     "summary": "Descrição",
     "pageOf": "Página {page} de {pages}"
+  },
+  "auditEntity": {
+    "ApiToken": "Token de API",
+    "Appointment": "Compromisso",
+    "Charge": "Cobrança",
+    "Contract": "Contrato",
+    "CostAccount": "Conta contábil",
+    "CostBooking": "Lançamento de custo",
+    "CostEntry": "Item de custo",
+    "CostTypeSetting": "Tipo de custo",
+    "Document": "Documento",
+    "EmailMessage": "E-mail",
+    "EmailThread": "Conversa",
+    "ExpenseRule": "Despesa recorrente",
+    "Import": "Importação",
+    "InboundEmail": "E-mail recebido",
+    "Lease": "Contrato de locação",
+    "Letter": "Carta",
+    "Note": "Nota",
+    "Payment": "Pagamento",
+    "Person": "Pessoa",
+    "Property": "Imóvel",
+    "StatementRun": "Prestação de contas",
+    "StatementRunLine": "Prestação por inquilino",
+    "Task": "Tarefa",
+    "Tenant": "Configurações",
+    "Ticket": "Chamado",
+    "Unit": "Unidade",
+    "User": "Usuário"
   },
   "auditAction": {
     "CREATE": "Criado",
@@ -1471,6 +1502,7 @@
     "regards": "Atenciosamente"
   },
   "search": {
+    "shortcut": "Ctrl K",
     "title": "Pesquisar",
     "placeholder": "Imóveis, unidades, pessoas…",
     "prompt": "Informe um termo para pesquisar imóveis, unidades, pessoas e contratos.",
@@ -2355,16 +2387,17 @@
       }
     },
     "house": "Prédio",
-    "houseTitle": "Arquivo do prédio",
     "addComment": "Comentário",
     "comment": "Comentário",
     "addFile": "Foto/fatura"
   },
   "table": {
+    "prevPage": "Página anterior",
+    "nextPage": "Próxima página",
     "search": "Pesquisar na tabela …",
     "filterAll": "{label}: todos",
     "reset": "Redefinir",
-    "count": "{total} registros",
+    "count": "{total, plural, one {# registro} other {# registros}}",
     "countFiltered": "{visible} de {total}",
     "noMatches": "Nenhum resultado",
     "csvHint": "Baixar as linhas exibidas como CSV",
