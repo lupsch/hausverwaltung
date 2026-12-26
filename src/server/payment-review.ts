@@ -4,6 +4,7 @@ import { chargeOpen } from "@/lib/charge-open";
 import { prisma } from "@/lib/prisma";
 import { monthCharges } from "@/lib/rent-components";
 import { bankTerms, matchesTerms } from "@/lib/contractor";
+import { pickContract } from "@/lib/contract-match";
 import { ibanKey, paymentState, suggestLease, suggestPast, type LeaseWhy, type Past, type SuggestLease } from "@/lib/payment-suggest";
 import { deviatesFromRent, type RentRow } from "@/lib/rent-allocate";
 import { isDepositText } from "@/lib/bank-booking";
@@ -284,7 +285,7 @@ export async function reviewDetail(tenantId: string, item: ReviewItem) {
     prisma.propertyPartner.findMany({ where: { tenantId }, select: { id: true, property: { select: { name: true } }, person: { select: { firstName: true, lastName: true } } } }),
     prisma.contractor.findMany({ where: { tenantId, bankName: { not: null } }, select: { name: true, bankName: true } }),
     prisma.account.findMany({ where: { tenantId, type: { in: ["BANK", "KAUTION", "RUECKLAGE"] }, id: { not: p.accountId ?? "" } }, select: { id: true, name: true } }),
-    prisma.contract.findMany({ where: { tenantId, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, iban: true, accountChoice: true, propertyId: true } }),
+    prisma.contract.findMany({ where: { tenantId, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, iban: true, customerNo: true, contractNo: true, amount: true, accountChoice: true, propertyId: true } }),
     p.expectedAmount != null && !p.expenseRule
       ? prisma.expenseRule.findMany({ where: { tenantId, active: true }, include: { parts: { orderBy: { position: "asc" } } } })
       : Promise.resolve([]),
@@ -293,8 +294,7 @@ export async function reviewDetail(tenantId: string, item: ReviewItem) {
       : Promise.resolve([]),
   ]);
   const past = suggestion?.kind === "past" && suggestion.target.kind === "cost" ? suggestion.target.parts : [];
-  const iban = ibanKey(p.counterpartyIban);
-  const contract = p.contract?.id ?? (iban ? contracts.find((c) => ibanKey(c.iban) === iban)?.id : undefined) ?? "";
+  const contract = p.contract?.id ?? pickContract(contracts, p)?.id ?? "";
   const byContract = contracts.find((c) => c.id === contract);
   // Wohnung aus dem Text: Nachname eines (auch früheren) Mieters
   const text = `${p.reference ?? ""} ${p.counterparty ?? ""}`.toLowerCase();
