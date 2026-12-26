@@ -529,7 +529,7 @@ const clearableNum = z
   .trim()
   .nullable()
   .optional()
-  // „60.000“ = sechzigtausend (Tausenderpunkte), „53.9“ bleibt 53,9
+  // „75.000“ = fünfundsiebzigtausend (Tausenderpunkte), „53.9“ bleibt 53,9
   .transform((v) => (v === undefined ? undefined : v ? parseDecimal(/^\d{1,3}(\.\d{3})+$/.test(v.replace(/\s/g, "")) ? v.replace(/\./g, "") : v) : null))
   .refine((v) => v == null || Number.isFinite(v), "Ungültige Zahl");
 

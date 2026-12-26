@@ -27,12 +27,12 @@ describe("Grundbuch-Formulare", () => {
     expect(r.landValueDate).toEqual(new Date("2025-01-01"));
     expect(landParcelSchema.parse({ propertyId: "p1", landValue: "", landValueDate: "", landValueZone: "" })).toMatchObject({ landValue: null, landValueDate: null, landValueZone: null });
   });
-  it("Tausenderpunkte: 60.000 und 1.250.000; 53.9 bleibt Dezimalzahl", () => {
+  it("Tausenderpunkte: 75.000 und 1.250.000; 53.9 bleibt Dezimalzahl", () => {
     const amt = (amount: string) => landRegisterEntrySchema.parse({ propertyId: "p1", section: "ABT3", kind: "G", amount }).amount;
-    expect(amt("60.000")).toBe(60000);
+    expect(amt("75.000")).toBe(75000);
     expect(amt("1.250.000")).toBe(1250000);
     expect(amt("53.9")).toBe(53.9);
-    expect(amt("60.000,50")).toBe(60000.5);
+    expect(amt("75.000,50")).toBe(75000.5);
   });
   it("Erwerb: Art leer = keine Angabe, Daten", () => {
     const r = acquisitionSchema.parse({ propertyId: "p1", type: "", deedNo: "123/2020", possessionDate: "2020-12-31" });
