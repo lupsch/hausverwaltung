@@ -18,6 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { ReviewDetail, ReviewView, Target } from "@/server/payment-review";
 import type { PaymentState } from "@/lib/payment-suggest";
+import type { DetailLine } from "@/server/assign-detail";
+import { AssignDetail } from "@/components/assign-detail";
 import {
   acceptNewAmount, confirmAutoAssigned, reviewCost, reviewDone, reviewFlag, reviewPartner, reviewRent, reviewSkip, reviewTransfer, reviewUndo, type ReviewResult,
 } from "@/server/actions/payment-review";
@@ -28,7 +30,7 @@ type Options = ReviewDetail & { accountOptions: { value: string; label: string }
 type Selected = {
   id: string; inbound: boolean; amount: number; day: string; account: string; iban: string; counterparty: string; reference: string; note: string;
   /** zur Prüfung markiert am */ flag: string | null; flagNote: string; /** Wiedervorlage JJJJ-MM-TT, ohne Markierung der Vorschlag */ flagDue: string; today: string; booked: boolean;
-  contractor: string; contract: { id: string; name: string } | null; assigned: boolean; lines: string[];
+  contractor: string; contract: { id: string; name: string } | null; assigned: boolean; lines: string[]; detail: DetailLine[];
   deviation: { expected: string; pct: number | null } | null;
   suggestion: { kind: "rent"; leaseId: string; deposit: boolean; text: string } | { kind: Target["kind"]; target: Target; text: string } | null;
   options: Options;
@@ -403,14 +405,15 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
 
         {s.assigned || done ? (
           <form ref={formRef} onSubmit={submit(reviewDone, false)} className="space-y-4" data-testid="review-assigned">
-            <ul className="divide-y rounded-lg border text-sm">
-              {(s.lines.length ? s.lines : [t("review.kind.none")]).map((l, i) => <li key={i} className="px-3 py-2">{l}</li>)}
+            {s.detail.length > 0 && <AssignDetail lines={s.detail} />}
+            {(s.detail.length === 0 || s.contract) && <ul className="divide-y rounded-lg border text-sm">
+              {s.detail.length === 0 && (s.lines.length ? s.lines : [t("review.kind.none")]).map((l, i) => <li key={i} className="px-3 py-2">{l}</li>)}
               {s.contract && (
                 <li className="px-3 py-2">
                   <Link href={`/contracts/${s.contract.id}`} className="hover:underline">{t("contracts.contract")}: {s.contract.name}</Link>
                 </li>
               )}
-            </ul>
+            </ul>}
             <div className="flex flex-wrap gap-2 border-t pt-4">
               {!done && (
                 <Button type="submit" disabled={pending} data-testid="review-ok">

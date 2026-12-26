@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 /** Reiterleiste über ?tab=…; der erste Reiter steht ohne Parameter in der URL. */
 export function TabNav<K extends string>({ base, tabs, active, testId }: { base: string; tabs: { key: K; label: string; count?: number }[]; active: K; testId: string }) {
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b" data-testid={`${testId}-nav`}>
+    <nav className="flex gap-1 overflow-x-auto overflow-y-hidden border-b" data-testid={`${testId}-nav`}>
       {tabs.map((x, i) => (
         <Link
           key={x.key}

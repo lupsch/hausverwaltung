@@ -177,7 +177,7 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
       </div>
 
       <div className="flex items-center justify-between gap-4 border-b">
-        <div className="flex gap-1 overflow-x-auto">
+        <div className="flex gap-1 overflow-x-auto overflow-y-hidden">
           {(["threads", "in", "out", "letters"] as const).map((b) => (
             <Link
               key={b}

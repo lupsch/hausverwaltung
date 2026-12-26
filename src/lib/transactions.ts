@@ -22,7 +22,7 @@ export function summarizeTransactions(txns: Txn[]): {
   return { inTotal: round(inTotal), outTotal: round(outTotal), net: round(inTotal - outTotal), count: txns.length };
 }
 
-export type TxnFilter = { acc?: string; from?: string; to?: string; min?: string; max?: string; dir?: string; q?: string; /** „1“: nur zur Prüfung markierte */ flag?: string; /** JJJJ-MM: Zahlungen für diesen Monat, unabhängig vom Buchungstag */ month?: string };
+export type TxnFilter = { acc?: string; from?: string; to?: string; min?: string; max?: string; dir?: string; q?: string; /** „1“: nur zur Prüfung markierte */ flag?: string; /** JJJJ-MM: Zahlungen für diesen Monat, unabhängig vom Buchungstag */ month?: string; /** Art der Zuordnung */ zu?: string; /** Abrechnungsjahr der Kosten */ nk?: string };
 
 /** "1.234,56" / "12,5" / "12.5" / "1'234.50" → Zahl; leer oder ungültig → undefined. */
 export function parseAmount(v: string | undefined): number | undefined {

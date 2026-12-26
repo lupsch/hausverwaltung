@@ -33,6 +33,8 @@ import { DeleteButton } from "@/components/delete-button";
 import { DunningDialog } from "@/components/dunning-dialog";
 import { configuredProviders } from "@/server/letters";
 import { PaymentEditDialog } from "@/components/payment-dialog-edit";
+import { AssignDetail } from "@/components/assign-detail";
+import { ASSIGN_KINDS, DETAIL_INCLUDE, assignWhere, detailFormatter } from "@/server/assign-detail";
 import { summarizeTransactions, txnWhere, type TxnFilter } from "@/lib/transactions";
 import { deleteCharge, deleteAccount, deleteMandate, deletePayment, seedDefaultAccounts } from "@/server/actions/finances";
 import { deleteBankLink } from "@/server/actions/banking";
@@ -79,11 +81,13 @@ const CHARGE_SORT: Record<string, (r: ChargeRow) => SortValue> = {
 export default async function FinancesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; type?: string; lease?: string; year?: string; by?: string; tab?: string; page?: string; sort?: string; prop?: string; y?: string; g?: string } & TxnFilter>;
+  searchParams: Promise<{ status?: string; type?: string; lease?: string; year?: string; by?: string; tab?: string; page?: string; sort?: string; prop?: string; y?: string; g?: string; ansicht?: string } & TxnFilter>;
 }) {
   const sp = await searchParams;
   // Such-/Filterkriterien der Transaktionen (#62)
-  const txnFilter: TxnFilter = { acc: sp.acc, from: sp.from, to: sp.to, min: sp.min, max: sp.max, dir: sp.dir, q: sp.q, month: sp.month, flag: sp.flag };
+  const txnFilter: TxnFilter = { acc: sp.acc, from: sp.from, to: sp.to, min: sp.min, max: sp.max, dir: sp.dir, q: sp.q, month: sp.month, flag: sp.flag, zu: sp.zu, nk: sp.nk };
+  // Kontobewegungen: Zuordnung kompakt (Standard) oder ausführlich je Teil
+  const detailed = sp.ansicht === "detail";
   const txnFiltered = Object.values(txnFilter).some(Boolean);
   const tab: Tab = (TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as Tab) : "charges";
   const page = Math.max(1, Number(sp.page) || 1);
@@ -101,7 +105,7 @@ export default async function FinancesPage({
   const currency = await getTenantCurrency(user.tenantId);
   const df = await getDateLocale(locale);
   const tenantId = user.tenantId;
-  const payWhere = { tenantId, ...txnWhere(txnFilter) };
+  const payWhere = { tenantId, ...txnWhere(txnFilter), ...assignWhere(txnFilter.zu, txnFilter.nk) };
   const letterProviders = await configuredProviders(tenantId); // Mahnung per Brief (#78)
 
   const [charges, accounts, mandates, leases, persons, bankConnector, bankLinks, payments, paymentCount, paymentSums, allDocuments, unassigned] = await Promise.all([
@@ -150,6 +154,12 @@ export default async function FinancesPage({
       take: 300,
     }),
   ]);
+  const fmtDetail = tab === "payments" && detailed ? await detailFormatter(tenantId) : null;
+  const detailById = new Map(
+    fmtDetail
+      ? (await prisma.payment.findMany({ where: { id: { in: payments.map((p) => p.id) } }, include: DETAIL_INCLUDE })).map((p) => [p.id, fmtDetail(p)])
+      : [],
+  );
   // Ein-/Ausgang/Saldo über alle Kontobewegungen, nicht nur die aktuelle Seite.
   const txnSummary = summarizeTransactions(
     paymentSums.map((g) => ({ direction: g.direction, amount: Number(g._sum.amount ?? 0) })),
@@ -202,6 +212,7 @@ export default async function FinancesPage({
     if (to !== "charges") q.set("tab", to);
     if (keepFilters) for (const [k, v] of Object.entries(to === "payments" ? txnFilter : filters)) if (v) q.set(k, v);
     if (keepFilters && sp.sort) q.set("sort", sp.sort);
+    if (to === "payments" && detailed) q.set("ansicht", "detail");
     if (p > 1) q.set("page", String(p));
     const qs = q.toString();
     return qs ? `/finances?${qs}` : "/finances";
@@ -271,7 +282,7 @@ export default async function FinancesPage({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-b">
-        <div className="flex max-w-full gap-1 overflow-x-auto">
+        <div className="flex max-w-full gap-1 overflow-x-auto overflow-y-hidden">
           {[...MAIN, SETUP[0]].map((tb) => {
             const setup = SETUP.includes(tb);
             const active = setup ? SETUP.includes(tab) : tab === tb;
@@ -493,6 +504,18 @@ export default async function FinancesPage({
         <CardHeader>
           <div className="flex items-center justify-between gap-2">
             <CardTitle className="text-base">{t("finances.transactions")}</CardTitle>
+            <div className="ml-auto flex rounded-lg border p-0.5 text-xs" data-testid="assign-toggle">
+              {[false, true].map((d) => {
+                const q = new URLSearchParams(href("payments", page, true).split("?")[1]);
+                if (d) q.set("ansicht", "detail");
+                else q.delete("ansicht");
+                return (
+                  <Link key={String(d)} href={`/finances?${q}`} className={cn("rounded-md px-2 py-1", d === detailed ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground")}>
+                    {t(d ? "assign.detailed" : "assign.compact")}
+                  </Link>
+                );
+              })}
+            </div>
             {toReview > 0 && (
               <Button size="sm" data-testid="review-start" render={<Link href="/finances/review" />}>
                 {t("review.start")} <Badge variant="secondary">{toReview}</Badge>
@@ -507,6 +530,7 @@ export default async function FinancesPage({
           {/* Suche & Filter (#62); GET-Formular, Filter stehen in der URL */}
           <form className="flex flex-wrap items-center gap-2 pt-2">
             <input type="hidden" name="tab" value="payments" />
+            {detailed && <input type="hidden" name="ansicht" value="detail" />}
             <input
               name="q"
               defaultValue={txnFilter.q}
@@ -538,6 +562,13 @@ export default async function FinancesPage({
               –
               <input name="max" inputMode="decimal" defaultValue={txnFilter.max} placeholder={t("finances.amountMax")} className={cn(filterCls, "w-24")} />
             </span>
+            <select name="zu" defaultValue={txnFilter.zu ?? ""} className={filterCls} aria-label={t("assign.filter")}>
+              <option value="">{t("assign.all")}</option>
+              {ASSIGN_KINDS.map((k) => (
+                <option key={k} value={k}>{t(`review.kind.${k}`)}</option>
+              ))}
+            </select>
+            <input name="nk" inputMode="numeric" defaultValue={txnFilter.nk} placeholder={t("assign.year")} className={cn(filterCls, "w-24")} />
             <label className="flex items-center gap-1.5 text-sm">
               <input type="checkbox" name="flag" value="1" defaultChecked={txnFilter.flag === "1"} className="size-4 accent-primary" />
               {t("review.view.flagged")}
@@ -601,7 +632,12 @@ export default async function FinancesPage({
                       ) : (
                         p.flagNote && <span className="mt-0.5 block text-xs italic">{p.flagNote}</span>
                       )}
-                      {p.partnerEntry && (
+                      {detailed && (detailById.get(p.id)?.length ?? 0) > 0 && (
+                        <div className="mt-1.5 border-l-2 pl-2 text-foreground">
+                          <AssignDetail lines={detailById.get(p.id)!} compact />
+                        </div>
+                      )}
+                      {p.partnerEntry && !detailed && (
                         <Badge variant="outline" className="mt-0.5 flex w-fit">
                           {t(`partners.type.${p.partnerEntry.type}`)} ·{" "}
                           {[p.partnerEntry.partner.person.firstName, p.partnerEntry.partner.person.lastName].filter(Boolean).join(" ")}

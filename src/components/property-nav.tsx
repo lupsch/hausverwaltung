@@ -14,7 +14,7 @@ const TABS = [
 export async function PropertyNav({ propertyId, active }: { propertyId: string; active: (typeof TABS)[number]["key"] }) {
   const t = await getTranslations("propertyNav");
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b" data-testid="property-nav">
+    <nav className="flex gap-1 overflow-x-auto overflow-y-hidden border-b" data-testid="property-nav">
       {TABS.map((tab) => (
         <Link
           key={tab.key}

@@ -11,6 +11,7 @@ import { FLAG_DAYS_DEFAULT, shiftDue, todayIso } from "@/lib/flag-due";
 import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
 import { ReviewWorkspace, type WorkItem } from "@/components/review-workspace";
+import { DETAIL_INCLUDE, detailFormatter } from "@/server/assign-detail";
 import { REVIEW_VIEWS, bankAmount, costPartsOf, reviewDetail, reviewList, reviewViewOf, type CostPart, type ReviewItem, type ReviewView } from "@/server/payment-review";
 
 /** Umsatz-Assistent: links die Umsätze mit Status, rechts der gewählte Umsatz mit seiner Zuordnung. */
@@ -32,6 +33,10 @@ export default async function PaymentReviewPage({ searchParams }: { searchParams
   const dueIso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? "";
   const selected = items.find((i) => i.p.id === sp.id) ?? items[0] ?? null;
   const detail = selected ? await reviewDetail(user.tenantId, selected) : null;
+  const [fmtDetail, detailRow] = await Promise.all([
+    detailFormatter(user.tenantId),
+    selected ? prisma.payment.findUnique({ where: { id: selected.p.id }, include: DETAIL_INCLUDE }) : null,
+  ]);
 
   const month = (d: Date) => new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(d);
   type C = NonNullable<ReviewItem["p"]["charge"]>;
@@ -122,6 +127,7 @@ export default async function PaymentReviewPage({ searchParams }: { searchParams
                 contract: selected.p.contract,
                 assigned: selected.assigned,
                 lines: linesOf(selected),
+                detail: detailRow ? fmtDetail(detailRow) : [],
                 deviation: expected != null && selected.p.reviewedAt == null ? { expected: m(expected), pct: expected ? Math.round(((amount - expected) / expected) * 1000) / 10 : null } : null,
                 suggestion:
                   s?.kind === "rent" ? {

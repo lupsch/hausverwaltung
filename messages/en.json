@@ -2543,6 +2543,16 @@
     "year": "Year",
     "page": "Page {n} of {of}"
   },
+  "assign": {
+    "nkPeriod": "Service charges",
+    "key": "Key",
+    "service": "Service period",
+    "filter": "Assignment",
+    "all": "All assignments",
+    "year": "Billing year",
+    "compact": "Compact",
+    "detailed": "Detailed"
+  },
   "review": {
     "title": "Review transactions",
     "back": "Transactions",

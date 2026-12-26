@@ -2543,6 +2543,16 @@
     "year": "Jahr",
     "page": "Seite {n} von {of}"
   },
+  "assign": {
+    "nkPeriod": "NK",
+    "key": "Schlüssel",
+    "service": "Leistungszeitraum",
+    "filter": "Zuordnung",
+    "all": "Alle Zuordnungen",
+    "year": "NK-Jahr",
+    "compact": "Kompakt",
+    "detailed": "Ausführlich"
+  },
   "review": {
     "title": "Umsätze prüfen",
     "back": "Kontobewegungen",

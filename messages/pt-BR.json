@@ -2543,6 +2543,16 @@
     "year": "Ano",
     "page": "Página {n} de {of}"
   },
+  "assign": {
+    "nkPeriod": "Encargos",
+    "key": "Chave",
+    "service": "Período de serviço",
+    "filter": "Atribuição",
+    "all": "Todas as atribuições",
+    "year": "Ano de faturamento",
+    "compact": "Compacto",
+    "detailed": "Detalhado"
+  },
   "review": {
     "title": "Conferir lançamentos",
     "back": "Movimentações",
