@@ -7,11 +7,10 @@ import { audit } from "@/lib/audit";
 import { syncTenantInbox } from "@/lib/inbound-sync";
 import { threadWhere } from "@/lib/threads";
 import type { Prisma } from "@prisma/client";
-import { deleteFile, readFile } from "@/lib/storage";
+import { deleteFile } from "@/lib/storage";
 import { documentEditSchema } from "@/lib/schemas";
-import { invoiceCurrency, isEInvoice, parseEInvoice } from "@/lib/adapters/erechnung";
+import { importAttachment } from "@/lib/inbound-import";
 import type { ActionState } from "@/lib/schemas";
-import { queueOcr } from "@/lib/ocr";
 
 /** Manueller Abruf des IMAP-Postfachs (Button in den Einstellungen). */
 export async function syncInbox(_p: ActionState, _fd: FormData): Promise<ActionState> {
@@ -61,7 +60,7 @@ export async function importInboundAttachment(_p: ActionState, fd: FormData): Pr
   if (!r.success) return { error: r.error.issues[0]?.message ?? "Ungültige Eingabe" };
   const { name, category, propertyId, unitId, personId } = r.data;
 
-  const att = await prisma.inboundEmailAttachment.findFirst({ where: { id, inboundEmail: { tenantId: user.tenantId } } });
+  const att = await prisma.inboundEmailAttachment.findFirst({ where: { id, inboundEmail: { tenantId: user.tenantId } }, select: { documentId: true } });
   if (!att) return { error: "Anhang nicht gefunden" };
   if (att.documentId) return { error: "Anhang wurde bereits übernommen" };
   const t = user.tenantId;
@@ -69,19 +68,9 @@ export async function importInboundAttachment(_p: ActionState, fd: FormData): Pr
   if (unitId && !(await prisma.unit.findFirst({ where: { id: unitId, tenantId: t }, select: { id: true } }))) return { error: "Einheit nicht gefunden" };
   if (personId && !(await prisma.person.findFirst({ where: { id: personId, tenantId: t }, select: { id: true } }))) return { error: "Person nicht gefunden" };
 
-  // E-Rechnung wie beim Upload erkennen und auslesen.
-  const eInvoice = isEInvoice(att.mime, att.name) || category === "ERECHNUNG";
-  const parsed = eInvoice ? parseEInvoice(await readFile(att.storageKey), att.mime) : null;
-  const doc = await prisma.document.create({
-    data: {
-      tenantId: t, name, category, propertyId: propertyId ?? null, unitId: unitId ?? null, personId: personId ?? null,
-      mime: att.mime, size: att.size, storageKey: att.storageKey,
-      eInvoice, invoiceNo: parsed?.invoiceNumber ?? null, invoiceTotal: parsed?.total ?? null,
-      invoiceCurrency: invoiceCurrency(parsed),
-    },
-  });
-  await prisma.inboundEmailAttachment.update({ where: { id: att.id }, data: { documentId: doc.id } });
-  queueOcr(t, doc.id);
+  // E-Rechnung (auch ZUGFeRD-PDF) wie beim Upload erkennen und auslesen
+  const doc = await importAttachment(t, id, { name, category, propertyId, unitId, personId });
+  if (!doc) return { error: "Anhang wurde bereits übernommen" };
   await audit(user, "CREATE", "Document", doc.id, `${name} (aus E-Mail übernommen)`);
   revalidatePath("/", "layout");
   return { ok: true };

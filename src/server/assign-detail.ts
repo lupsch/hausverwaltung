@@ -72,8 +72,10 @@ export function assignWhere(kind: string | undefined, year: string | undefined):
     });
   const y = Number(year);
   if (Number.isInteger(y) && y > 1990) {
-    // Abrechnungsjahr der Kosten: laut Kostenposition oder über den Leistungszeitraum
-    const entry: Prisma.CostEntryWhereInput = { year: y };
+    // Abrechnungsjahr wie in der Abrechnung: ohne Leistungszeitraum das Jahr der Kostenposition, sonst Überschneidung mit dem Jahr
+    const entry: Prisma.CostEntryWhereInput = {
+      OR: [{ serviceStart: null, year: y }, { serviceStart: { lte: new Date(Date.UTC(y, 11, 31)) }, serviceEnd: { gte: new Date(Date.UTC(y, 0, 1)) } }],
+    };
     and.push({ OR: [{ costEntry: entry }, { costBookings: { some: { costEntry: entry } } }] });
   }
   return and.length ? { AND: and } : {};

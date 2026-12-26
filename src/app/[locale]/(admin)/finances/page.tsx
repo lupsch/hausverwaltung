@@ -34,6 +34,7 @@ import { DunningDialog } from "@/components/dunning-dialog";
 import { configuredProviders } from "@/server/letters";
 import { PaymentEditDialog } from "@/components/payment-dialog-edit";
 import { AssignDetail } from "@/components/assign-detail";
+import { InvoiceOverview } from "@/components/invoice-overview";
 import { ASSIGN_KINDS, DETAIL_INCLUDE, assignWhere, detailFormatter } from "@/server/assign-detail";
 import { summarizeTransactions, txnWhere, type TxnFilter } from "@/lib/transactions";
 import { deleteCharge, deleteAccount, deleteMandate, deletePayment, seedDefaultAccounts } from "@/server/actions/finances";
@@ -46,7 +47,7 @@ import { OpenItemsByLease } from "@/components/open-items-by-lease";
 import { reviewWhere } from "@/server/payment-review";
 
 // Finanzen in Reitern (#53), lange Listen seitenweise.
-const TABS = ["charges", "payments", "accounts", "mandates", "recurring", "chart", "ea", "io"] as const;
+const TABS = ["charges", "payments", "invoices", "accounts", "mandates", "recurring", "chart", "ea", "io"] as const;
 type Tab = (typeof TABS)[number];
 // Selten gebraucht: gemeinsam unter „Einrichtung“
 const SETUP: readonly Tab[] = ["accounts", "mandates", "chart", "io"];
@@ -81,7 +82,7 @@ const CHARGE_SORT: Record<string, (r: ChargeRow) => SortValue> = {
 export default async function FinancesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; type?: string; lease?: string; year?: string; by?: string; tab?: string; page?: string; sort?: string; prop?: string; y?: string; g?: string; ansicht?: string } & TxnFilter>;
+  searchParams: Promise<{ status?: string; type?: string; lease?: string; year?: string; by?: string; tab?: string; page?: string; sort?: string; prop?: string; y?: string; g?: string; ansicht?: string; inv?: string } & TxnFilter>;
 }) {
   const sp = await searchParams;
   // Such-/Filterkriterien der Transaktionen (#62)
@@ -828,6 +829,7 @@ export default async function FinancesPage({
       </Card>
         </>
       )}
+      {tab === "invoices" && <InvoiceOverview tenantId={tenantId} filter={sp.inv} locale={locale} currency={currency} df={df} />}
       {tab === "recurring" && <ExpenseRulesCard tenantId={tenantId} currency={currency} />}
       {/* Kontenplan und Einnahmen-Ausgaben-Übersicht (#202) */}
       {tab === "chart" && <CostAccountsTab tenantId={tenantId} />}

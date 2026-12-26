@@ -1,6 +1,6 @@
 import { costTypeLabels } from "@/server/cost-type-label";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Receipt } from "lucide-react";
 import { requireRole, WRITE_ROLES } from "@/lib/rbac";
 import { Link } from "@/i18n/navigation";
 import { money, date } from "@/lib/format";
@@ -12,6 +12,9 @@ import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
 import { ReviewWorkspace, type WorkItem } from "@/components/review-workspace";
 import { DETAIL_INCLUDE, detailFormatter } from "@/server/assign-detail";
+import { invoicesForPayment } from "@/lib/invoice-match";
+import { senderMatches } from "@/lib/inbound-import";
+import { accountLabel } from "@/lib/cost-account";
 import { REVIEW_VIEWS, bankAmount, costPartsOf, reviewDetail, reviewList, reviewViewOf, type CostPart, type ReviewItem, type ReviewView } from "@/server/payment-review";
 
 /** Umsatz-Assistent: links die Umsätze mit Status, rechts der gewählte Umsatz mit seiner Zuordnung. */
@@ -33,10 +36,25 @@ export default async function PaymentReviewPage({ searchParams }: { searchParams
   const dueIso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? "";
   const selected = items.find((i) => i.p.id === sp.id) ?? items[0] ?? null;
   const detail = selected ? await reviewDetail(user.tenantId, selected) : null;
-  const [fmtDetail, detailRow] = await Promise.all([
+  const [fmtDetail, detailRow, invoiceHits, receipts] = await Promise.all([
     detailFormatter(user.tenantId),
     selected ? prisma.payment.findUnique({ where: { id: selected.p.id }, include: DETAIL_INCLUDE }) : null,
+    selected ? invoicesForPayment(user.tenantId, selected.p) : [],
+    selected ? prisma.document.findMany({ where: { tenantId: user.tenantId, payments: { some: { id: selected.p.id } } }, select: { id: true, name: true } }) : [],
   ]);
+  // Belege per Mail: Regel des Absenders der passenden Rechnung → Konto und Objekt als Vorschlag
+  const ruleHit = await (async () => {
+    const hit = invoiceHits[0];
+    if (!hit || !selected || selected.assigned || selected.suggestion?.kind === "rent") return null;
+    const mail = await prisma.inboundEmailAttachment.findFirst({ where: { documentId: hit.d.id }, select: { inboundEmail: { select: { fromAddress: true } } } });
+    if (!mail) return null;
+    const rules = await prisma.inboundRule.findMany({
+      where: { tenantId: user.tenantId, accountId: { not: null }, propertyId: { not: null } },
+      select: { sender: true, propertyId: true, property: { select: { name: true } }, accountId: true, account: { select: { number: true, name: true } } },
+    });
+    return rules.find((r) => senderMatches(r.sender, mail.inboundEmail.fromAddress)) ?? null;
+  })();
+  const fmtDay = (d: Date | null) => (d ? date(d, df) : "");
 
   const month = (d: Date) => new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(d);
   type C = NonNullable<ReviewItem["p"]["charge"]>;
@@ -95,10 +113,16 @@ export default async function PaymentReviewPage({ searchParams }: { searchParams
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4 sm:flex-nowrap">
         <h1 className="text-2xl font-semibold tracking-tight">{t("review.title")}</h1>
-        <Button variant="ghost" size="sm" render={<Link href="/finances?tab=payments" />}>
-          <ArrowLeft className="size-4" />
-          {t("review.back")}
-        </Button>
+        <div className="flex gap-1">
+          <Button variant="ghost" size="sm" render={<Link href="/finances?tab=payments" />}>
+            <ArrowLeft className="size-4" />
+            {t("review.back")}
+          </Button>
+          <Button variant="ghost" size="sm" render={<Link href="/finances?tab=invoices" />} data-testid="review-to-invoices">
+            <Receipt className="size-4" />
+            {t("finances.tab_invoices")}
+          </Button>
+        </div>
       </div>
       <ReviewWorkspace
         view={view}
@@ -128,17 +152,35 @@ export default async function PaymentReviewPage({ searchParams }: { searchParams
                 assigned: selected.assigned,
                 lines: linesOf(selected),
                 detail: detailRow ? fmtDetail(detailRow) : [],
+                // schon angehängt und noch als Vorschlag offen (Buchen übernimmt den Leistungszeitraum): nur einmal zeigen
+                receipts: receipts.filter((r) => (selected.assigned || selected.p.reviewedAt) || !invoiceHits.some(({ d }) => d.id === r.id)),
+                invoices: invoiceHits.filter(({ d }) => !(selected.assigned || selected.p.reviewedAt) || !receipts.some((r) => r.id === d.id)).map(({ d, why }) => ({
+                  id: d.id, name: d.name, why,
+                  text: [
+                    d.invoiceSeller, d.invoiceNo && `Nr. ${d.invoiceNo}`, d.invoiceDue != null && m(Number(d.invoiceDue)),
+                    d.invoiceFrom && d.invoiceTo && `${t("assign.service")} ${fmtDay(d.invoiceFrom)} – ${fmtDay(d.invoiceTo)}`,
+                  ].filter(Boolean).join(" · "),
+                })),
                 deviation: expected != null && selected.p.reviewedAt == null ? { expected: m(expected), pct: expected ? Math.round(((amount - expected) / expected) * 1000) / 10 : null } : null,
                 suggestion:
                   s?.kind === "rent" ? {
                     kind: "rent", leaseId: s.leaseId, deposit: s.deposit,
                     text: [t(`review.why.${s.why}`), s.deposit ? t("review.deposit") : s.off != null ? t("review.offRent", { amount: m(s.off) }) : ""].filter(Boolean).join(" · "),
                   }
+                  // Regel des Absenders vor früherer Buchung: ausdrücklich so eingerichtet
+                  : ruleHit ? {
+                    kind: "cost",
+                    target: { kind: "cost", parts: [{ propertyId: ruleHit.propertyId!, property: ruleHit.property?.name ?? "", unitId: "", unit: "", account: `acc:${ruleHit.accountId}`, label: ruleHit.account ? accountLabel(ruleHit.account) : "", costType: null, amount }] },
+                    text: t("invoices.byRule", { sender: ruleHit.sender }),
+                  }
                   : s?.kind === "past" ? { kind: s.target.kind, target: s.target, text: t("review.why.past", { date: date(s.date, df) }) }
                   : null,
                 options: {
                   ...detail,
                   accountOptions: accountOptions(detail.accounts, costLabel, null, detail.types),
+                  ...(ruleHit && {
+                    suggest: { ...detail.suggest, lines: [{ account: `acc:${ruleHit.accountId}`, place: `p:${ruleHit.propertyId}`, amount, measureId: "" }] },
+                  }),
                 },
               }
             : null

@@ -19,6 +19,7 @@ import { parseDue } from "@/lib/flag-due";
 import { prepareCostLines, type CostLine } from "@/server/cost-lines";
 import { resolveAccountDefault } from "@/server/cost-types";
 import { assignPaymentToPartner } from "@/server/actions/partners";
+import { linkInvoice } from "@/lib/invoice-match";
 
 // Umsatz-Assistent: jede Aktion ordnet zu und markiert als geprüft; die Oberfläche geht zum nächsten Umsatz.
 
@@ -273,6 +274,19 @@ export async function reviewCost(fd: FormData): Promise<ReviewResult> {
       data: { reviewedAt: new Date(), skippedAt: null, ...flagData(fd), expectedAmount: null, ...(contractId ? { contractId } : {}), ...(ruleId ? { expenseRuleId: ruleId } : {}) },
     });
   });
+  // Belege per Mail: passende Rechnung gleich als Beleg anhängen, Leistungszeitraum aus der Rechnung
+  const invoiceId = str(fd.get("invoiceId"));
+  if (invoiceId) await linkInvoice(tenantId, p.id, invoiceId, true);
+  return back(fd);
+}
+
+/** Rechnung als Beleg an einen (schon gebuchten) Umsatz hängen; eine Markierung „Rechnung passt“ ist damit erledigt. */
+export async function reviewAttachInvoice(fd: FormData): Promise<ReviewResult> {
+  const user = await requireWriter();
+  const p = await paymentOf(user.tenantId, fd);
+  if (!p) return back(fd, "Buchung nicht gefunden");
+  if (!(await linkInvoice(user.tenantId, p.id, str(fd.get("documentId"))))) return back(fd, "Rechnung nicht gefunden");
+  if (p.flaggedAt && p.flagNote?.startsWith("Rechnung ")) await prisma.payment.update({ where: { id: p.id }, data: { flaggedAt: null, flagDueAt: null, flagNote: null } });
   return back(fd);
 }
 

@@ -245,9 +245,9 @@ model User {
   // Kalender-Abo (ICS): Hash des geheimen Links, null = kein Abo
   calendarTokenHash String?        @unique
   createdAt         DateTime       @default(now())
+  dashboardTiles    Json? // gewählte Dashboard-Kacheln in Reihenfolge, null = Standard
 
   @@index([tenantId])
-  dashboardTiles    Json? // gewählte Dashboard-Kacheln in Reihenfolge, null = Standard
 }
 
 // In-App-Benachrichtigung für einen Benutzer (z. B. Schadensmeldung eingegangen).
@@ -347,6 +347,7 @@ model Property {
   noteEntries       Note[] // Notizen (#89)
   statementRuns     StatementRun[] // festgeschriebene NK-Abrechnungen
   createdAt         DateTime              @default(now())
+  inboundRules      InboundRule[]
 
   @@index([tenantId])
 }
@@ -559,6 +560,23 @@ model InboundEmail {
   @@index([tenantId])
   @@index([personId])
   @@index([tenantId, threadId])
+}
+
+// Regel für eingehende Mails (Belege per Mail): Anhänge eines Absenders automatisch als
+// Dokument übernehmen, mit Kategorie und Objekt; Konto als Vorschlag für die Buchung.
+model InboundRule {
+  id         String           @id @default(cuid())
+  tenantId   String
+  sender     String // Adresse oder Domain (@stadtwerke.de)
+  autoImport Boolean          @default(true)
+  category   DocumentCategory @default(RECHNUNG)
+  propertyId String?
+  property   Property?        @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  accountId  String?
+  account    CostAccount?     @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  createdAt  DateTime         @default(now())
+
+  @@index([tenantId])
 }
 
 // Anhang einer eingehenden Mail (#52): liegt zunächst nur an der Mail (eigene
@@ -1332,6 +1350,19 @@ model Document {
   invoiceNo             String? // aus E-Rechnung extrahiert
   invoiceCurrency       String?
   invoiceTotal          Decimal?                 @db.Decimal(12, 2) // aus E-Rechnung extrahiert
+  // Zahlungsangaben aus der E-Rechnung (Belege per Mail): Überweisung, QR-Code, Abgleich mit dem Umsatz
+  invoiceDue            Decimal?                 @db.Decimal(12, 2) // zu zahlen (ohne Rechnung = Gesamtbetrag)
+  invoiceSeller         String?
+  invoiceIban           String?
+  invoiceBic            String?
+  invoiceRef            String? // Verwendungszweck laut Rechnung
+  invoiceDate           DateTime?
+  invoiceDueDate        DateTime? // fällig am
+  invoiceFrom           DateTime? // Leistungszeitraum
+  invoiceTo             DateTime?
+  invoiceDebit          Boolean                  @default(false) // wird per Lastschrift eingezogen
+  invoiceDoneAt         DateTime? // ohne Umsatz als erledigt markiert
+  transferAt            DateTime? // Überweisungsdatei erzeugt
   ocrAt                 DateTime? // Texterkennung gelaufen (#148): Text kann Erkennungsfehler enthalten
   content               String? // Textinhalt für die Volltextsuche (#157), im Hintergrund aus der Datei gelesen
   contentAt             DateTime? // null = noch nicht gelesen (neu oder Datei ersetzt)
@@ -2031,29 +2062,29 @@ enum MeasureTax {
 }
 
 model UnitMeasure {
-  id            String        @id @default(cuid())
+  id            String           @id @default(cuid())
   tenantId      String
   unitId        String? // leer = Maßnahme am Haus (Hausakte)
-  unit          Unit?         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  unit          Unit?            @relation(fields: [unitId], references: [id], onDelete: Cascade)
   propertyId    String
-  property      Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  property      Property         @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   title         String
   kind          MeasureKind
   component     String? // Bauteil bzw. Raum
   startDate     DateTime
   endDate       DateTime?
   contractorId  String?
-  contractor    Contractor?   @relation(fields: [contractorId], references: [id], onDelete: SetNull)
+  contractor    Contractor?      @relation(fields: [contractorId], references: [id], onDelete: SetNull)
   ticketId      String?
-  ticket        Ticket?       @relation(fields: [ticketId], references: [id], onDelete: SetNull)
-  tax           MeasureTax    @default(SOFORT)
+  ticket        Ticket?          @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  tax           MeasureTax       @default(SOFORT)
   spreadYears   Int?
-  modernization Boolean       @default(false) // Grundlage einer Modernisierungsmieterhöhung (§ 559 BGB)
+  modernization Boolean          @default(false) // Grundlage einer Modernisierungsmieterhöhung (§ 559 BGB)
   note          String?
   costs         MeasureCost[]
   comments      MeasureComment[]
   documents     Document[]
-  createdAt     DateTime      @default(now())
+  createdAt     DateTime         @default(now())
 
   @@index([tenantId])
   @@index([unitId])
@@ -2126,6 +2157,7 @@ model CostAccount {
   costs        CostEntry[]
   rules        ExpenseRule[]
   ruleParts    ExpenseRulePart[]
+  inboundRules InboundRule[]
   createdAt    DateTime            @default(now())
 
   @@unique([tenantId, number])
