@@ -59,6 +59,7 @@ export async function getProperty(tenantId: string, id: string) {
     // Grundbuch: Flurstücke (land-parcel), Abteilung II/III (land-register-entry), Erwerb (acquisition)
     landParcels: p.landParcels.map((x) => ({
       id: x.id, court: x.court, district: x.district, sheet: x.sheet, entryNo: x.entryNo, gemarkung: x.gemarkung, flur: x.flur, parcel: x.parcel, use: x.use, area: num(x.area),
+      landValue: num(x.landValue), landValueDate: day(x.landValueDate), landValueZone: x.landValueZone,
     })),
     landEntries: p.landEntries.map((x) => ({
       id: x.id, section: x.section, entryNo: x.entryNo, kind: x.kind, beneficiary: x.beneficiary, amount: num(x.amount), currency: x.currency,

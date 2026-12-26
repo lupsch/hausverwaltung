@@ -544,6 +544,9 @@ export const landParcelSchema = z.object({
   parcel: nullableStr,
   use: nullableStr,
   area: clearableNum,
+  landValue: clearableNum,
+  landValueDate: nullableDate,
+  landValueZone: nullableStr,
 });
 
 export const landRegisterEntrySchema = z.object({

@@ -1907,6 +1907,9 @@ model LandParcel {
   parcel     String? // Flurstück
   use        String? // Wirtschaftsart und Lage
   area       Decimal? @db.Decimal(12, 2) // m²
+  landValue     Decimal?  @db.Decimal(10, 2) // Bodenrichtwert €/m²
+  landValueDate DateTime? // Stichtag des Bodenrichtwerts
+  landValueZone String? // Richtwertzone
   createdAt  DateTime @default(now())
 
   @@index([tenantId])

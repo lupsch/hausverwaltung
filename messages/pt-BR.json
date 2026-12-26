@@ -3057,6 +3057,11 @@
     "parcelNo": "Lote",
     "use": "Uso e localização",
     "area": "Área (m²)",
+    "landValue": "Valor de referência do terreno (€/m²)",
+    "landValueShort": "Valor de referência",
+    "landValueDate": "Data de referência",
+    "landValueZone": "Zona de valor",
+    "landWorth": "Valor do terreno",
     "section": {
       "ABT2": "Seção II",
       "ABT3": "Seção III"

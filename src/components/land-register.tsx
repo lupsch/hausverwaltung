@@ -64,6 +64,11 @@ export async function LandRegisterCard({ propertyId, tenantId, canWrite, fmt }: 
         <TextField name="area" label={L("area")} defaultValue={p?.area != null ? String(p.area).replace(".", ",") : undefined} required={false} />
       </div>
       <TextField name="use" label={L("use")} defaultValue={p?.use ?? undefined} required={false} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <TextField name="landValue" label={L("landValue")} defaultValue={p?.landValue != null ? String(p.landValue).replace(".", ",") : undefined} required={false} />
+        <TextField name="landValueDate" type="date" label={L("landValueDate")} defaultValue={iso(p?.landValueDate)} required={false} />
+        <TextField name="landValueZone" label={L("landValueZone")} defaultValue={p?.landValueZone ?? undefined} required={false} />
+      </div>
     </CrudDialog>
   );
 
@@ -212,6 +217,14 @@ export async function LandRegisterCard({ propertyId, tenantId, canWrite, fmt }: 
                       {[p.court && `${L("court")} ${p.court}`, p.district && `${L("district")} ${p.district}`, p.sheet && `${L("sheet")} ${p.sheet}`, p.entryNo && `${L("entryNo")} ${p.entryNo}`, p.use]
                         .filter(Boolean).join(" · ")}
                     </span>
+                    {p.landValue != null && (
+                      <span className="block text-xs" data-testid="land-value">
+                        {L("landValueShort")} {money(Number(p.landValue), fmt.locale, "EUR")}/m²
+                        {p.landValueDate && ` (${day(p.landValueDate)})`}
+                        {p.landValueZone && ` · ${L("landValueZone")} ${p.landValueZone}`}
+                        {p.area != null && ` · ${L("landWorth")} ≈ ${money(Number(p.area) * Number(p.landValue), fmt.locale, "EUR")}`}
+                      </span>
+                    )}
                   </span>
                   {canWrite && (
                     <span className="flex shrink-0 items-center">

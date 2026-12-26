@@ -3057,6 +3057,11 @@
     "parcelNo": "Flurstück",
     "use": "Wirtschaftsart und Lage",
     "area": "Fläche (m²)",
+    "landValue": "Bodenrichtwert (€/m²)",
+    "landValueShort": "Bodenrichtwert",
+    "landValueDate": "Stichtag",
+    "landValueZone": "Richtwertzone",
+    "landWorth": "Bodenwert",
     "section": {
       "ABT2": "Abteilung II",
       "ABT3": "Abteilung III"
