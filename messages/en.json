@@ -3026,5 +3026,48 @@
     "meters": "Meters",
     "documents": "Documents",
     "notes": "Notes"
+  },
+  "landRegister": {
+    "title": "Land register",
+    "acquisition": "Acquisition",
+    "acqType": "Type",
+    "acq": {
+      "KAUF": "Purchase",
+      "SCHENKUNG": "Gift",
+      "UEBERTRAGUNG": "Transfer",
+      "ERBSCHAFT": "Inheritance",
+      "ZWANGSVERSTEIGERUNG": "Foreclosure auction",
+      "SONSTIGES": "Other"
+    },
+    "notary": "Notary",
+    "deed": "Deed",
+    "deedNo": "Deed no.",
+    "deedDate": "Deed dated",
+    "possessionDate": "Transfer of possession",
+    "document": "Document",
+    "note": "Note",
+    "parcels": "Parcels",
+    "parcel": "Parcel",
+    "court": "Local court",
+    "district": "Register district",
+    "sheet": "Sheet",
+    "entryNo": "No.",
+    "gemarkung": "Cadastral district",
+    "flur": "Corridor",
+    "parcelNo": "Parcel",
+    "use": "Use and location",
+    "area": "Area (m²)",
+    "section": {
+      "ABT2": "Section II",
+      "ABT3": "Section III"
+    },
+    "kind": "Type",
+    "beneficiary": "Beneficiary",
+    "creditor": "Creditor",
+    "amount": "Amount",
+    "currency": "Currency",
+    "registeredAt": "registered",
+    "deletedAt": "deleted",
+    "none": "No entries."
   }
 }

@@ -523,6 +523,55 @@ export const propertyTaxSchema = z.object({
   note: optionalStr,
 });
 
+// Grundbuch und Erwerb: leere Felder löschen den Wert (Bearbeiten), fehlende bleiben unverändert
+const clearableNum = z
+  .string()
+  .trim()
+  .nullable()
+  .optional()
+  // „60.000“ = sechzigtausend (Tausenderpunkte), „53.9“ bleibt 53,9
+  .transform((v) => (v === undefined ? undefined : v ? parseDecimal(/^\d{1,3}(\.\d{3})+$/.test(v.replace(/\s/g, "")) ? v.replace(/\./g, "") : v) : null))
+  .refine((v) => v == null || Number.isFinite(v), "Ungültige Zahl");
+
+export const landParcelSchema = z.object({
+  propertyId: z.string().min(1),
+  court: nullableStr,
+  district: nullableStr,
+  sheet: nullableStr,
+  entryNo: nullableStr,
+  gemarkung: nullableStr,
+  flur: nullableStr,
+  parcel: nullableStr,
+  use: nullableStr,
+  area: clearableNum,
+});
+
+export const landRegisterEntrySchema = z.object({
+  propertyId: z.string().min(1),
+  section: z.enum(["ABT2", "ABT3"]),
+  entryNo: nullableStr,
+  kind: z.string().trim().min(1, "Art angeben"),
+  beneficiary: nullableStr,
+  amount: clearableNum,
+  currency: z.enum(["EUR", "DM"]).default("EUR"),
+  registeredAt: nullableDate,
+  deletedAt: nullableDate,
+  note: nullableStr,
+  documentId: nullableStr,
+});
+
+export const acquisitionSchema = z.object({
+  propertyId: z.string().min(1),
+  type: z.enum(["KAUF", "SCHENKUNG", "UEBERTRAGUNG", "ERBSCHAFT", "ZWANGSVERSTEIGERUNG", "SONSTIGES"]).nullable().optional()
+    .or(z.literal("").transform(() => null)),
+  notary: nullableStr,
+  deedNo: nullableStr,
+  deedDate: nullableDate,
+  possessionDate: nullableDate,
+  documentId: nullableStr,
+  note: nullableStr,
+});
+
 export const templateSchema = z.object({
   category: z.enum(["ANSCHREIBEN", "ABRECHNUNG", "MAHNUNG", "VERTRAG", "PROTOKOLL", "SONSTIGES"]),
   name: z.string().trim().min(1),
