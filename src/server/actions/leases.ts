@@ -8,6 +8,7 @@ import { pickCustom } from "@/lib/custom";
 import { answerRentIncrease, createRentIncrease } from "@/lib/rent-increase-db";
 import { depositInstallments } from "@/lib/deposit";
 import { syncReductionCharges } from "@/lib/api-ops";
+import { reductionError } from "@/lib/rent-components";
 import {
   leaseCreateSchema,
   leaseUpdateSchema,
@@ -20,6 +21,7 @@ import {
   renterDatesSchema,
   personSchema,
   rentIncreaseSchema,
+  personsNum,
   type ActionState,
 } from "@/lib/schemas";
 
@@ -136,7 +138,7 @@ export async function addOccupancy(_p: ActionState, fd: FormData): Promise<Actio
   const validFrom = new Date(`${String(fd.get("validFrom") ?? "")}T00:00:00Z`);
   const persons = Number(fd.get("persons"));
   if (Number.isNaN(validFrom.getTime())) return fail("Datum fehlt");
-  if (!Number.isInteger(persons) || persons < 0) return fail("Personenzahl muss 0 oder größer sein");
+  if (!personsNum.safeParse(persons).success) return fail("Personenzahl muss 0 oder größer sein, in Schritten von 0,5");
   if (!(await assertLease(user.tenantId, leaseId))) return fail("Vertrag nicht gefunden");
   await prisma.leaseOccupancy.upsert({
     where: { leaseId_validFrom: { leaseId, validFrom } },
@@ -337,10 +339,8 @@ export async function saveReduction(_p: ActionState, fd: FormData): Promise<Acti
   const amount = num("amount");
   if (!from) return fail("Beginn fehlt");
   if (to === undefined) return fail("Datum ungültig");
-  if (to && to < from) return fail("Ende vor Beginn");
-  if ((pct == null) === (amount == null)) return fail("Prozent oder Betrag angeben");
-  if (pct != null && !(pct > 0 && pct <= 100)) return fail("Prozent zwischen 0 und 100");
-  if (amount != null && !(amount > 0)) return fail("Betrag muss größer 0 sein");
+  const err = reductionError({ from, to, pct, amount });
+  if (err) return fail(err);
   if (!(await assertLease(user.tenantId, leaseId))) return fail("Vertrag nicht gefunden");
   const data = { from, to, pct, amount, warm: fd.get("basis") !== "COLD", reason: String(fd.get("reason") ?? "").trim() || null };
   const before = await prisma.rentReduction.findMany({ where: { tenantId: user.tenantId, leaseId } });
@@ -383,7 +383,7 @@ async function shiftPersons(tenantId: string, leaseId: string, at: Date, delta: 
 }
 
 /** Wirkung eines mitgezählten Mitbewohners auf den Personenstand: +1 ab Einzug, −1 ab dem Tag nach dem Auszug; `sign` −1 nimmt sie zurück. */
-async function countResident(tenantId: string, leaseId: string, r: { moveIn: Date | null; moveOut: Date | null; counted: boolean; name: string | null } | null, sign: 1 | -1) {
+async function countResident(tenantId: string, leaseId: string, r: { name: string | null; moveIn: Date | null; moveOut: Date | null; counted: boolean } | null, sign: 1 | -1) {
   if (!r?.counted) return;
   const label = r.name ?? "Mitbewohner";
   if (r.moveIn) await shiftPersons(tenantId, leaseId, r.moveIn, sign, `Einzug ${label}`);

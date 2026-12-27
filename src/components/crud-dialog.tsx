@@ -46,7 +46,10 @@ export function CrudDialog({
   // (NEXT_REDIRECT, z. B. Login-Guard) müssen durchgereicht werden.
   const safeAction: Action = async (prev, fd) => {
     try {
-      return await action(prev, fd);
+      const res = await action(prev, fd);
+      // Hier statt im Effekt: Neuladen kann den Dialog samt Zeile entfernen (z. B. Entwurf gesendet)
+      if (res.ok) outboxToast(tRoot, res.notice, res.error ?? t("saved")); // ok + error = Zusammenfassung (Import)
+      return res;
     } catch (e) {
       if (e && typeof e === "object" && "digest" in e && String((e as { digest?: unknown }).digest).startsWith("NEXT_REDIRECT")) {
         throw e;
@@ -63,7 +66,6 @@ export function CrudDialog({
     if (state.ok && handledState.current !== state) {
       handledState.current = state;
       setOpen(false);
-      outboxToast(tRoot, state.notice, state.error ?? t("saved")); // ok + error = Zusammenfassung (Import)
       if (state.href) localeRouter.push(state.href, { scroll: false });
       else router.refresh(); // abhängige Übersichten sofort aktualisieren
     }

@@ -234,7 +234,7 @@ export default async function RentIncreasesPage() {
                 })}
                 {blocked.map((b) => (
                   <TableRow key={b.lease.id} className="text-muted-foreground" data-testid={`blocked-${b.lease.id}`}>
-                    <TableCell className="whitespace-normal">
+                    <TableCell>
                       <Link href={`/leases/${b.lease.id}`} className="font-medium hover:underline">
                         {b.lease.unit.building.property.name} · {b.lease.unit.label}
                       </Link>

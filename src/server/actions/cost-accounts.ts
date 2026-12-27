@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { requireWriter } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
 import { COST_TYPES, DEFAULT_METHODS, isAccountNumber, noteMatches, parseAccountChoice, parseAccountsCsv } from "@/lib/cost-account";
+import { loadCostTypes } from "@/server/cost-types";
 import type { ActionState } from "@/lib/schemas";
 
 // Kontenplan (#202): eigene Konten anlegen, ändern, löschen und aus CSV übernehmen.

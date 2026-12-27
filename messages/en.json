@@ -164,12 +164,13 @@
     "currencyHint": "Applies to all properties in this workspace. Existing amounts are kept at face value.",
     "currencyConfirmation": "I confirm that any existing ledger amounts are already in the selected currency.",
     "currencyConfirmationRequired": "Confirm the existing amounts before changing currency.",
-    "currencyInvalid": "Choose EUR, CZK or CHF.",
+    "currencyInvalid": "Choose EUR, CZK, CHF or UAH.",
     "currencyStale": "The saved currency changed. Reload the page and try again.",
     "currencyOptions": {
       "CZK": "Czech koruna (CZK)",
       "EUR": "Euro (EUR)",
-      "CHF": "Swiss franc (CHF)"
+      "CHF": "Swiss franc (CHF)",
+      "UAH": "Ukrainian hryvnia (UAH)"
     },
     "title": "Settings",
     "subtitle": "Tenant and users",
@@ -270,7 +271,7 @@
     "tenantName": "Property management name",
     "tenantNamePlaceholder": "e.g. Sample Property Management Ltd.",
     "adminName": "Your name",
-    "passwordHint": "At least 6 characters.",
+    "passwordHint": "At least {min} characters.",
     "brandColor": "Theme colour",
     "preview": "Preview",
     "submit": "Complete setup",
@@ -335,6 +336,7 @@
     "or": "or",
     "ssoSubmit": "Sign in with {provider}",
     "error": "Invalid email or password",
+    "rateLimited": "Too many failed sign-ins. Please try again in 15 minutes.",
     "demoHint": "Demo: admin@havewa.app / admin",
     "tagline": "Rental and condominium management in one system.",
     "point1": "Service-charge statements per BetrKV & HeizkostenV",
@@ -407,7 +409,8 @@
     "rentPerSqm": "Cold rent/m²",
     "assignTenant": "Assign tenant",
     "excludeFromOccupancy": "Not rented out by me",
-    "excludeFromOccupancyHint": "Not counted in occupancy and vacancy, e.g. another owner's unit in a WEG or a parking space rented with a flat."
+    "excludeFromOccupancyHint": "Not counted in occupancy and vacancy, e.g. another owner's unit in a WEG or a parking space rented with a flat.",
+    "currentTenant": "Current tenant"
   },
   "unitDetail": {
     "meters": "Meters",
@@ -1089,7 +1092,20 @@
     "presetQuarter": "Q{index} {year}",
     "presetMonth": "{month}/{year}",
     "taxDeductible": "Deductible expense (tax)",
-    "s35aLine": "§ 35a {kind}: {amount}"
+    "s35aLine": "§ 35a {kind}: {amount}",
+    "building": "Building",
+    "wholeProperty": "Whole property",
+    "buildingHint": "Only the units of this building bear the costs, e.g. central heating or common electricity of the main house only.",
+    "onlyBuilding": "only {name}",
+    "copyPrev": "Copy from previous year",
+    "copyPrevHint": "Creates the missing allocable items of the previous year. The amount stays open until you enter it.",
+    "amountOpen": "Amount still open",
+    "internalNote": "Internal",
+    "internalNoteField": "Internal comment (not on the statement)",
+    "sharesDiffer": "Sum of shares {sum}, amount {amount}",
+    "sumTenants": "Total tenants",
+    "sumLandlord": "Vacancy or shares not allocated (landlord)",
+    "letterHideSender": "Omit letterhead with name and contact (own stationery)"
   },
   "costType": {
     "GRUNDSTEUER": "Property tax",
@@ -1110,7 +1126,9 @@
     "SONSTIGE": "Other",
     "INSTANDHALTUNG": "Maintenance",
     "VERWALTUNG": "Administration",
-    "SCHULDZINSEN": "Loan interest"
+    "SCHULDZINSEN": "Loan interest",
+    "ALLGEMEINSTROM": "Common electricity",
+    "WINTERDIENST": "Snow and ice removal"
   },
   "allocationMethod": {
     "AREA": "Living area",
@@ -1766,7 +1784,10 @@
     "tags": "Tags",
     "calibrationYear": "Calibration year",
     "newPropertyMeter": "Main/common meter",
-    "propertyLevel": "Property (common)"
+    "propertyLevel": "Property (common)",
+    "building": "Building",
+    "wholeProperty": "Whole property",
+    "buildingHint": "Main or common meter of this building only."
   },
   "readingReason": {
     "JAHRESABLESUNG": "Annual reading",
@@ -1858,7 +1879,8 @@
       "missingType": "{type}: {prev} last year, not recorded this year.",
       "changedType": "{type}: {now} instead of {prev} last year ({pct} %)",
       "serviceGap": "{type}: service periods cover only {days} of {total} days.",
-      "noPrepayment": "{unit}: no prepayment"
+      "noPrepayment": "{unit}: no prepayment",
+      "movedOut": "{unit}: all tenants moved out by {date}, but the lease has no end date. The statement runs to the end of the period; enter the lease end if the lease has ended."
     },
     "checksTitle": "Checks before sending",
     "creditOpen": "Credit open",
