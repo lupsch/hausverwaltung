@@ -2554,7 +2554,8 @@
     "all": "Todas as atribuições",
     "year": "Ano de faturamento",
     "compact": "Compacto",
-    "detailed": "Detalhado"
+    "detailed": "Detalhado",
+    "bookedOn": "Lançado em"
   },
   "invoices": {
     "title": "Faturas",

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "@/i18n/navigation"; // push mit Sprachpräfix
-import { Trash2 } from "lucide-react";
+import { Trash2, Unlink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -24,12 +24,14 @@ export function DeleteButton({
   label,
   description,
   redirectTo,
+  unlink = false,
 }: {
   action: (fd: FormData) => Promise<void>;
   id: string;
   label?: string; // z. B. „Verbindung trennen“ statt „Löschen“ (#53)
   description?: string;
   redirectTo?: string; // nach dem Löschen dorthin (z. B. gelöschte Unterhaltung, #50)
+  unlink?: boolean; // löst nur eine Zuordnung/Verbindung: anderes Symbol als Löschen
 }) {
   const t = useTranslations("common");
   const router = useRouter();
@@ -57,7 +59,7 @@ export function DeleteButton({
       <AlertDialogTrigger
         render={
           <Button variant="ghost" size="icon" aria-label={label ?? t("delete")} title={label ?? t("delete")}>
-            <Trash2 className="size-4" />
+            {unlink ? <Unlink className="size-4" /> : <Trash2 className="size-4" />}
           </Button>
         }
       />

@@ -2554,7 +2554,8 @@
     "all": "All assignments",
     "year": "Billing year",
     "compact": "Compact",
-    "detailed": "Detailed"
+    "detailed": "Detailed",
+    "bookedOn": "Booked to"
   },
   "invoices": {
     "title": "Invoices",

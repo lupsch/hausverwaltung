@@ -14,7 +14,7 @@ import { costTypeLabels } from "@/server/cost-type-label";
 const DETAIL_ENTRY = {
   select: {
     id: true, type: true, year: true, amount: true, method: true, umlagefaehig: true, serviceStart: true, serviceEnd: true, propertyId: true,
-    account: { select: { number: true, name: true } }, key: { select: { name: true } },
+    account: { select: { id: true, number: true, name: true } }, key: { select: { name: true } },
     property: { select: { name: true, billingStartMonth: true } }, unitShares: { select: { unit: { select: { label: true } } } },
   },
 } as const;
@@ -119,7 +119,11 @@ export async function detailFormatter(tenantId: string) {
     }));
   };
 
-  const costLine = (c: Entry, amount: number): DetailLine => {
+  // Konto in der E/A-Übersicht: Objekt, Jahr der Zahlung, Gruppe Konto bzw. Kostenart
+  const eaHref = (c: Entry, year: number) =>
+    `/finances?tab=ea&prop=${c.propertyId}&y=${year}&g=${encodeURIComponent(c.account ? `acc:${c.account.id}` : `type:${c.type}`)}#ea-journal`;
+
+  const costLine = (c: Entry, amount: number, year: number): DetailLine => {
     const method = c.method === "KEY" && c.key ? c.key.name : t(`allocationMethod.${c.method}`);
     const units = c.method === "CUSTOM" ? c.unitShares.map((u) => u.unit.label).join(", ") : "";
     return {
@@ -129,6 +133,7 @@ export async function detailFormatter(tenantId: string) {
       facts: [c.property.name, units, `${t("assign.key")}: ${method}`, t(c.umlagefaehig ? "review.umlageYes" : "review.umlageNo")].filter(Boolean),
       service: c.serviceStart && c.serviceEnd ? `${t("assign.service")}: ${date(c.serviceStart, df)} – ${date(c.serviceEnd, df)}` : undefined,
       periods: periodsOf(c, amount),
+      href: eaHref(c, year),
     };
   };
 
@@ -141,7 +146,7 @@ export async function detailFormatter(tenantId: string) {
       ...(p.costEntry ? [{ c: p.costEntry, amount: Number(p.costEntry.amount) }] : []),
       ...p.costBookings.filter((b) => b.costEntry.id !== p.costEntry?.id).map((b) => ({ c: b.costEntry, amount: Number(b.amount) })),
     ];
-    for (const { c, amount } of entries) out.push(costLine(c, cents(amount * sign)));
+    for (const { c, amount } of entries) out.push(costLine(c, cents(amount * sign), p.date.getUTCFullYear()));
     for (const x of p.measureCosts) out.push({ kind: "measure", title: `${t("review.measure")}: ${x.measure.title}`, amount: m(Number(x.amount)), facts: [], periods: [] });
     if (p.partnerEntry)
       out.push({ kind: "partner", title: `${t(`partners.type.${p.partnerEntry.type}`)} · ${person(p.partnerEntry.partner.person)}`, amount: m(Number(p.amount)), facts: [], periods: [] });

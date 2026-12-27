@@ -155,7 +155,7 @@ export default async function FinancesPage({
       take: 300,
     }),
   ]);
-  const fmtDetail = tab === "payments" && detailed ? await detailFormatter(tenantId) : null;
+  const fmtDetail = tab === "payments" ? await detailFormatter(tenantId) : null;
   const detailById = new Map(
     fmtDetail
       ? (await prisma.payment.findMany({ where: { id: { in: payments.map((p) => p.id) } }, include: DETAIL_INCLUDE })).map((p) => [p.id, fmtDetail(p)])
@@ -598,15 +598,18 @@ export default async function FinancesPage({
                   <SortHead col="account">{t("finances.account")}</SortHead>
                   <SortHead col="counterparty">{t("finances.counterparty")}</SortHead>
                   <SortHead col="reference">{t("finances.reference")}</SortHead>
+                  <SortHead>{t("assign.bookedOn")}</SortHead>
                   <SortHead col="amount" firstDir="desc" className="text-right">{t("fields.amount")}</SortHead>
                   <SortHead>{t("documents.title")}</SortHead>
                   <SortHead csv={false} className="w-20 text-right">{t("common.actions")}</SortHead>
                 </TableRow>
               </TableHeader>
-              <DataBody colSpan={7}>
+              <DataBody colSpan={8}>
                 {payments.map((p) => (
                   <DataRow key={p.id} sort={{}}>
-                    <TableCell>{date(p.date, df)}</TableCell>
+                    <TableCell>
+                      <Link href={`/finances/review?id=${p.id}`} className="hover:underline" data-testid={`pay-open-${p.id}`}>{date(p.date, df)}</Link>
+                    </TableCell>
                     <TableCell className="text-muted-foreground">{p.account?.name ?? t("common.none")}</TableCell>
                     <TableCell className="max-w-56 whitespace-normal break-words">
                       {p.counterparty ||
@@ -635,16 +638,21 @@ export default async function FinancesPage({
                       ) : (
                         p.flagNote && <span className="mt-0.5 block text-xs italic">{p.flagNote}</span>
                       )}
-                      {detailed && (detailById.get(p.id)?.length ?? 0) > 0 && (
-                        <div className="mt-1.5 border-l-2 pl-2 text-foreground">
-                          <AssignDetail lines={detailById.get(p.id)!} compact />
-                        </div>
-                      )}
-                      {p.partnerEntry && !detailed && (
-                        <Badge variant="outline" className="mt-0.5 flex w-fit">
-                          {t(`partners.type.${p.partnerEntry.type}`)} ·{" "}
-                          {[p.partnerEntry.partner.person.firstName, p.partnerEntry.partner.person.lastName].filter(Boolean).join(" ")}
-                        </Badge>
+                    </TableCell>
+                    <TableCell className="min-w-44 max-w-80 whitespace-normal break-words" data-testid={`pay-booked-${p.id}`}>
+                      {(detailById.get(p.id)?.length ?? 0) === 0 ? (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      ) : detailed ? (
+                        <AssignDetail lines={detailById.get(p.id)!} compact />
+                      ) : (
+                        <ul className="space-y-0.5 text-xs">
+                          {detailById.get(p.id)!.map((l, i) => (
+                            <li key={i} className="flex justify-between gap-2">
+                              {l.href ? <Link href={l.href} className="hover:underline">{l.title}</Link> : <span>{l.title}</span>}
+                              {detailById.get(p.id)!.length > 1 && <span className="shrink-0 tabular-nums text-muted-foreground">{l.amount}</span>}
+                            </li>
+                          ))}
+                        </ul>
                       )}
                     </TableCell>
                     <TableCell className={`text-right font-medium ${p.direction === "EINGANG" ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
@@ -679,7 +687,7 @@ export default async function FinancesPage({
                           currency={currency}
                         />
                         {p.partnerEntry ? (
-                          <DeleteButton action={deletePartnerEntry} id={p.partnerEntry.id} label={t("partners.unassign")} description={t("partners.unassignDesc")} />
+                          <DeleteButton action={deletePartnerEntry} id={p.partnerEntry.id} label={t("partners.unassign")} description={t("partners.unassignDesc")} unlink />
                         ) : (
                           !p.chargeId && !p.splitFrom && p.splits.length === 0 && partnerOpts.length > 0 && (
                             <PartnerAssignDialog paymentId={p.id} direction={p.direction} partners={partnerOpts} />
@@ -758,7 +766,7 @@ export default async function FinancesPage({
                     <AccountDialog account={{ id: a.id, name: a.name, type: a.type, iban: a.iban }} />
                     {/* Papierkorb: verbundenes Konto → Verbindung trennen, manuelles Konto → löschen (#53) */}
                     {link ? (
-                      <DeleteButton action={deleteBankLink} id={link.id} label={t("bank.unlink")} description={t("bank.unlinkDesc")} />
+                      <DeleteButton action={deleteBankLink} id={link.id} label={t("bank.unlink")} description={t("bank.unlinkDesc")} unlink />
                     ) : (
                       <DeleteButton action={deleteAccount} id={a.id} />
                     )}

@@ -2554,7 +2554,8 @@
     "all": "Alle Zuordnungen",
     "year": "NK-Jahr",
     "compact": "Kompakt",
-    "detailed": "Ausführlich"
+    "detailed": "Ausführlich",
+    "bookedOn": "Gebucht auf"
   },
   "invoices": {
     "title": "Rechnungen",
