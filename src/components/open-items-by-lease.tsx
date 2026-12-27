@@ -58,9 +58,9 @@ export async function OpenItemsByLease({ rows, small, totals, waived, canWrite, 
           <span className="text-sm font-normal text-muted-foreground tabular-nums">{t("finances.tenantCount", { count: groups.length })} · {m(total)}</span>
         </CardTitle>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {waived > 0 && <Button size="sm" variant="ghost" render={<Link href="/finances?status=WAIVED" />} data-testid="open-waived">{t("finances.waivedCount", { count: waived })}</Button>}
+          {waived > 0 && <Button size="sm" variant="ghost" render={<Link href="/finances?tab=charges&status=WAIVED" />} data-testid="open-waived">{t("finances.waivedCount", { count: waived })}</Button>}
           {canWrite && tiny.length > 0 && <WaiveDialog items={waive(tiny, true)} label={t("finances.waiveSmall", { count: tiny.length })} testId="waive-small" total={{ locale, currency }} />}
-          <Button size="sm" variant="outline" render={<Link href="/finances?by=charge" />} data-testid="open-by-charge">{t("finances.byCharge")}</Button>
+          <Button size="sm" variant="outline" render={<Link href="/finances?tab=charges&by=charge" />} data-testid="open-by-charge">{t("finances.byCharge")}</Button>
         </div>
       </CardHeader>
       <CardContent className="p-0">

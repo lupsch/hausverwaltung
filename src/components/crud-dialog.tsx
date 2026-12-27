@@ -3,6 +3,7 @@
 import * as React from "react";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useRouter as useLocaleRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { outboxToast } from "@/components/outbox-toast";
 import type { ActionState } from "@/lib/schemas";
@@ -38,6 +39,7 @@ export function CrudDialog({
   const t = useTranslations("common");
   const tRoot = useTranslations();
   const router = useRouter();
+  const localeRouter = useLocaleRouter();
   const [open, setOpen] = useState(!!defaultOpen);
   // Wirft die Server-Action (statt {error} zurückzugeben), blieb der Dialog
   // sonst offen ohne Hinweis. Fehler abfangen und anzeigen; echte Redirects
@@ -62,7 +64,8 @@ export function CrudDialog({
       handledState.current = state;
       setOpen(false);
       outboxToast(tRoot, state.notice, state.error ?? t("saved")); // ok + error = Zusammenfassung (Import)
-      router.refresh(); // abhängige Übersichten sofort aktualisieren
+      if (state.href) localeRouter.push(state.href, { scroll: false });
+      else router.refresh(); // abhängige Übersichten sofort aktualisieren
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);

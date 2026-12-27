@@ -6,7 +6,7 @@ import { CONTRACT_KINDS } from "@/lib/contracts";
 import { parseAccountChoice } from "@/lib/cost-account";
 
 // notice: Ergebnis des Postausgangs (#79) für die Rückmeldung im Dialog
-export type ActionState = { ok?: boolean; error?: string; notice?: "sent" | "queued" | "draft" | "failed"; info?: string };
+export type ActionState = { ok?: boolean; error?: string; notice?: "sent" | "queued" | "draft" | "failed"; info?: string; /** nach Erfolg dorthin wechseln */ href?: string };
 
 const optionalStr = z
   .string()
@@ -340,6 +340,9 @@ export const paymentSchema = z.object({
   amount: z.coerce.number(),
   direction: z.enum(["EINGANG", "AUSGANG"]),
   reference: optionalStr,
+  counterparty: optionalStr,
+  counterpartyIban: optionalStr,
+  note: optionalStr,
   // eigene ID aus dem Quellsystem (#111): ein zweiter Import mit derselben ID legt nichts neu an
   externalId: optionalStr,
 });

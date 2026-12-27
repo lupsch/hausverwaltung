@@ -1,4 +1,9 @@
 import { supportsEuroExports } from "@/lib/currency";
+import { cookies } from "next/headers";
+import { PAYMENT_COLUMNS, PAYMENT_COLUMNS_COOKIE, paymentColumns, type PaymentColumn } from "@/lib/payment-columns";
+import { ColumnPicker } from "@/components/column-picker";
+import { MoreFilters } from "@/components/more-filters";
+import { activePeriod, periodRange } from "@/lib/txn-presets";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { getTranslations, getLocale } from "next-intl/server";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
@@ -27,6 +32,7 @@ import {
   PaymentDialog,
   MandateDialog,
   CamtDialog,
+  NewPaymentDialog,
 } from "@/components/finance-dialogs";
 import { ExpenseRulesCard } from "@/components/expense-rules";
 import { DeleteButton } from "@/components/delete-button";
@@ -35,6 +41,7 @@ import { configuredProviders } from "@/server/letters";
 import { PaymentEditDialog } from "@/components/payment-dialog-edit";
 import { AssignDetail } from "@/components/assign-detail";
 import { PaymentSheet } from "@/components/payment-sheet";
+import { FinanceTabs, type FinanceTab } from "@/components/finance-tabs";
 import { InvoiceOverview } from "@/components/invoice-overview";
 import { ASSIGN_KINDS, DETAIL_INCLUDE, assignWhere, detailFormatter } from "@/server/assign-detail";
 import { summarizeTransactions, txnWhere, type TxnFilter } from "@/lib/transactions";
@@ -45,14 +52,15 @@ import { deletePartnerEntry } from "@/server/actions/partners";
 import { CostAccountsTab } from "@/components/cost-accounts";
 import { EaTab } from "@/components/ea-overview";
 import { OpenItemsByLease } from "@/components/open-items-by-lease";
-import { reviewWhere } from "@/server/payment-review";
+import { reviewItem, reviewWhere } from "@/server/payment-review";
+import { reviewSelection } from "@/server/review-selection";
+import { ReviewDetailPanel } from "@/components/review-workspace";
 
 // Finanzen in Reitern (#53), lange Listen seitenweise.
 const TABS = ["charges", "payments", "invoices", "accounts", "mandates", "recurring", "chart", "ea", "io"] as const;
 type Tab = (typeof TABS)[number];
 // Selten gebraucht: gemeinsam unter „Einrichtung“
 const SETUP: readonly Tab[] = ["accounts", "mandates", "chart", "io"];
-const MAIN = TABS.filter((tb) => !SETUP.includes(tb));
 const PAGE_SIZE = 50;
 
 // Sortierbare Spalten der Kontobewegungen → Prisma-Sortierung (auf dem Server, über alle Seiten)
@@ -91,7 +99,10 @@ export default async function FinancesPage({
   // Kontobewegungen: Zuordnung kompakt (Standard) oder ausführlich je Teil
   const detailed = sp.ansicht === "detail";
   const txnFiltered = Object.values(txnFilter).some(Boolean);
-  const tab: Tab = (TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as Tab) : "charges";
+  // Start: Umsätze; Filter der Sollstellungen (z. B. vom Dashboard) öffnen die Sollstellungen
+  const tab: Tab = (TABS as readonly string[]).includes(sp.tab ?? "")
+    ? (sp.tab as Tab)
+    : sp.status || sp.type || sp.lease || sp.year || sp.by ? "charges" : "payments";
   const page = Math.max(1, Number(sp.page) || 1);
   // Sortierung per Spaltenkopf (DataTable im Server-Modus), gilt über alle Seiten
   const sort = parseSort(sp.sort);
@@ -172,6 +183,12 @@ export default async function FinancesPage({
       : null;
   // Konto-Spalte nur, wenn es mehr als ein Bankkonto gibt
   const manyAccounts = accounts.length > 1;
+  const cols = paymentColumns((await cookies()).get(PAYMENT_COLUMNS_COOKIE)?.value, manyAccounts);
+  const col = (c: PaymentColumn) => cols.has(c);
+  const COL_LABEL: Record<PaymentColumn, string> = {
+    account: t("finances.account"), counterparty: t("finances.counterparty"), iban: t("finances.col_iban"),
+    reference: t("finances.reference"), note: t("finances.note"), booked: t("assign.bookedOn"), documents: t("finances.col_documents"),
+  };
   // Ein-/Ausgang/Saldo über alle Kontobewegungen, nicht nur die aktuelle Seite.
   const txnSummary = summarizeTransactions(
     paymentSums.map((g) => ({ direction: g.direction, amount: Number(g._sum.amount ?? 0) })),
@@ -179,6 +196,9 @@ export default async function FinancesPage({
   const isAdmin = user.role === "ADMIN";
   const canWrite = roleAllows(user.role, WRITE_ROLES);
   const linkByAccount = new Map(bankLinks.map((l) => [l.accountId, l]));
+  // Seitenleiste: Zuordnung wie im Assistenten, für Schreibberechtigte
+  const selItem = sel && canWrite ? await reviewItem(tenantId, sel.splitFromId ?? sel.id) : null;
+  const selReview = selItem ? await reviewSelection(tenantId, [selItem], selItem.p.id) : null;
 
   const now = new Date();
   const rows = charges.map((c) => {
@@ -215,13 +235,13 @@ export default async function FinancesPage({
   const pagedRows = visibleRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const paymentPages = Math.max(1, Math.ceil(paymentCount / PAGE_SIZE));
   // automatisch übernommene ohne Abweichung zählen nicht als „zu prüfen“ (eigene Liste)
-  const toReview = tab === "payments" ? await prisma.payment.count({ where: reviewWhere(tenantId, "open") }) : 0;
+  const reviewCount = await prisma.payment.count({ where: reviewWhere(tenantId, "open") });
   // Standard: je Mieter zusammengefasst; mit Filter, Sortierung oder „Einzeln“ jede Sollstellung für sich
   const grouped = !(sp.by === "charge" || sp.status || sp.type || sp.lease || sp.year || sp.sort || sp.page);
   const filters = { status: statusFilter, type: typeFilter, lease: leaseFilter, year: yearFilter };
   const href = (to: Tab, p = 1, keepFilters = false) => {
     const q = new URLSearchParams();
-    if (to !== "charges") q.set("tab", to);
+    if (to !== "payments") q.set("tab", to);
     if (keepFilters) for (const [k, v] of Object.entries(to === "payments" ? txnFilter : filters)) if (v) q.set(k, v);
     if (keepFilters && sp.sort) q.set("sort", sp.sort);
     if (to === "payments" && detailed) q.set("ansicht", "detail");
@@ -229,6 +249,19 @@ export default async function FinancesPage({
     const qs = q.toString();
     return qs ? `/finances?${qs}` : "/finances";
   };
+  // Schnellauswahl: setzt nur die genannten Filter, der Rest bleibt; zurück auf Seite 1
+  const period = activePeriod(txnFilter.from, txnFilter.to, now);
+  const quickHref = (set: Partial<TxnFilter>) => {
+    const q = new URLSearchParams(href("payments", 1, true).split("?")[1]);
+    for (const [k, v] of Object.entries(set)) {
+      if (v) q.set(k, v);
+      else q.delete(k);
+    }
+    const qs = q.toString();
+    return qs ? `/finances?${qs}` : "/finances";
+  };
+  // gesetzte Filter unter „Weitere Filter“: dann bleibt der Bereich offen
+  const advanced = [txnFilter.acc, period === null, txnFilter.month, txnFilter.min || txnFilter.max, txnFilter.zu && txnFilter.zu !== "none", txnFilter.nk].filter(Boolean).length;
   // Umsatz in der Seitenleiste öffnen, Liste mit Filtern und Seite bleibt
   const payHref = (id: string) => {
     const base = href("payments", page, true);
@@ -298,32 +331,15 @@ export default async function FinancesPage({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b">
-        <div className="flex max-w-full gap-1 overflow-x-auto overflow-y-hidden">
-          {[...MAIN, SETUP[0]].map((tb) => {
-            const setup = SETUP.includes(tb);
-            const active = setup ? SETUP.includes(tab) : tab === tb;
-            return (
-              <Link
-                key={tb}
-                href={href(tb)}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium",
-                  active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {t(setup ? "finances.setup" : `finances.tab_${tb}`)}
-              </Link>
-            );
-          })}
-        </div>
-        {tab === "charges" && (
+      <FinanceTabs
+        active={SETUP.includes(tab) ? "setup" : (tab as FinanceTab)}
+        reviewCount={reviewCount}
+        aside={tab === "charges" && (
           <span className="pb-2 text-sm text-muted-foreground">
             {t("finances.totalOpen")}: <span className="font-semibold text-foreground">{money(totalOpen, locale, currency)}</span>
           </span>
         )}
-      </div>
+      />
 
       {SETUP.includes(tab) && (
         <div className="flex flex-wrap gap-1" data-testid="finance-setup">
@@ -352,7 +368,7 @@ export default async function FinancesPage({
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="flex items-center gap-3 text-base">
             {t("finances.openItems")}
-            <Button size="sm" variant="ghost" render={<Link href="/finances" />} data-testid="open-by-lease">{t("finances.byLease")}</Button>
+            <Button size="sm" variant="ghost" render={<Link href="/finances?tab=charges" />} data-testid="open-by-lease">{t("finances.byLease")}</Button>
           </CardTitle>
           <form className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="tab" value="charges" />
@@ -520,79 +536,87 @@ export default async function FinancesPage({
         <>
       {/* Kontobewegungen (#23) */}
       <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
+        <CardHeader className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
             <CardTitle className="text-base">{t("finances.transactions")}</CardTitle>
-            <div className="ml-auto flex rounded-lg border p-0.5 text-xs" data-testid="assign-toggle">
-              {[false, true].map((d) => {
-                const q = new URLSearchParams(href("payments", page, true).split("?")[1]);
-                if (d) q.set("ansicht", "detail");
-                else q.delete("ansicht");
-                return (
-                  <Link key={String(d)} href={`/finances?${q}`} className={cn("rounded-md px-2 py-1", d === detailed ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground")}>
-                    {t(d ? "assign.detailed" : "assign.compact")}
-                  </Link>
-                );
-              })}
+            <span className="text-xs text-muted-foreground" data-testid="txn-summary">
+              {t("finances.transIn")}: {money(txnSummary.inTotal, locale, currency)} · {t("finances.transOut")}:{" "}
+              {money(txnSummary.outTotal, locale, currency)} · {t("finances.transNet")}: {money(txnSummary.net, locale, currency)}
+              {txnFiltered && ` · ${t("finances.txnFound", { count: paymentCount })}`}
+            </span>
+            <div className="ml-auto flex items-center gap-2">
+              {canWrite && <NewPaymentDialog accounts={accountOpts} />}
+              <div className="flex rounded-lg border p-0.5 text-xs" data-testid="assign-toggle">
+                {[false, true].map((d) => {
+                  const q = new URLSearchParams(href("payments", page, true).split("?")[1]);
+                  if (d) q.set("ansicht", "detail");
+                  else q.delete("ansicht");
+                  return (
+                    <Link key={String(d)} href={`/finances?${q}`} className={cn("rounded-md px-2 py-1", d === detailed ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground")}>
+                      {t(d ? "assign.detailed" : "assign.compact")}
+                    </Link>
+                  );
+                })}
+              </div>
+              <ColumnPicker cookie={PAYMENT_COLUMNS_COOKIE} columns={PAYMENT_COLUMNS.map((c) => ({ key: c, label: COL_LABEL[c], on: col(c) }))} />
             </div>
-            {toReview > 0 && (
-              <Button size="sm" data-testid="review-start" render={<Link href="/finances/review" />}>
-                {t("review.start")} <Badge variant="secondary">{toReview}</Badge>
-              </Button>
-            )}
           </div>
-          <p className="text-xs text-muted-foreground">
-            {t("finances.transIn")}: {money(txnSummary.inTotal, locale, currency)} · {t("finances.transOut")}:{" "}
-            {money(txnSummary.outTotal, locale, currency)} · {t("finances.transNet")}: {money(txnSummary.net, locale, currency)}
-            {txnFiltered && ` · ${t("finances.txnFound", { count: paymentCount })}`}
-          </p>
-          {/* Suche & Filter (#62); GET-Formular, Filter stehen in der URL */}
-          <form className="flex flex-wrap items-center gap-2 pt-2">
-            <input type="hidden" name="tab" value="payments" />
+          {/* Schnellauswahl: Zeitraum, Richtung, Zuordnung */}
+          <div className="flex flex-wrap items-center gap-1.5 text-xs" data-testid="txn-quick">
+            {(["thisMonth", "lastMonth", "thisYear", "all"] as const).map((pp) => (
+              <Chip key={pp} on={period === pp} href={quickHref(pp === "all" ? { from: undefined, to: undefined } : periodRange(pp, now))} testid={`quick-${pp}`}>
+                {t(`finances.period_${pp}`)}
+              </Chip>
+            ))}
+            <span className="mx-1 h-4 w-px bg-border" />
+            {([[undefined, "finances.allDirections"], ["EINGANG", "finances.transIn"], ["AUSGANG", "finances.transOut"]] as const).map(([d, l]) => (
+              <Chip key={l} on={txnFilter.dir === d} href={quickHref({ dir: d })} testid={`quick-dir-${d ?? "all"}`}>{t(l)}</Chip>
+            ))}
+            <span className="mx-1 h-4 w-px bg-border" />
+            <Chip on={txnFilter.zu === "none"} href={quickHref({ zu: txnFilter.zu === "none" ? undefined : "none" })} testid="quick-unassigned">{t("review.kind.none")}</Chip>
+            <Chip on={txnFilter.flag === "1"} href={quickHref({ flag: txnFilter.flag === "1" ? undefined : "1" })} testid="quick-flagged">{t("review.view.flagged")}</Chip>
+          </div>
+          {/* Suche & weitere Filter (#62); GET-Formular, Filter stehen in der URL */}
+          <form className="flex flex-wrap items-center gap-2">
             {detailed && <input type="hidden" name="ansicht" value="detail" />}
-            <input
-              name="q"
-              defaultValue={txnFilter.q}
-              placeholder={t("finances.txnSearch")}
-              className={cn(filterCls, "w-56")}
-            />
-            <select name="acc" defaultValue={txnFilter.acc ?? ""} className={cn(filterCls, "max-w-44")}>
-              <option value="">{t("finances.allAccounts")}</option>
-              {accountOpts.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-            <select name="dir" defaultValue={txnFilter.dir ?? ""} className={filterCls}>
-              <option value="">{t("finances.allDirections")}</option>
-              <option value="EINGANG">{t("finances.transIn")}</option>
-              <option value="AUSGANG">{t("finances.transOut")}</option>
-            </select>
-            <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              <input type="date" name="from" defaultValue={txnFilter.from} aria-label={t("finances.dateFrom")} title={t("finances.dateFrom")} className={filterCls} />
-              –
-              <input type="date" name="to" defaultValue={txnFilter.to} aria-label={t("finances.dateTo")} title={t("finances.dateTo")} className={filterCls} />
-            </span>
-            <label className="flex items-center gap-1 text-xs text-muted-foreground">
-              {t("finances.forMonth")}
-              <input type="month" name="month" defaultValue={txnFilter.month} className={filterCls} />
-            </label>
-            <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              <input name="min" inputMode="decimal" defaultValue={txnFilter.min} placeholder={t("finances.amountMin")} className={cn(filterCls, "w-24")} />
-              –
-              <input name="max" inputMode="decimal" defaultValue={txnFilter.max} placeholder={t("finances.amountMax")} className={cn(filterCls, "w-24")} />
-            </span>
-            <select name="zu" defaultValue={txnFilter.zu ?? ""} className={filterCls} aria-label={t("assign.filter")}>
-              <option value="">{t("assign.all")}</option>
-              {ASSIGN_KINDS.map((k) => (
-                <option key={k} value={k}>{t(`review.kind.${k}`)}</option>
-              ))}
-            </select>
-            <input name="nk" inputMode="numeric" defaultValue={txnFilter.nk} placeholder={t("assign.year")} className={cn(filterCls, "w-24")} />
-            <label className="flex items-center gap-1.5 text-sm">
-              <input type="checkbox" name="flag" value="1" defaultChecked={txnFilter.flag === "1"} className="size-4 accent-primary" />
-              {t("review.view.flagged")}
-            </label>
+            {txnFilter.dir && <input type="hidden" name="dir" value={txnFilter.dir} />}
+            {txnFilter.flag && <input type="hidden" name="flag" value={txnFilter.flag} />}
+            {txnFilter.zu === "none" && <input type="hidden" name="zu" value="none" />}
+            <input name="q" defaultValue={txnFilter.q} placeholder={t("finances.txnSearch")} className={cn(filterCls, "w-56")} data-testid="txn-search" />
             <Button type="submit" size="sm" variant="outline">{t("common.search")}</Button>
+            <MoreFilters label={t("finances.moreFilters")} active={advanced}>
+              {manyAccounts && (
+                <select name="acc" defaultValue={txnFilter.acc ?? ""} className={cn(filterCls, "max-w-44")}>
+                  <option value="">{t("finances.allAccounts")}</option>
+                  {accountOpts.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+              )}
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <input type="date" name="from" defaultValue={txnFilter.from} aria-label={t("finances.dateFrom")} title={t("finances.dateFrom")} className={filterCls} data-testid="adv-from" />
+                –
+                <input type="date" name="to" defaultValue={txnFilter.to} aria-label={t("finances.dateTo")} title={t("finances.dateTo")} className={filterCls} />
+              </span>
+              <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                {t("finances.forMonth")}
+                <input type="month" name="month" defaultValue={txnFilter.month} className={filterCls} />
+              </label>
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <input name="min" inputMode="decimal" defaultValue={txnFilter.min} placeholder={t("finances.amountMin")} className={cn(filterCls, "w-24")} />
+                –
+                <input name="max" inputMode="decimal" defaultValue={txnFilter.max} placeholder={t("finances.amountMax")} className={cn(filterCls, "w-24")} />
+              </span>
+              {txnFilter.zu !== "none" && (
+                <select name="zu" defaultValue={txnFilter.zu ?? ""} className={filterCls} aria-label={t("assign.filter")}>
+                  <option value="">{t("assign.all")}</option>
+                  {ASSIGN_KINDS.filter((k) => k !== "none").map((k) => (
+                    <option key={k} value={k}>{t(`review.kind.${k}`)}</option>
+                  ))}
+                </select>
+              )}
+              <input name="nk" inputMode="numeric" defaultValue={txnFilter.nk} placeholder={t("assign.year")} className={cn(filterCls, "w-24")} />
+            </MoreFilters>
             {txnFiltered && (
               <Button size="sm" variant="ghost" render={<Link href={href("payments")} />}>
                 {t("finances.resetFilters")}
@@ -611,22 +635,25 @@ export default async function FinancesPage({
               <TableHeader>
                 <TableRow>
                   <SortHead col="date" firstDir="desc">{t("fields.date")}</SortHead>
-                  {manyAccounts && <SortHead col="account">{t("finances.account")}</SortHead>}
-                  <SortHead col="counterparty">{t("finances.counterparty")}</SortHead>
-                  <SortHead col="reference">{t("finances.reference")}</SortHead>
-                  <SortHead>{t("assign.bookedOn")}</SortHead>
+                  {col("account") && <SortHead col="account">{COL_LABEL.account}</SortHead>}
+                  {col("counterparty") && <SortHead col="counterparty">{COL_LABEL.counterparty}</SortHead>}
+                  {col("iban") && <SortHead>{COL_LABEL.iban}</SortHead>}
+                  {col("reference") && <SortHead col="reference">{COL_LABEL.reference}</SortHead>}
+                  {col("note") && <SortHead>{COL_LABEL.note}</SortHead>}
+                  {col("booked") && <SortHead>{COL_LABEL.booked}</SortHead>}
+                  {col("documents") && <SortHead>{COL_LABEL.documents}</SortHead>}
                   <SortHead col="amount" firstDir="desc" className="text-right">{t("fields.amount")}</SortHead>
                   <SortHead csv={false} className="w-20 text-right">{t("common.actions")}</SortHead>
                 </TableRow>
               </TableHeader>
-              <DataBody colSpan={manyAccounts ? 6 : 5}>
+              <DataBody colSpan={cols.size + 2}>
                 {payments.map((p) => (
                   <DataRow key={p.id} sort={{}}>
                     <TableCell>
                       <Link href={payHref(p.id)} scroll={false} className="hover:underline" data-testid={`pay-open-${p.id}`}>{date(p.date, df)}</Link>
                     </TableCell>
-                    {manyAccounts && <TableCell className="text-muted-foreground">{p.account?.name ?? t("common.none")}</TableCell>}
-                    <TableCell className="max-w-56 whitespace-normal break-words">
+                    {col("account") && <TableCell className="text-muted-foreground">{p.account?.name ?? t("common.none")}</TableCell>}
+                    {col("counterparty") && <TableCell className="max-w-56 whitespace-normal break-words">
                       {p.counterparty ||
                         p.charge?.lease?.renters.map((r) => `${r.person.firstName} ${r.person.lastName}`.trim()).join(", ") ||
                         "—"}
@@ -635,13 +662,14 @@ export default async function FinancesPage({
                           {t("leases.unit")} {p.charge.lease.unit.label}
                         </Link>
                       )}
-                    </TableCell>
-                    <TableCell
+                    </TableCell>}
+                    {col("iban") && <TableCell className="font-mono text-xs text-muted-foreground">{p.counterpartyIban ?? ""}</TableCell>}
+                    {col("reference") && <TableCell
                       className="max-w-[28rem] whitespace-normal break-words text-muted-foreground"
                       title={p.reference || undefined}
                     >
                       <span className="line-clamp-2">
-                        {p.documents.length > 0 && <Paperclip className="mr-1 inline size-3.5 align-[-2px]" aria-label={t("documents.title")} />}
+                        {p.documents.length > 0 && !col("documents") && <Paperclip className="mr-1 inline size-3.5 align-[-2px]" aria-label={t("documents.title")} />}
                         {p.reference || (p.charge ? t(`chargeType.${p.charge.type}`) : "")}
                       </span>
                       {p.flaggedAt ? (
@@ -652,8 +680,9 @@ export default async function FinancesPage({
                       ) : (
                         p.flagNote && <span className="mt-0.5 block text-xs italic">{p.flagNote}</span>
                       )}
-                    </TableCell>
-                    <TableCell className="min-w-44 max-w-80 whitespace-normal break-words" data-testid={`pay-booked-${p.id}`}>
+                    </TableCell>}
+                    {col("note") && <TableCell className="max-w-64 whitespace-normal break-words text-xs text-muted-foreground"><span className="line-clamp-3 whitespace-pre-line">{p.note}</span></TableCell>}
+                    {col("booked") && <TableCell className="min-w-44 max-w-80 whitespace-normal break-words" data-testid={`pay-booked-${p.id}`}>
                       {(detailById.get(p.id)?.length ?? 0) === 0 ? (
                         <span className="text-xs text-muted-foreground">—</span>
                       ) : detailed ? (
@@ -668,7 +697,17 @@ export default async function FinancesPage({
                           ))}
                         </ul>
                       )}
-                    </TableCell>
+                    </TableCell>}
+                    {col("documents") && (
+                      <TableCell className="max-w-56 whitespace-normal text-xs">
+                        {p.documents.map((d) => (
+                          <a key={d.id} href={`/api/documents/${d.id}?inline=1`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:underline">
+                            <Paperclip className="size-3 shrink-0" />
+                            <span className="truncate">{d.name}</span>
+                          </a>
+                        ))}
+                      </TableCell>
+                    )}
                     <TableCell className={`text-right font-medium ${p.direction === "EINGANG" ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
                       {p.direction === "EINGANG" ? "+" : "−"}
                       {money(Number(p.amount), locale, currency)}
@@ -703,7 +742,7 @@ export default async function FinancesPage({
       {sel && (
         <PaymentSheet
           closeHref={href("payments", page, true)}
-          title={
+          title={selReview?.selected ? (sel.counterparty || t("finances.transactions")) : (
             <span className="flex items-baseline justify-between gap-3 pr-6">
               <span>{date(sel.date, df)}</span>
               <span className={sel.direction === "EINGANG" ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"} data-testid="sheet-amount">
@@ -711,8 +750,13 @@ export default async function FinancesPage({
                 {money(Number(sel.amount), locale, currency)}
               </span>
             </span>
-          }
+          )}
+          wide={!!selReview?.selected}
         >
+          {selReview?.selected && selReview.list[0] ? (
+            <ReviewDetailPanel s={selReview.selected} item={selReview.list[0]} locale={locale} currency={currency} />
+          ) : (
+          <>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
             <dt className="text-muted-foreground">{t("finances.counterparty")}</dt>
             <dd className="break-words">
@@ -751,9 +795,8 @@ export default async function FinancesPage({
               ))}
             </section>
           )}
-          <Button size="sm" variant="outline" render={<Link href={`/finances/review?id=${sel.id}`} />}>
-            {t("nav.review")}
-          </Button>
+          </>
+          )}
         </PaymentSheet>
       )}
         </>
@@ -896,5 +939,20 @@ export default async function FinancesPage({
       {tab === "chart" && <CostAccountsTab tenantId={tenantId} />}
       {tab === "ea" && <EaTab tenantId={tenantId} propertyId={sp.prop} year={sp.y} group={sp.g} locale={locale} currency={currency} df={df} />}
     </div>
+  );
+}
+
+/** Schnellauswahl-Knopf der Umsatzliste */
+function Chip({ on, href, testid, children }: { on: boolean; href: string; testid: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      scroll={false}
+      aria-current={on ? "true" : undefined}
+      data-testid={testid}
+      className={cn("rounded-full border px-2.5 py-1", on ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
+    >
+      {children}
+    </Link>
   );
 }

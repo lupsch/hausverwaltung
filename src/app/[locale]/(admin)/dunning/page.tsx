@@ -10,6 +10,8 @@ import { arrears } from "@/lib/dunning";
 import { date, money } from "@/lib/format";
 import { configuredProviders } from "@/server/letters";
 import { DunningDialog } from "@/components/dunning-dialog";
+import { FinanceTabs } from "@/components/finance-tabs";
+import { reviewWhere } from "@/server/payment-review";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -66,9 +68,11 @@ export default async function DunningPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("dunning.title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("dunning.subtitle")}</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("finances.title")}</h1>
+        <p className="text-sm text-muted-foreground">{t("finances.subtitle")}</p>
       </div>
+      <FinanceTabs active="dunning" reviewCount={await prisma.payment.count({ where: reviewWhere(user.tenantId, "open") })} />
+      <p className="text-sm text-muted-foreground">{t("dunning.subtitle")}</p>
 
       <form className="flex items-end gap-3">
         <div className="space-y-1">

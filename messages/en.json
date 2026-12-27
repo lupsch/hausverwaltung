@@ -46,9 +46,14 @@
     "deleteFailed": "Delete failed",
     "actionFailed": "Action failed. Please try again.",
     "exportCsv": "Export CSV",
-    "apply": "Show"
+    "apply": "Show",
+    "columns": "Columns"
   },
   "nav": {
+    "financeSetup": "Setup",
+    "ea": "Income/expenses",
+    "charges": "Charges",
+    "payments": "Transactions",
     "dashboard": "Dashboard",
     "properties": "Properties",
     "units": "Units",
@@ -82,7 +87,7 @@
     "rentIncreases": "Rent increase",
     "tenantChanges": "Tenant change",
     "contracts": "Contracts",
-    "review": "Review transactions",
+    "review": "To review",
     "invoices": "Invoices",
     "recurring": "Recurring expenses",
     "chart": "Chart of accounts",
@@ -119,7 +124,10 @@
     "insightExpiring": "{count, plural, one {# lease expires within 90 days} other {# leases expire within 90 days}}",
     "insightUpcomingMaint": "{count, plural, one {# maintenance due within 30 days} other {# maintenance items due within 30 days}}",
     "chartCashflow": "Charges & payments received (6 months)",
-    "chartMode": {"assigned": "Month assigned", "booked": "Month booked"},
+    "chartMode": {
+      "assigned": "Month assigned",
+      "booked": "Month booked"
+    },
     "chartSoll": "Charges",
     "chartZahlung": "Payments received",
     "chartOccupancy": "Occupancy",
@@ -865,9 +873,10 @@
     "debt": "Open"
   },
   "finances": {
+    "tab_review": "To review",
     "eurExportsUnavailable": "The DATEV and SEPA exports are available only in EUR.",
     "title": "Finances",
-    "subtitle": "Charges, payments, open items and dunning",
+    "subtitle": "Transactions, charges, open items and dunning",
     "generate": "Generate charges",
     "month": "Month",
     "totalOpen": "Total open items",
@@ -906,7 +915,7 @@
     "paid": "Paid",
     "open": "Open",
     "reference": "Reference",
-    "transactions": "Account transactions",
+    "transactions": "Transactions",
     "noTransactions": "No transactions.",
     "transIn": "Incoming",
     "transOut": "Outgoing",
@@ -939,7 +948,7 @@
     "tab_charges": "Charges",
     "tab_payments": "Transactions",
     "tab_invoices": "Invoices",
-    "tab_accounts": "Accounts",
+    "tab_accounts": "Bank accounts",
     "tab_mandates": "SEPA mandates",
     "tab_io": "Import/Export",
     "dunLetter": "Send by post",
@@ -974,7 +983,17 @@
     "monthOpen": "{amount} open",
     "monthWaived": "{amount} open · not pursued",
     "paidOfDue": "{paid} of {due} paid",
-    "waivedCount": "Not pursued ({count})"
+    "waivedCount": "Not pursued ({count})",
+    "col_iban": "IBAN",
+    "col_documents": "Receipts",
+    "newTxn": "Add transaction",
+    "direction": "Direction",
+    "cash": "Cash / no account",
+    "moreFilters": "More filters",
+    "period_thisMonth": "This month",
+    "period_lastMonth": "Last month",
+    "period_thisYear": "This year",
+    "period_all": "All"
   },
   "accountType": {
     "BANK": "Bank account",

@@ -148,7 +148,7 @@ export default async function DashboardPage() {
     occupied: { value: String(occupied), icon: KeyRound, sub: `${t("dashboard.occupancyRate")}: ${rate}%`, href: "/units?f.status=occupied" },
     vacant: { value: String(vacant), icon: DoorClosed, href: "/leasing" },
     monthlyRent: { value: money(monthlyRent, locale, currency), icon: Banknote, href: "/leases?sort=unit:asc" },
-    openItemsValue: { value: money(totalOpen, locale, currency), icon: Coins, href: "/finances" },
+    openItemsValue: { value: money(totalOpen, locale, currency), icon: Coins, href: "/finances?tab=charges" },
     bookedTx: {
       value: money(sumDir("EINGANG") - sumDir("AUSGANG"), locale, currency),
       icon: ArrowLeftRight,

@@ -190,6 +190,39 @@ export async function PaymentDialog({
   );
 }
 
+/** Umsatz von Hand (Bar, fehlender Auszug); danach öffnet er sich in der Seitenleiste zum Zuordnen. */
+export async function NewPaymentDialog({ accounts }: { accounts: Opt[] }) {
+  const t = await getTranslations();
+  return (
+    <CrudDialog
+      trigger={
+        <Button size="sm" variant="outline" data-testid="payment-new">
+          <Plus className="size-4" />
+          {t("finances.newTxn")}
+        </Button>
+      }
+      title={t("finances.newTxn")}
+      action={createPayment}
+      submitLabel={t("common.create")}
+    >
+      <input type="hidden" name="open" value="1" />
+      <div className="grid grid-cols-2 gap-3">
+        <SelectField
+          name="direction"
+          label={t("finances.direction")}
+          options={[{ value: "AUSGANG", label: t("finances.transOut") }, { value: "EINGANG", label: t("finances.transIn") }]}
+        />
+        <TextField name="amount" label={t("fields.amount")} type="number" step="0.01" />
+      </div>
+      <TextField name="date" label={t("fields.date")} type="date" defaultValue={today()} />
+      <SelectField name="accountId" label={t("finances.account")} options={[{ value: "", label: t("finances.cash") }, ...accounts]} />
+      <TextField name="counterparty" label={t("finances.counterparty")} required={false} />
+      <TextField name="reference" label={t("finances.reference")} required={false} />
+      <TextField name="note" label={t("finances.note")} required={false} />
+    </CrudDialog>
+  );
+}
+
 export async function CamtDialog({ accounts }: { accounts: Opt[] }) {
   const t = await getTranslations();
   return (

@@ -197,6 +197,15 @@ export async function reviewList(tenantId: string, view: ReviewView, id?: string
 }
 export type ReviewItem = Awaited<ReturnType<typeof reviewList>>["items"][number];
 
+/** Ein einzelner Umsatz wie in der Liste des Assistenten, gleich welcher Status (Seitenleiste der Umsätze). */
+export async function reviewItem(tenantId: string, id: string): Promise<ReviewItem | null> {
+  const [p, ctx] = await Promise.all([
+    prisma.payment.findFirst({ where: { id, tenantId, splitFromId: null }, include: INCLUDE }),
+    suggestContext(tenantId),
+  ]);
+  return p ? { p, state: paymentState(p), assigned: isAssigned(p), suggestion: isAssigned(p) ? null : suggestionFor(p, ctx) } : null;
+}
+
 export type RentLease = { id: string; label: string; who: string; rows: (RentRow & { isNew?: boolean })[]; /** Miete und Nebenkosten je Monat laut Sollstellung */ due: Record<string, number> };
 
 /** Offene Posten je Vertrag; fehlt die Sollstellung des Zahlungs- oder Folgemonats, wird sie als neue Zeile angeboten. */

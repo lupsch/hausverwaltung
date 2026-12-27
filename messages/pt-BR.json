@@ -46,9 +46,14 @@
     "deleteFailed": "Não foi possível excluir",
     "actionFailed": "Não foi possível concluir a ação. Tente novamente.",
     "exportCsv": "Exportar CSV",
-    "apply": "Mostrar"
+    "apply": "Mostrar",
+    "columns": "Colunas"
   },
   "nav": {
+    "financeSetup": "Configuração",
+    "ea": "Receitas/despesas",
+    "charges": "Cobranças",
+    "payments": "Movimentações",
     "dashboard": "Painel",
     "properties": "Imóveis",
     "units": "Unidades",
@@ -82,7 +87,7 @@
     "rentIncreases": "Reajuste de aluguel",
     "tenantChanges": "Troca de inquilino",
     "contracts": "Contratos",
-    "review": "Revisar transações",
+    "review": "A revisar",
     "invoices": "Faturas",
     "recurring": "Despesas recorrentes",
     "chart": "Plano de contas",
@@ -119,7 +124,10 @@
     "insightExpiring": "{count, plural, one {# contrato termina em até 90 dias} other {# contratos terminam em até 90 dias}}",
     "insightUpcomingMaint": "{count, plural, one {# manutenção prevista para os próximos 30 dias} other {# manutenções previstas para os próximos 30 dias}}",
     "chartCashflow": "Cobranças e pagamentos recebidos (6 meses)",
-    "chartMode": {"assigned": "Mês atribuído", "booked": "Mês do lançamento"},
+    "chartMode": {
+      "assigned": "Mês atribuído",
+      "booked": "Mês do lançamento"
+    },
     "chartSoll": "Cobranças",
     "chartZahlung": "Pagamentos recebidos",
     "chartOccupancy": "Ocupação",
@@ -865,9 +873,10 @@
     "debt": "Em aberto"
   },
   "finances": {
+    "tab_review": "A revisar",
     "eurExportsUnavailable": "As exportações DATEV e SEPA só estão disponíveis em EUR.",
     "title": "Finanças",
-    "subtitle": "Cobranças, pagamentos e itens em aberto",
+    "subtitle": "Movimentações, cobranças, pendências e cobrança",
     "generate": "Gerar cobranças",
     "month": "Mês",
     "totalOpen": "Total de itens em aberto",
@@ -906,7 +915,7 @@
     "paid": "Pago",
     "open": "Em aberto",
     "reference": "Referência",
-    "transactions": "Transações da conta",
+    "transactions": "Movimentações",
     "noTransactions": "Nenhuma transação.",
     "transIn": "Entrada",
     "transOut": "Saída",
@@ -939,7 +948,7 @@
     "tab_charges": "Cobranças",
     "tab_payments": "Movimentações",
     "tab_invoices": "Faturas",
-    "tab_accounts": "Contas",
+    "tab_accounts": "Contas bancárias",
     "tab_mandates": "Mandatos SEPA",
     "tab_io": "Importar/Exportar",
     "dunLetter": "Enviar por correio",
@@ -974,7 +983,17 @@
     "monthOpen": "{amount} em aberto",
     "monthWaived": "{amount} em aberto · não cobrado",
     "paidOfDue": "{paid} de {due} pagos",
-    "waivedCount": "Não cobrados ({count})"
+    "waivedCount": "Não cobrados ({count})",
+    "col_iban": "IBAN",
+    "col_documents": "Comprovantes",
+    "newTxn": "Adicionar movimento",
+    "direction": "Direção",
+    "cash": "Dinheiro / sem conta",
+    "moreFilters": "Mais filtros",
+    "period_thisMonth": "Este mês",
+    "period_lastMonth": "Mês passado",
+    "period_thisYear": "Este ano",
+    "period_all": "Todos"
   },
   "accountType": {
     "BANK": "Conta bancária",

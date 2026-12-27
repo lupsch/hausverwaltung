@@ -11,8 +11,9 @@ describe("activeNavHref", () => {
     expect(at("/finances")).toBe("/finances");
   });
   it("Query-Einträge nur bei passendem Parameter", () => {
-    expect(at("/finances", "tab=chart")).toBe("/finances?tab=chart");
-    expect(at("/finances", "tab=payments")).toBe("/finances");
+    expect(at("/finances", "tab=accounts")).toBe("/finances?tab=accounts");
+    expect(at("/finances", "tab=payments")).toBe("/finances?tab=payments");
+    expect(at("/finances", "tab=charges")).toBe("/finances?tab=charges");
   });
   it("Detailseiten und keine Präfix-Verwechslung", () => {
     expect(at("/contracts/abc")).toBe("/contracts");

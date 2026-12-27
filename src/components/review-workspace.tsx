@@ -27,7 +27,7 @@ import {
 type State = PaymentState | "suggested" | "flagged";
 export type WorkItem = { id: string; date: string; amount: string; inbound: boolean; title: string; text: string; state: State; short: string; /** Notiz, wenn zur Prüfung markiert */ flag: string | null; /** Wiedervorlage */ due: string; dueNow: boolean };
 type Options = ReviewDetail & { accountOptions: { value: string; label: string }[] };
-type Selected = {
+export type Selected = {
   id: string; inbound: boolean; amount: number; day: string; account: string; iban: string; counterparty: string; reference: string; note: string;
   /** zur Prüfung markiert am */ flag: string | null; flagNote: string; /** Wiedervorlage JJJJ-MM-TT, ohne Markierung der Vorschlag */ flagDue: string; today: string; booked: boolean;
   contractor: string; contract: { id: string; name: string } | null; assigned: boolean; lines: string[]; detail: DetailLine[];
@@ -215,6 +215,35 @@ export function ReviewWorkspace({ view, counts, items, selected, locale, currenc
       )}
     </div>
   );
+}
+
+/**
+ * Zuordnung eines einzelnen Umsatzes ohne Liste (Seitenleiste der Umsätze): nach dem Speichern bleibt
+ * der Umsatz offen und zeigt die neue Zuordnung.
+ */
+export function ReviewDetailPanel({ s, item, locale, currency }: { s: Selected; item: WorkItem; locale: string; currency: Currency }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
+  const run: Run = useCallback((action, fd) => {
+    start(async () => {
+      const r = await action(fd);
+      if ("error" in r) {
+        toast.error(r.error);
+        return;
+      }
+      if (r.info) toast.success(r.info);
+      router.refresh();
+    });
+  }, [router]);
+  const skip = useCallback((resume = false) => {
+    const fd = new FormData();
+    fd.set("paymentId", s.id);
+    if (resume) fd.set("resume", "1");
+    run(reviewSkip, fd);
+  }, [s.id, run]);
+  const view: ReviewView = s.booked ? "done" : item.state === "skipped" ? "skipped" : "open";
+  return <Detail key={`${s.id}-${s.booked}-${s.lines.join("|")}`} s={s} item={item} view={view} pending={pending} run={run} skip={skip} formRef={formRef} locale={locale} currency={currency} />;
 }
 
 const Key = ({ k }: { k: string }) => <kbd className="hidden rounded border bg-muted px-1 font-sans text-[10px] text-muted-foreground lg:inline">{k}</kbd>;

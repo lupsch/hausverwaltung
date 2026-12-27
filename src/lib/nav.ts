@@ -33,6 +33,8 @@ import {
   ListTree,
   HardHat,
   Hammer,
+  Coins,
+  Scale,
   type LucideIcon,
 } from "lucide-react";
 
@@ -79,12 +81,16 @@ export const navGroups: NavGroup[] = [
         key: "nav.finances",
         href: "/finances",
         icon: Banknote,
+        // gleiche Punkte und Reihenfolge wie die Reiter (FINANCE_TABS)
         children: [
+          { key: "nav.payments", href: "/finances?tab=payments", icon: ArrowLeftRight },
           { key: "nav.review", href: "/finances/review", icon: ListChecks },
+          { key: "nav.charges", href: "/finances?tab=charges", icon: Coins },
+          { key: "nav.dunning", href: "/dunning", icon: AlertTriangle },
           { key: "nav.invoices", href: "/finances?tab=invoices", icon: Receipt },
           { key: "nav.recurring", href: "/finances?tab=recurring", icon: Repeat },
-          { key: "nav.chart", href: "/finances?tab=chart", icon: ListTree },
-          { key: "nav.dunning", href: "/dunning", icon: AlertTriangle },
+          { key: "nav.ea", href: "/finances?tab=ea", icon: Scale },
+          { key: "nav.financeSetup", href: "/finances?tab=accounts", icon: ListTree },
         ],
       },
       { key: "nav.statements", href: "/statements", icon: Calculator },

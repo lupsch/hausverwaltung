@@ -168,8 +168,11 @@ export async function createPayment(_p: ActionState, fd: FormData): Promise<Acti
     const c = await prisma.charge.findFirst({ where: { id: r.data.chargeId, tenantId: user.tenantId }, select: { id: true } });
     if (!c) return fail("Sollstellung nicht gefunden");
   }
-  await prisma.payment.create({ data: { ...r.data, tenantId: user.tenantId, reviewedAt: new Date() } }); // von Hand erfasst = geprüft
-  return done();
+  // zur Sollstellung erfasst = geprüft; frei angelegt (Umsatzliste) bleibt offen, bis er in der Seitenleiste zugeordnet ist
+  const free = fd.get("open") === "1";
+  const p = await prisma.payment.create({ data: { ...r.data, tenantId: user.tenantId, reviewedAt: free ? null : new Date() }, select: { id: true } });
+  const res = done();
+  return free ? { ...res, href: `/finances?pay=${p.id}` } : res;
 }
 export async function deletePayment(fd: FormData): Promise<void> {
   const user = await requireWriter();
