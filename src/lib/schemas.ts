@@ -2,6 +2,8 @@ import { z } from "zod";
 import { routing } from "@/i18n/routing";
 import { normalizePostalAddress, postalAddressError } from "@/lib/postal-address";
 import { parseSalutation } from "@/lib/greeting";
+import { CONTRACT_KINDS } from "@/lib/contracts";
+import { parseAccountChoice } from "@/lib/cost-account";
 
 // notice: Ergebnis des Postausgangs (#79) für die Rückmeldung im Dialog
 export type ActionState = { ok?: boolean; error?: string; notice?: "sent" | "queued" | "draft" | "failed"; info?: string };
@@ -332,6 +334,7 @@ export const chargeUpdateSchema = chargeSchema.pick({ period: true, dueDate: tru
 
 export const paymentSchema = z.object({
   chargeId: optionalStr,
+  contractId: optionalStr,
   accountId: optionalStr,
   date: z.coerce.date(),
   amount: z.coerce.number(),
@@ -706,4 +709,27 @@ export const resolutionSchema = z.object({
   votesNo: z.coerce.number().int().min(0),
   votesAbstain: z.coerce.number().int().min(0),
   subcommunityId: optionalStr, // Beschluss einer Untergemeinschaft (#42)
+});
+
+// Verträge mit Versorgern und Dienstleistern über die API: leere Felder löschen den Wert, fehlende bleiben unverändert
+const clearableInt = (min: number, max: number) =>
+  clearableNum.refine((v) => v == null || (Number.isInteger(v) && v >= min && v <= max), `Ganze Zahl ${min}–${max}`);
+
+export const contractApiSchema = z.object({
+  kind: z.enum(CONTRACT_KINDS),
+  name: z.string().trim().min(1),
+  propertyId: nullableStr,
+  contractorId: nullableStr,
+  customerNo: nullableStr,
+  contractNo: nullableStr,
+  iban: nullableStr.transform((v) => (v ? v.replace(/\s/g, "").toUpperCase() : v)),
+  amount: clearableNum,
+  interval: clearableInt(1, 120),
+  startDate: nullableDate,
+  endDate: nullableDate,
+  noticeMonths: clearableInt(0, 120),
+  // type:<KOSTENART> oder acc:<Konto-ID>
+  accountChoice: nullableStr.refine((v) => v == null || !!parseAccountChoice(v), "accountChoice: type:<Kostenart> oder acc:<Konto-ID>"),
+  note: nullableStr,
+  active: z.enum(["true", "false"]).optional().transform((v) => (v === undefined ? undefined : v === "true")),
 });

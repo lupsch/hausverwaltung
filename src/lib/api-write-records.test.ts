@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const db = vi.hoisted(() => {
   const m = () => ({ delete: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn(), count: vi.fn(), createMany: vi.fn() });
   const d = {
-    payment: m(), charge: m(), document: m(), costEntry: m(), costUnitShare: m(), unit: m(), property: m(), subcommunity: m(),
+    payment: m(), charge: m(), contract: m(), contractor: m(), document: m(), costEntry: m(), costUnitShare: m(), unit: m(), property: m(), subcommunity: m(),
     meter: m(), meterReading: m(), costAccount: m(), expenseRule: m(), expenseRulePart: m(), costBooking: { ...m(), aggregate: vi.fn() },
     $transaction: vi.fn(),
   };
@@ -311,3 +311,44 @@ describe("Konto-Vorgaben über API (#206)", () => {
   });
 });
 
+describe("Verträge und Zuordnung der Umsätze", () => {
+  it("contract: anlegen, IBAN normalisiert, Konto und Objekt geprüft", async () => {
+    db.property.findFirst.mockResolvedValue({ id: "prop1" });
+    db.contract.create.mockResolvedValue({ id: "v1" });
+    await apiCreate(p, "contract", { kind: "VERSORGUNG", name: "Wasser", propertyId: "prop1", iban: "de89 3704 0044 0532 0130 00", amount: 48.5, interval: 1, accountChoice: "type:WASSER" });
+    expect(db.contract.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ tenantId: "t1", name: "Wasser", iban: "DE89370400440532013000", amount: 48.5, interval: 1, accountChoice: "type:WASSER" }),
+    }));
+    await expect(apiCreate(p, "contract", { kind: "VERSORGUNG", name: "X", accountChoice: "WASSER" })).rejects.toThrow(/accountChoice/);
+    await expect(apiCreate(p, "contract", { kind: "VERSORGUNG", name: "X", interval: 0 })).rejects.toThrow(/1–120/);
+    db.property.findFirst.mockResolvedValue(null);
+    await expect(apiCreate(p, "contract", { kind: "VERSORGUNG", name: "X", propertyId: "fremd" })).rejects.toThrow(/propertyId/);
+    expect(listEntities().find((e) => e.entity === "contract")).toMatchObject({ creatable: true, updatable: true });
+  });
+
+  it("payment: contractId setzen und lösen, auch bei Ausgängen; fremder Vertrag abgelehnt", async () => {
+    db.contract.findFirst.mockResolvedValue({ id: "v1" });
+    db.payment.updateMany.mockResolvedValue({ count: 1 });
+    expect(await apiUpdate(p, "payment", "p1", { contractId: "v1" })).toEqual({ id: "p1", updated: 1 });
+    expect(db.contract.findFirst).toHaveBeenCalledWith({ where: { id: "v1", tenantId: "t1" }, select: { id: true } });
+    expect(db.payment.updateMany).toHaveBeenCalledWith({ where: { id: "p1", tenantId: "t1" }, data: { contractId: "v1" } });
+    await apiUpdate(p, "payment", "p1", { contractId: null });
+    expect(db.payment.updateMany).toHaveBeenLastCalledWith({ where: { id: "p1", tenantId: "t1" }, data: { contractId: null } });
+    expect(db.payment.update).not.toHaveBeenCalled();
+    db.contract.findFirst.mockResolvedValue(null);
+    await expect(apiUpdate(p, "payment", "p1", { contractId: "fremd" })).rejects.toThrow(/Vertrag nicht gefunden/);
+    db.contract.findFirst.mockResolvedValue({ id: "v1" });
+    db.payment.updateMany.mockResolvedValue({ count: 0 });
+    await expect(apiUpdate(p, "payment", "px", { contractId: "v1" })).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("payment: contractId zusammen mit Notiz", async () => {
+    db.contract.findFirst.mockResolvedValue({ id: "v1" });
+    db.payment.updateMany.mockResolvedValue({ count: 1 });
+    db.payment.findFirst.mockResolvedValue({ id: "p1", direction: "AUSGANG", amount: 48.5, splitFromId: null });
+    db.payment.update.mockResolvedValue({});
+    await apiUpdate(p, "payment", "p1", { contractId: "v1", note: "Abschlag" });
+    expect(db.payment.updateMany).toHaveBeenCalledWith({ where: { id: "p1", tenantId: "t1" }, data: { contractId: "v1" } });
+    expect(db.payment.update).toHaveBeenCalledWith({ where: { id: "p1" }, data: { note: "Abschlag" } });
+  });
+});

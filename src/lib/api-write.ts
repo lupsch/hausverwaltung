@@ -39,7 +39,7 @@ type Def = {
 // Zuordnungen inkl. Vorgang (#99); PATCH löst mit null/"" eine Zuordnung
 const DOCUMENT_RELATIONS = {
   propertyId: "property", unitId: "unit", personId: "person",
-  leaseId: "lease", ticketId: "ticket", maintenanceContractId: "maintenanceContract", insuranceId: "insurance", costEntryId: "costEntry",
+  leaseId: "lease", ticketId: "ticket", maintenanceContractId: "maintenanceContract", insuranceId: "insurance", contractId: "contract", costEntryId: "costEntry",
   noteId: "note",
 };
 
@@ -101,7 +101,10 @@ export const REGISTRY: Record<string, Def> = {
   // Zeitraum, Fälligkeit, Betrag, Text ändern (#132); Zahlungen bleiben zugeordnet
   charge: { model: "charge", create: S.chargeSchema, update: S.chargeUpdateSchema, relations: { leaseId: "lease" } },
   // ändern nur Zuordnung, Notiz, Belege (#131); Teilbetrag über die Operation split_payment
-  payment: { model: "payment", create: S.paymentSchema, update: S.paymentSchema, relations: { chargeId: "charge", accountId: "account" }, special: "payment" },
+  // contractId: Umsatz einem Vertrag zuordnen, null oder "" löst die Zuordnung
+  payment: { model: "payment", create: S.paymentSchema, update: S.paymentSchema, relations: { chargeId: "charge", accountId: "account", contractId: "contract" }, special: "payment" },
+  // Verträge mit Versorgern und Dienstleistern (Strom, Wasser, Reinigung, Rente …); Zahlungen über payment.contractId
+  contract: { model: "contract", create: S.contractApiSchema, update: S.contractApiSchema, relations: { propertyId: "property", contractorId: "contractor" } },
   mandate: { model: "sepaMandate", create: S.mandateSchema, relations: { personId: "person" } },
   // unitShares [{unitId, value}] für Schlüssel CUSTOM (#133)
   // accountId (#203): Konto aus dem Kontenplan, die Kostenart folgt dem Konto; null löst die Zuordnung
@@ -417,7 +420,7 @@ function sharesOf(body: Record<string, unknown> | undefined) {
   return raw.map((x) => ({ unitId: String((x as Record<string, unknown>)?.unitId ?? ""), value: Number((x as Record<string, unknown>)?.value) }));
 }
 
-const PAYMENT_FIELDS = ["chargeId", "note", "documentIds"];
+const PAYMENT_FIELDS = ["chargeId", "contractId", "note", "documentIds"];
 
 /** Zahlung zuordnen, lösen (chargeId null), Notiz und Belege setzen wie in der Oberfläche (#131). */
 async function patchPayment(p: ApiPrincipal, id: string, body: Record<string, unknown>) {
@@ -425,6 +428,18 @@ async function patchPayment(p: ApiPrincipal, id: string, body: Record<string, un
   if (other) throw new ApiWriteError(`${other}: nicht änderbar (nur ${PAYMENT_FIELDS.join(", ")}; Teilbetrag über split_payment)`, 400);
   if (!Object.keys(body).length) throw new ApiWriteError("Keine Felder zum Ändern", 400);
   if ("documentIds" in body && !Array.isArray(body.documentIds)) throw new ApiWriteError("documentIds: Array erwartet", 400);
+  if ("contractId" in body) {
+    const contractId = body.contractId ? String(body.contractId) : null;
+    if (contractId && !(await db.contract.findFirst({ where: { id: contractId, tenantId: p.tenantId }, select: { id: true } })))
+      throw new ApiWriteError("Vertrag nicht gefunden", 400);
+    const n = await db.payment.updateMany({ where: { id, tenantId: p.tenantId }, data: { contractId } });
+    if (!n.count) throw new ApiWriteError("Buchung nicht gefunden", 404);
+  }
+  const rest = Object.keys(body).filter((k) => k !== "contractId");
+  if (!rest.length) {
+    await audit(actorOf(p), "UPDATE", "Payment", id, "API: contractId");
+    return { id, updated: 1 };
+  }
   const r = await editPayment(p.tenantId, id, {
     ...("chargeId" in body ? { chargeId: body.chargeId ? String(body.chargeId) : null } : {}),
     ...("note" in body ? { note: String(body.note ?? "").trim() || null } : {}),

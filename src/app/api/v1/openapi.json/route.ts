@@ -77,7 +77,7 @@ const spec = {
       get: {
         ...listOp("Finanzen", "Zahlungen auflisten"),
         description:
-          "Mit chargeId, note und splitFromId (Teilbetrag einer aufgeteilten Zahlung). Zuordnen/lösen: PATCH /api/v1/records/payment/{id} {chargeId | null, note, documentIds}; " +
+          "Mit chargeId, note und splitFromId (Teilbetrag einer aufgeteilten Zahlung). Zuordnen/lösen: PATCH /api/v1/records/payment/{id} {chargeId | null, contractId | null, note, documentIds}; " +
           "aufteilen: POST /api/v1/operations/split_payment {id, amount, chargeId}.",
       },
     },
@@ -124,6 +124,7 @@ const spec = {
     "/api/v1/appointments": { get: listOp("Kalender", "Termine auflisten") },
     "/api/v1/contractors": { get: listOp("Instandhaltung", "Handwerker/Dienstleister auflisten") },
     "/api/v1/maintenance-contracts": { get: listOp("Instandhaltung", "Wartungsverträge auflisten") },
+    "/api/v1/contracts": { get: listOp("Instandhaltung", "Verträge mit Versorgern und Dienstleistern auflisten") },
     "/api/v1/insurances": { get: listOp("Weitere", "Versicherungen auflisten") },
     "/api/v1/property-taxes": { get: listOp("Weitere", "Grundsteuer auflisten") },
     "/api/v1/operations": {
@@ -186,8 +187,8 @@ const spec = {
         tags: ["Schreiben"],
         summary: "Datensatz ändern (generisch)",
         description:
-          "Nur gesendete Felder ändern sich. Zahlung (payment): nur chargeId (null löst), note, documentIds. Sollstellung (charge): period, dueDate, amount, description; Zahlungen bleiben zugeordnet. " +
-          "Kostenposition (cost): unitShares ersetzt die Festanteile. Zähler (meter): serialNo, type, radioId, installedAt, calibratedUntil. Ablesung (reading): date, value, reason, note. Untergemeinschaft: name. Ticket: reporterMessage wird als Verlaufseintrag gespeichert (Melder wird benachrichtigt), visitAt null sagt den Handwerkertermin ab. Dokumente (entity document): name, category, propertyId, unitId, personId sowie Vorgang leaseId, ticketId, maintenanceContractId, insuranceId, costEntryId, noteId; null oder \"\" löst eine Zuordnung. Dokumente werden über die Operation upload_document angelegt (contentBase64 oder url).",
+          "Nur gesendete Felder ändern sich. Zahlung (payment): nur chargeId (null löst), contractId (null löst), note, documentIds. Sollstellung (charge): period, dueDate, amount, description; Zahlungen bleiben zugeordnet. " +
+          "Kostenposition (cost): unitShares ersetzt die Festanteile. Zähler (meter): serialNo, type, radioId, installedAt, calibratedUntil. Ablesung (reading): date, value, reason, note. Untergemeinschaft: name. Ticket: reporterMessage wird als Verlaufseintrag gespeichert (Melder wird benachrichtigt), visitAt null sagt den Handwerkertermin ab. Dokumente (entity document): name, category, propertyId, unitId, personId sowie Vorgang leaseId, ticketId, maintenanceContractId, insuranceId, contractId, costEntryId, noteId; null oder \"\" löst eine Zuordnung. Dokumente werden über die Operation upload_document angelegt (contentBase64 oder url).",
         security: [{ bearerAuth: [] }],
         parameters: [
           { name: "entity", in: "path", required: true, schema: { type: "string" } },

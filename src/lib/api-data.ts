@@ -425,6 +425,7 @@ export async function listPayments(tenantId: string) {
     direction: p.direction,
     reference: p.reference,
     chargeId: p.chargeId,
+    contractId: p.contractId,
     accountId: p.accountId,
     account: p.account?.name ?? null,
     counterparty: p.counterparty,
@@ -582,6 +583,44 @@ export async function listMaintenanceContracts(tenantId: string) {
     nextDue: day(m.nextDue),
     property: m.property.name,
     contractor: m.contractor?.name ?? null,
+  }));
+}
+
+/** Verträge mit Versorgern und Dienstleistern; Zahlungen = zugeordnete Bankumsätze (contractId). */
+export async function listContracts(tenantId: string) {
+  const rows = await prisma.contract.findMany({
+    where: { tenantId },
+    include: { property: { select: { name: true } }, contractor: { select: { name: true } } },
+    orderBy: { name: "asc" },
+  });
+  const stats = await prisma.payment.groupBy({
+    by: ["contractId"],
+    where: { tenantId, contractId: { in: rows.map((c) => c.id) } },
+    _count: { _all: true },
+    _max: { date: true },
+  });
+  const by = new Map(stats.map((s) => [s.contractId, s]));
+  return rows.map((c) => ({
+    id: c.id,
+    kind: c.kind,
+    name: c.name,
+    propertyId: c.propertyId,
+    property: c.property?.name ?? null,
+    contractorId: c.contractorId,
+    contractor: c.contractor?.name ?? null,
+    customerNo: c.customerNo,
+    contractNo: c.contractNo,
+    iban: c.iban,
+    amount: c.amount == null ? null : num(c.amount),
+    interval: c.interval,
+    startDate: c.startDate ? day(c.startDate) : null,
+    endDate: c.endDate ? day(c.endDate) : null,
+    noticeMonths: c.noticeMonths,
+    accountChoice: c.accountChoice,
+    note: c.note,
+    active: c.active,
+    payments: by.get(c.id)?._count._all ?? 0,
+    lastPayment: by.get(c.id)?._max.date ? day(by.get(c.id)!._max.date!) : null,
   }));
 }
 
