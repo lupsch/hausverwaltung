@@ -1,13 +1,14 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { chargeOpen } from "@/lib/charge-open";
+import { chargeOpen, waivedRest } from "@/lib/charge-open";
 import { componentActive } from "@/lib/rent-components";
 import { nextMonthStart, prepaymentProposal } from "@/lib/statement-run";
 import type { StatementRunWithLines } from "@/server/statement-runs";
 import type { StatementResult } from "@/server/statements";
 
 export type LineState = {
-  charge: { amount: number; paid: number; dueDate: Date } | null;
+  // paid: erledigt (gezahlt oder nicht verfolgt); waived: davon nicht verfolgt, also unbezahlt
+  charge: { amount: number; paid: number; waived: number; dueDate: Date } | null;
   /** Ausgänge, die als Auszahlung des Guthabens in Frage kommen (gleicher Betrag, nicht zugeordnet) */
   payoutCandidates: { id: string; date: Date; amount: number; counterparty: string | null }[];
   prepayment: {
@@ -65,7 +66,7 @@ export async function loadLineStates(tenantId: string, st: StatementResult, run:
       }
     }
     out.set(line.id, {
-      charge: c ? { amount: Number(c.amount), paid: Number(c.amount) - chargeOpen(c), dueDate: c.dueDate } : null,
+      charge: c ? { amount: Number(c.amount), paid: Number(c.amount) - chargeOpen(c), waived: waivedRest(c), dueDate: c.dueDate } : null,
       payoutCandidates:
         balance > 0 && line.creditStatus === "OFFEN"
           ? outgoing.filter((p) => Math.abs(Math.abs(Number(p.amount)) - balance) < 0.01).map((p) => ({ ...p, amount: Number(p.amount) }))

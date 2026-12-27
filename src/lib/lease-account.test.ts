@@ -34,3 +34,19 @@ describe("leaseAccount", () => {
     expect(r.months[2].open).toBe(-50);
   });
 });
+
+describe("leaseAccount: nicht verfolgter Rest", () => {
+  it("bleibt sichtbar, zählt aber nicht zu offen", () => {
+    const nk = { ...c("b", "NEBENKOSTEN", "2026-01", 150, [{ id: "q", splitFromId: "p", date: d("2026-01-02"), amount: 100 }]), waivedAmount: 50, waivedNote: "Absprache" };
+    const r = leaseAccount([c("a", "MIETE", "2026-01", 900, [{ id: "p", splitFromId: null, date: d("2026-01-02"), amount: 900 }]), nk], d("2026-02-01"));
+    expect(r.months[0]).toMatchObject({ due: 1050, paid: 1000, open: 0, waivedOpen: 50 });
+    expect(r.months[0].rows.find((x) => x.id === "b")).toMatchObject({ open: 0, waivedOpen: 50, waived: "Absprache" });
+    expect(r.open).toBe(0);
+  });
+  it("teilweise nicht verfolgt: Rest offen, Anteil nicht verfolgt getrennt", () => {
+    const nk = { ...c("b", "NEBENKOSTEN", "2026-01", 150, [{ id: "q", splitFromId: null, date: d("2026-01-02"), amount: 100 }]), waivedAmount: 20 };
+    const r = leaseAccount([nk], d("2026-02-01"));
+    expect(r.months[0]).toMatchObject({ open: 30, waivedOpen: 20 });
+    expect(r.open).toBe(30);
+  });
+});

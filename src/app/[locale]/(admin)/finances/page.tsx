@@ -430,7 +430,9 @@ export default async function FinancesPage({
                       )}
                     </TableCell>
                     <TableCell className="text-right">{money(Number(c.amount), locale, currency)}</TableCell>
-                    <TableCell className="text-right">{money(Math.max(0, open), locale, currency)}</TableCell>
+                    <TableCell className={cn("text-right", status === "WAIVED" && "text-muted-foreground")}>
+                      {money(status === "WAIVED" ? Number(c.amount) - paid : Math.max(0, open), locale, currency)}
+                    </TableCell>
                     <TableCell>{date(c.dueDate, df)}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">

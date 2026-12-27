@@ -972,6 +972,7 @@
     "waiveResume": "Pursue again",
     "waiveSmall": "Small remainders ({count})",
     "monthOpen": "{amount} open",
+    "monthWaived": "{amount} open · not pursued",
     "paidOfDue": "{paid} of {due} paid",
     "waivedCount": "Not pursued ({count})"
   },

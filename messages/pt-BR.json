@@ -972,6 +972,7 @@
     "waiveResume": "Voltar a cobrar",
     "waiveSmall": "Restos pequenos ({count})",
     "monthOpen": "{amount} em aberto",
+    "monthWaived": "{amount} em aberto · não cobrado",
     "paidOfDue": "{paid} de {due} pagos",
     "waivedCount": "Não cobrados ({count})"
   },

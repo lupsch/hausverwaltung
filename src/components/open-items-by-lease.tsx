@@ -42,8 +42,8 @@ export async function OpenItemsByLease({ rows, small, totals, waived, canWrite, 
     if (!x) return "–";
     return (
       <>
-        <span className={open > 0 ? "font-medium" : "text-emerald-600 dark:text-emerald-400"}>
-          {open > 0 ? t("finances.monthOpen", { amount: m(open) }) : t(x.paid + 0.004 < x.due ? "finances.statusWAIVED" : "finances.statusPAID")}
+        <span className={open > 0 ? "font-medium" : x.paid + 0.004 < x.due ? "text-muted-foreground" : "text-emerald-600 dark:text-emerald-400"}>
+          {open > 0 ? t("finances.monthOpen", { amount: m(open) }) : x.paid + 0.004 < x.due ? t("finances.monthWaived", { amount: m(x.due - x.paid) }) : t("finances.statusPAID")}
         </span>
         <span className="block text-xs text-muted-foreground">{t("finances.paidOfDue", { paid: m(x.paid), due: m(x.due) })}</span>
       </>

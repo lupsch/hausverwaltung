@@ -54,10 +54,15 @@ export async function LeasePayments({ account, fmt }: { account: ReturnType<type
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{m(g.due)}</TableCell>
                   <TableCell className="text-right tabular-nums">{m(g.paid)}</TableCell>
-                  <TableCell className={cn("text-right tabular-nums", g.open > 0.004 && !g.future && "font-medium text-destructive")}>
-                    {m(g.open)}
-                    {g.rows.some((r) => r.waived != null) && (
-                      <span className="block text-xs text-muted-foreground" title={g.rows.map((r) => r.waived).filter(Boolean).join("\n") || undefined}>{t("finances.statusWAIVED")}</span>
+                  <TableCell
+                    className={cn("text-right tabular-nums", g.open > 0.004 && !g.future ? "font-medium text-destructive" : g.waivedOpen > 0.004 && "text-muted-foreground")}
+                    data-testid={`lease-open-${g.month}`}
+                  >
+                    {m(g.open > 0.004 ? g.open : g.waivedOpen || g.open)}
+                    {g.waivedOpen > 0.004 && (
+                      <span className="block text-xs text-muted-foreground" title={g.rows.map((r) => r.waived).filter(Boolean).join("\n") || undefined}>
+                        {g.open > 0.004 ? t("finances.monthWaived", { amount: m(g.waivedOpen) }) : t("finances.statusWAIVED")}
+                      </span>
                     )}
                   </TableCell>
                   <TableCell className="whitespace-normal">

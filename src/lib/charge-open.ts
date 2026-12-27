@@ -12,6 +12,12 @@ export function chargeOpen(c: Amounts): number {
   return open > 0 ? Math.max(0, r2(open - Number(c.waivedAmount ?? 0))) : open;
 }
 
+/** Nicht verfolgter Teil des Rests: bleibt unbezahlt, zählt aber nicht mehr zu offen. */
+export function waivedRest(c: Amounts): number {
+  const rest = r2(Number(c.amount) - chargePaid(c));
+  return rest > 0 ? r2(rest - Math.max(0, chargeOpen(c))) : 0;
+}
+
 /** Ist der offene Rest (ganz) erledigt, ohne bezahlt zu sein? */
 export const isWaived = (c: Amounts) => Number(c.waivedAmount ?? 0) > 0 && Number(c.amount) - chargePaid(c) > 0.004 && chargeOpen(c) < 0.005;
 

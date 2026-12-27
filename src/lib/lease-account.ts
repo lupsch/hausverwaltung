@@ -1,4 +1,4 @@
-import { chargeOpen, isWaived } from "@/lib/charge-open";
+import { chargeOpen, isWaived, waivedRest } from "@/lib/charge-open";
 
 /** Mietkonto eines Vertrags: Sollstellungen je Monat mit Soll, gezahlt und offen. */
 export type AccountCharge = { id: string; type: string; period: Date; dueDate: Date; amount: unknown; waivedAmount: unknown; waivedNote: string | null; description: string | null; payments: { id: string; splitFromId: string | null; date: Date; amount: unknown }[] };
@@ -6,13 +6,16 @@ export type AccountCharge = { id: string; type: string; period: Date; dueDate: D
 const cents = (n: number) => Math.round(n * 100) / 100;
 
 export function leaseAccount(charges: AccountCharge[], now: Date) {
-  const months = new Map<string, { month: string; rows: { id: string; type: string; description: string | null; due: number; paid: number; open: number; waived: string | null }[]; payments: { id: string; date: Date; amount: number }[]; future: boolean }>();
+  const months = new Map<string, { month: string; rows: { id: string; type: string; description: string | null; due: number; paid: number; open: number; waived: string | null; waivedOpen: number }[]; payments: { id: string; date: Date; amount: number }[]; future: boolean }>();
   for (const c of charges) {
     const month = c.period.toISOString().slice(0, 7);
     const g = months.get(month) ?? { month, rows: [], payments: [], future: true };
     const due = cents(Number(c.amount));
     const paid = cents(c.payments.reduce((s, p) => s + Number(p.amount), 0));
-    g.rows.push({ id: c.id, type: c.type, description: c.description, due, paid, open: chargeOpen(c), waived: isWaived(c) ? (c.waivedNote ?? "") : null });
+    const open = chargeOpen(c);
+    // nicht verfolgter Rest bleibt unbezahlt: zählt nicht zu offen, wird aber gezeigt
+    const waivedOpen = waivedRest(c);
+    g.rows.push({ id: c.id, type: c.type, description: c.description, due, paid, open, waived: isWaived(c) || waivedOpen > 0 ? (c.waivedNote ?? "") : null, waivedOpen });
     if (c.dueDate <= now) g.future = false;
     // Teilbeträge desselben Umsatzes (Kaltmiete/Nebenkosten) als eine Zahlung zeigen
     for (const p of c.payments) {
@@ -29,6 +32,7 @@ export function leaseAccount(charges: AccountCharge[], now: Date) {
       due: cents(g.rows.reduce((s, r) => s + r.due, 0)),
       paid: cents(g.rows.reduce((s, r) => s + r.paid, 0)),
       open: cents(g.rows.reduce((s, r) => s + r.open, 0)),
+      waivedOpen: cents(g.rows.reduce((s, r) => s + r.waivedOpen, 0)),
       payments: g.payments.sort((a, b) => a.date.getTime() - b.date.getTime()),
     }))
     .sort((a, b) => b.month.localeCompare(a.month));

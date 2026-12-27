@@ -972,6 +972,7 @@
     "waiveResume": "Wieder verfolgen",
     "waiveSmall": "Kleine Reste ({count})",
     "monthOpen": "{amount} offen",
+    "monthWaived": "{amount} offen · nicht verfolgt",
     "paidOfDue": "{paid} von {due} gezahlt",
     "waivedCount": "Nicht verfolgt ({count})"
   },
