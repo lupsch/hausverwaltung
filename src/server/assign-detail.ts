@@ -5,7 +5,8 @@ import { money, date } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { billingPeriod, billingYearOf, serviceShare } from "@/lib/billing-period";
-import { accountLabel } from "@/lib/cost-account";
+import { accountLabel, numbered } from "@/lib/cost-account";
+import { loadCostTypes } from "@/server/cost-types";
 import { costTypeLabels } from "@/server/cost-type-label";
 
 // Ausführliche Zuordnung einer Bankbuchung: je Teil Ziel, Konto, Objekt/Wohnung, Schlüssel,
@@ -83,7 +84,8 @@ export function assignWhere(kind: string | undefined, year: string | undefined):
 
 /** Baut die ausführliche Zuordnung; einmal je Seite laden, dann je Buchung aufrufen. */
 export async function detailFormatter(tenantId: string) {
-  const [t, locale, costLabel] = await Promise.all([getTranslations(), getLocale(), costTypeLabels(tenantId)]);
+  const [t, locale, costLabel, types] = await Promise.all([getTranslations(), getLocale(), costTypeLabels(tenantId), loadCostTypes(tenantId)]);
+  const typeNumber = new Map(types.map((x) => [x.type as string, x.number]));
   const [df, currency] = await Promise.all([getDateLocale(locale), getTenantCurrency(tenantId)]);
   const m = (x: number) => money(x, locale, currency);
   const month = (d: Date) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(d);
@@ -128,7 +130,7 @@ export async function detailFormatter(tenantId: string) {
     const units = c.method === "CUSTOM" ? c.unitShares.map((u) => u.unit.label).join(", ") : "";
     return {
       kind: "cost",
-      title: c.account ? accountLabel(c.account) : costLabel(c.type),
+      title: c.account ? accountLabel(c.account) : numbered(typeNumber.get(c.type), costLabel(c.type)),
       amount: m(amount),
       facts: [c.property.name, units, `${t("assign.key")}: ${method}`, t(c.umlagefaehig ? "review.umlageYes" : "review.umlageNo")].filter(Boolean),
       service: c.serviceStart && c.serviceEnd ? `${t("assign.service")}: ${date(c.serviceStart, df)} – ${date(c.serviceEnd, df)}` : undefined,

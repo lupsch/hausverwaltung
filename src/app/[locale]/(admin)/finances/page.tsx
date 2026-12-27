@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { DataTable, DataBody, DataRow, SortHead } from "@/components/data-table";
-import { Flag, Download, Printer } from "lucide-react";
+import { Flag, Download, Printer, Paperclip } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import {
   AccountDialog,
@@ -34,6 +34,7 @@ import { DunningDialog } from "@/components/dunning-dialog";
 import { configuredProviders } from "@/server/letters";
 import { PaymentEditDialog } from "@/components/payment-dialog-edit";
 import { AssignDetail } from "@/components/assign-detail";
+import { PaymentSheet } from "@/components/payment-sheet";
 import { InvoiceOverview } from "@/components/invoice-overview";
 import { ASSIGN_KINDS, DETAIL_INCLUDE, assignWhere, detailFormatter } from "@/server/assign-detail";
 import { summarizeTransactions, txnWhere, type TxnFilter } from "@/lib/transactions";
@@ -82,7 +83,7 @@ const CHARGE_SORT: Record<string, (r: ChargeRow) => SortValue> = {
 export default async function FinancesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; type?: string; lease?: string; year?: string; by?: string; tab?: string; page?: string; sort?: string; prop?: string; y?: string; g?: string; ansicht?: string; inv?: string } & TxnFilter>;
+  searchParams: Promise<{ status?: string; type?: string; lease?: string; year?: string; by?: string; tab?: string; page?: string; sort?: string; prop?: string; y?: string; g?: string; ansicht?: string; inv?: string; pay?: string } & TxnFilter>;
 }) {
   const sp = await searchParams;
   // Such-/Filterkriterien der Transaktionen (#62)
@@ -161,6 +162,16 @@ export default async function FinancesPage({
       ? (await prisma.payment.findMany({ where: { id: { in: payments.map((p) => p.id) } }, include: DETAIL_INCLUDE })).map((p) => [p.id, fmtDetail(p)])
       : [],
   );
+  // Umsatz in der Seitenleiste (?pay=), auch wenn er nicht auf der aktuellen Seite steht
+  const sel =
+    fmtDetail && sp.pay
+      ? await prisma.payment.findFirst({
+          where: { id: sp.pay, tenantId },
+          include: { ...DETAIL_INCLUDE, account: { select: { name: true } }, documents: { select: { id: true, name: true } } },
+        })
+      : null;
+  // Konto-Spalte nur, wenn es mehr als ein Bankkonto gibt
+  const manyAccounts = accounts.length > 1;
   // Ein-/Ausgang/Saldo über alle Kontobewegungen, nicht nur die aktuelle Seite.
   const txnSummary = summarizeTransactions(
     paymentSums.map((g) => ({ direction: g.direction, amount: Number(g._sum.amount ?? 0) })),
@@ -217,6 +228,11 @@ export default async function FinancesPage({
     if (p > 1) q.set("page", String(p));
     const qs = q.toString();
     return qs ? `/finances?${qs}` : "/finances";
+  };
+  // Umsatz in der Seitenleiste öffnen, Liste mit Filtern und Seite bleibt
+  const payHref = (id: string) => {
+    const base = href("payments", page, true);
+    return `${base}${base.includes("?") ? "&" : "?"}pay=${id}`;
   };
 
   const accountOpts = accounts.map((a) => ({ value: a.id, label: a.name }));
@@ -595,22 +611,21 @@ export default async function FinancesPage({
               <TableHeader>
                 <TableRow>
                   <SortHead col="date" firstDir="desc">{t("fields.date")}</SortHead>
-                  <SortHead col="account">{t("finances.account")}</SortHead>
+                  {manyAccounts && <SortHead col="account">{t("finances.account")}</SortHead>}
                   <SortHead col="counterparty">{t("finances.counterparty")}</SortHead>
                   <SortHead col="reference">{t("finances.reference")}</SortHead>
                   <SortHead>{t("assign.bookedOn")}</SortHead>
                   <SortHead col="amount" firstDir="desc" className="text-right">{t("fields.amount")}</SortHead>
-                  <SortHead>{t("documents.title")}</SortHead>
                   <SortHead csv={false} className="w-20 text-right">{t("common.actions")}</SortHead>
                 </TableRow>
               </TableHeader>
-              <DataBody colSpan={8}>
+              <DataBody colSpan={manyAccounts ? 6 : 5}>
                 {payments.map((p) => (
                   <DataRow key={p.id} sort={{}}>
                     <TableCell>
-                      <Link href={`/finances/review?id=${p.id}`} className="hover:underline" data-testid={`pay-open-${p.id}`}>{date(p.date, df)}</Link>
+                      <Link href={payHref(p.id)} scroll={false} className="hover:underline" data-testid={`pay-open-${p.id}`}>{date(p.date, df)}</Link>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{p.account?.name ?? t("common.none")}</TableCell>
+                    {manyAccounts && <TableCell className="text-muted-foreground">{p.account?.name ?? t("common.none")}</TableCell>}
                     <TableCell className="max-w-56 whitespace-normal break-words">
                       {p.counterparty ||
                         p.charge?.lease?.renters.map((r) => `${r.person.firstName} ${r.person.lastName}`.trim()).join(", ") ||
@@ -620,16 +635,15 @@ export default async function FinancesPage({
                           {t("leases.unit")} {p.charge.lease.unit.label}
                         </Link>
                       )}
-                      {p.counterpartyIban && (
-                        <span className="block font-mono text-xs text-muted-foreground">{p.counterpartyIban}</span>
-                      )}
                     </TableCell>
                     <TableCell
                       className="max-w-[28rem] whitespace-normal break-words text-muted-foreground"
                       title={p.reference || undefined}
                     >
-                      {p.reference || (p.charge ? t(`chargeType.${p.charge.type}`) : "")}
-                      {p.note ? <span className="mt-0.5 block text-xs italic">{p.note}</span> : null}
+                      <span className="line-clamp-2">
+                        {p.documents.length > 0 && <Paperclip className="mr-1 inline size-3.5 align-[-2px]" aria-label={t("documents.title")} />}
+                        {p.reference || (p.charge ? t(`chargeType.${p.charge.type}`) : "")}
+                      </span>
                       {p.flaggedAt ? (
                         <Link href={`/finances/review?id=${p.id}`} className="mt-0.5 flex items-start gap-1 text-xs font-medium text-orange-700 hover:underline dark:text-orange-400" data-testid={`pay-flag-${p.id}`}>
                           <Flag className="mt-0.5 size-3.5 shrink-0" />
@@ -659,25 +673,6 @@ export default async function FinancesPage({
                       {p.direction === "EINGANG" ? "+" : "−"}
                       {money(Number(p.amount), locale, currency)}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {p.documents.length > 0 ? (
-                        <span className="flex flex-col gap-0.5">
-                          {p.documents.map((d) => (
-                            <a
-                              key={d.id}
-                              href={`/api/documents/${d.id}`}
-                              className="truncate text-xs hover:underline"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {d.name}
-                            </a>
-                          ))}
-                        </span>
-                      ) : (
-                        <span className="text-xs">—</span>
-                      )}
-                    </TableCell>
                     <TableCell>
                       <div className="flex items-center justify-end gap-1">
                         <PaymentEditDialog
@@ -705,6 +700,62 @@ export default async function FinancesPage({
         </CardContent>
       </Card>
       <Pager page={page} pages={paymentPages} href={(p) => href("payments", p, true)} />
+      {sel && (
+        <PaymentSheet
+          closeHref={href("payments", page, true)}
+          title={
+            <span className="flex items-baseline justify-between gap-3 pr-6">
+              <span>{date(sel.date, df)}</span>
+              <span className={sel.direction === "EINGANG" ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"} data-testid="sheet-amount">
+                {sel.direction === "EINGANG" ? "+" : "−"}
+                {money(Number(sel.amount), locale, currency)}
+              </span>
+            </span>
+          }
+        >
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+            <dt className="text-muted-foreground">{t("finances.counterparty")}</dt>
+            <dd className="break-words">
+              {sel.counterparty || "—"}
+              {sel.counterpartyIban && <span className="block font-mono text-xs text-muted-foreground">{sel.counterpartyIban}</span>}
+            </dd>
+            <dt className="text-muted-foreground">{t("finances.account")}</dt>
+            <dd>{sel.account?.name ?? t("common.none")}</dd>
+            <dt className="text-muted-foreground">{t("finances.reference")}</dt>
+            <dd className="whitespace-pre-line break-words">{sel.reference || "—"}</dd>
+            {sel.note && (
+              <>
+                <dt className="text-muted-foreground">{t("finances.note")}</dt>
+                <dd className="whitespace-pre-line break-words text-xs">{sel.note}</dd>
+              </>
+            )}
+            {(sel.flaggedAt || sel.flagNote) && (
+              <>
+                <dt className="text-muted-foreground"><Flag className="size-4" /></dt>
+                <dd className="text-orange-700 dark:text-orange-400">{[sel.flagDueAt && date(sel.flagDueAt, df), sel.flagNote].filter(Boolean).join(" · ")}</dd>
+              </>
+            )}
+          </dl>
+          <section className="space-y-1.5">
+            <h3 className="font-medium">{t("assign.bookedOn")}</h3>
+            {fmtDetail && fmtDetail(sel).length > 0 ? <AssignDetail lines={fmtDetail(sel)} /> : <p className="text-muted-foreground">—</p>}
+          </section>
+          {sel.documents.length > 0 && (
+            <section className="space-y-1">
+              <h3 className="font-medium">{t("documents.title")}</h3>
+              {sel.documents.map((d) => (
+                <a key={d.id} href={`/api/documents/${d.id}?inline=1`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:underline">
+                  <Paperclip className="size-3.5 shrink-0" />
+                  <span className="truncate">{d.name}</span>
+                </a>
+              ))}
+            </section>
+          )}
+          <Button size="sm" variant="outline" render={<Link href={`/finances/review?id=${sel.id}`} />}>
+            {t("nav.review")}
+          </Button>
+        </PaymentSheet>
+      )}
         </>
       )}
       {tab === "accounts" && (
