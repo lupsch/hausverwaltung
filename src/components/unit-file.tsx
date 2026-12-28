@@ -16,6 +16,7 @@ import {
   spreadPerYear,
   timeline,
   withHouseFeatures,
+  UNIT_FEATURE_GROUPS,
   type Features,
 } from "@/lib/unit-file";
 import { LOCATIONS } from "@/lib/rent-index";
@@ -207,6 +208,7 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
           own={own("unit")}
           {...withHouseFeatures(own("unit"), (unit!.building.property.features as Features) ?? {})}
           groups={FEATURE_GROUPS}
+          editGroups={UNIT_FEATURE_GROUPS}
           canWrite={canWrite}
           df={fmt.df}
         />
@@ -301,6 +303,7 @@ async function FeaturesCard({
   features,
   inherited,
   groups,
+  editGroups = groups,
   wohnlage,
   canWrite,
   df,
@@ -312,6 +315,8 @@ async function FeaturesCard({
   features: Features;
   inherited: string[];
   groups: readonly string[];
+  /** im Dialog bearbeitbare Gruppen (Einheit: ohne Energieausweis) */
+  editGroups?: readonly string[];
   /** nur Hausakte */
   wohnlage?: string | null;
   canWrite: boolean;
@@ -354,7 +359,7 @@ async function FeaturesCard({
                 options={[{ value: "", label: t("common.none") }, ...LOCATIONS.map((l) => ({ value: l, label: t(`rentIndex.loc.${l}`) }))]}
               />
             )}
-            {groups.map((g) => (
+            {editGroups.map((g) => (
               <fieldset key={g} className="space-y-2 rounded-lg border p-2">
                 <legend className="px-1 text-sm font-medium">
                   {t(`unitFile.group.${g}`)}

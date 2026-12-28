@@ -212,6 +212,8 @@ model Tenant {
   letterFooter          String?
   // Briefkopf rechts (Name und Kontakt des Mandanten) weglassen (#242), z. B. bei eigenem Briefpapier
   letterHideSender      Boolean @default(false)
+  // Energieausweis des Hauses im Mieterportal zeigen (#339)
+  portalEnergyCert      Boolean @default(false)
   // Begrüßung in Briefen und Mails (#170): NEUTRAL | FORMAL | PERSONAL | CUSTOM (null = NEUTRAL);
   // greetingCustom = eigene Form mit {anrede}, {vorname}, {nachname}
   greetingStyle         String?

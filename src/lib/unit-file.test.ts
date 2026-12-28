@@ -95,14 +95,21 @@ describe("Maßnahmen", () => {
 });
 
 describe("Hausakte", () => {
-  it("Energieausweis vom Haus, solange die Einheit keinen eigenen hat", async () => {
-    const { withHouseFeatures } = await import("./unit-file");
+  it("Energieausweis nur vom Haus", async () => {
+    const { withHouseFeatures, unitOnlyFeatures, UNIT_FEATURE_GROUPS } = await import("./unit-file");
     const house = { energyType: "VERBRAUCH", energyValue: 120, heating: "ETAGE" };
     expect(withHouseFeatures({ shower: true }, house)).toEqual({
       features: { shower: true, energyType: "VERBRAUCH", energyValue: 120 },
       inherited: ["energy"],
     });
-    expect(withHouseFeatures({ energyClass: "C" }, house)).toEqual({ features: { energyClass: "C" }, inherited: [] });
+    // alte Angaben an der Einheit zählen nicht mehr
+    expect(withHouseFeatures({ energyClass: "C" }, house)).toEqual({
+      features: { energyType: "VERBRAUCH", energyValue: 120 },
+      inherited: ["energy"],
+    });
+    expect(withHouseFeatures({ energyClass: "C", shower: true }, {})).toEqual({ features: { shower: true }, inherited: [] });
+    expect(unitOnlyFeatures({ energyValue: 99, shower: false })).toEqual({ shower: false });
+    expect(UNIT_FEATURE_GROUPS).not.toContain("energy");
     expect(withHouseFeatures({}, { heating: "ETAGE" })).toEqual({ features: {}, inherited: [] });
   });
 });

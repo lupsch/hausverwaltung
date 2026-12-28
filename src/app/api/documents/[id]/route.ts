@@ -1,4 +1,4 @@
-import { NOT_PENDING_STATEMENT } from "@/server/statement-docs";
+import { portalDocumentWhere } from "@/server/portal-docs";
 import path from "node:path";
 import type { NextRequest } from "next/server";
 import { auth } from "@/auth";
@@ -15,15 +15,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const tenantId = (await actingTenantId(session.user));
   const role = session.user.role;
 
-  // Portal-Rollen dürfen nur Dokumente laden, die ausdrücklich ihrer Person
-  // zugeordnet sind. Objekt-/Wohnungs-Dokumente ohne Personenbezug (Steuer,
-  // Versicherung, Kauf …) bleiben intern (Datenschutz, siehe Portal-Liste).
+  // Portal-Rollen: dieselbe Regel wie die Portal-Liste (portalDocumentWhere), sonst bleibt alles intern.
   let where: import("@prisma/client").Prisma.DocumentWhereInput = { id, tenantId };
   if (role === "MIETER" || role === "EIGENTUEMER" || role === "HANDWERKER") {
     const u = await prisma.user.findUnique({ where: { id: session.user.id }, select: { personId: true } });
     const personId = u?.personId ?? "__none__";
-    // dazu Abrechnungen der eigenen Mietverträge, wie in der Portal-Liste (#198): auch für Mitmieter
-    where = { id, tenantId, OR: [{ personId }, { category: "ABRECHNUNG", lease: { renters: { some: { personId } } } }], ...NOT_PENDING_STATEMENT };
+    where = { id, ...(await portalDocumentWhere(tenantId, personId)) };
   }
 
   const doc = await prisma.document.findFirst({ where });

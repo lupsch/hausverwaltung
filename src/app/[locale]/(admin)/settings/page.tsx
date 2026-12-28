@@ -30,6 +30,7 @@ import { TenantNameForm } from "@/components/tenant-name-form";
 import { CurrencyConfig } from "@/components/currency-config";
 import { DateFormatConfig } from "@/components/date-format-config";
 import { StatementDefaults } from "@/components/statement-defaults";
+import { PortalConfig } from "@/components/portal-config";
 import { PartialPaymentConfig } from "@/components/partial-payment-config";
 import { ReviewConfig } from "@/components/review-config";
 import { FLAG_DAYS_DEFAULT } from "@/lib/flag-due";
@@ -85,6 +86,7 @@ export default async function SettingsPage() {
       {isAdmin && tenant && <CurrencyConfig key={tenant.currency} currency={tenant.currency} />}
       {isAdmin && <DateFormatConfig dateFormat={tenant?.dateFormat ?? null} />}
       {isAdmin && tenant && <BrandingConfig brandColor={tenant.brandColor} hasLogo={!!tenant.logoKey} />}
+      {isAdmin && tenant && <PortalConfig energyCert={tenant.portalEnergyCert} />}
     </>
   );
 

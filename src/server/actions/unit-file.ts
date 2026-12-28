@@ -7,7 +7,7 @@ import { requireWriter } from "@/lib/rbac";
 import { saveFile } from "@/lib/storage";
 import { deleteDocumentStorage } from "@/lib/document-file";
 import { parseDecimal, type ActionState } from "@/lib/schemas";
-import { MEASURE_KINDS, MEASURE_TAX, parseFeatures } from "@/lib/unit-file";
+import { MEASURE_KINDS, MEASURE_TAX, parseFeatures, unitOnlyFeatures } from "@/lib/unit-file";
 import { LOCATIONS } from "@/lib/rent-index";
 
 const str = (v: FormDataEntryValue | null) => String(v ?? "").trim();
@@ -54,7 +54,8 @@ export async function saveFeatures(
   if (scope.unitId) {
     await prisma.unit.update({
       where: { id: scope.unitId },
-      data: { features: f as Prisma.InputJsonValue },
+      // Energieausweis nur am Haus
+      data: { features: unitOnlyFeatures(f) as Prisma.InputJsonValue },
     });
     return done();
   }

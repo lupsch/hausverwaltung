@@ -109,16 +109,27 @@ export type Features = Record<string, string | number | boolean>;
 
 /** Hausakte: Merkmale, die für das ganze Gebäude gelten. */
 export const PROPERTY_FEATURE_GROUPS = ["technics", "energy"] as const;
-/** Am Haus gepflegt und an die Einheiten vererbt, solange die Einheit selbst nichts angibt. */
+/** Nur am Haus gepflegt (Energieausweis gilt für das Gebäude) und in der Wohnungsakte angezeigt. */
 export const INHERITED_GROUPS = ["energy"] as const;
+/** In der Wohnungsakte bearbeitbare Gruppen. */
+export const UNIT_FEATURE_GROUPS = FEATURE_GROUPS.filter(
+  (g) => !(INHERITED_GROUPS as readonly string[]).includes(g),
+);
+const HOUSE_ONLY_KEYS = new Set(
+  FEATURES.filter((f) => (INHERITED_GROUPS as readonly string[]).includes(f.group)).map((f) => f.key),
+);
 
-/** Merkmale der Einheit, ergänzt um die vererbten Gruppen des Hauses; inherited = Gruppen, die vom Haus kommen. */
+/** Angaben einer Einheit ohne die nur am Haus gepflegten (z. B. Energieausweis). */
+export function unitOnlyFeatures(unit: Features): Features {
+  return Object.fromEntries(Object.entries(unit).filter(([k]) => !HOUSE_ONLY_KEYS.has(k)));
+}
+
+/** Merkmale der Einheit, ergänzt um die Gruppen des Hauses; inherited = Gruppen, die vom Haus kommen. */
 export function withHouseFeatures(unit: Features, house: Features) {
-  const out: Features = { ...unit };
+  const out: Features = unitOnlyFeatures(unit);
   const inherited: string[] = [];
   for (const g of INHERITED_GROUPS) {
     const keys = FEATURES.filter((f) => f.group === g).map((f) => f.key);
-    if (keys.some((k) => unit[k] != null)) continue;
     if (!keys.some((k) => house[k] != null)) continue;
     for (const k of keys) if (house[k] != null) out[k] = house[k];
     inherited.push(g);

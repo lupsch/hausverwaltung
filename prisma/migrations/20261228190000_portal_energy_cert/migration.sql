@@ -1,0 +1,1 @@
+ALTER TABLE "Tenant" ADD COLUMN "portalEnergyCert" BOOLEAN NOT NULL DEFAULT false;

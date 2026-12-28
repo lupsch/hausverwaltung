@@ -2756,6 +2756,10 @@
     "empty": "Nenhuma regra ainda.",
     "off": "desligada"
   },
+  "portalConfig": {
+    "title": "Portal do inquilino",
+    "energyCert": "Mostrar o certificado energético do edifício"
+  },
   "review": {
     "title": "Conferir lançamentos",
     "back": "Movimentações",

@@ -2756,6 +2756,10 @@
     "empty": "No rules yet.",
     "off": "off"
   },
+  "portalConfig": {
+    "title": "Tenant portal",
+    "energyCert": "Show the building’s energy certificate"
+  },
   "review": {
     "title": "Review transactions",
     "back": "Transactions",

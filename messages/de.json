@@ -2756,6 +2756,10 @@
     "empty": "Noch keine Regeln.",
     "off": "aus"
   },
+  "portalConfig": {
+    "title": "Mieterportal",
+    "energyCert": "Energieausweis des Hauses zeigen"
+  },
   "review": {
     "title": "Umsätze prüfen",
     "back": "Kontobewegungen",

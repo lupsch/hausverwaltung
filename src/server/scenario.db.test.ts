@@ -283,3 +283,38 @@ describe.skipIf(!on)("Sollstellungslauf getrennt mit Heizkosten (#304)", () => {
     ]);
   });
 });
+
+describe.skipIf(!on)("Mieterportal: Energieausweis nur mit Freigabe und nur fürs eigene Haus (#339)", () => {
+  let tenantId = "";
+  afterAll(async () => {
+    if (tenantId) await prisma.tenant.delete({ where: { id: tenantId } });
+  });
+
+  it("Freigabe zeigt den Energieausweis des eigenen Hauses, sonst bleibt alles intern", async () => {
+    const { portalDocumentWhere } = await import("@/server/portal-docs");
+    tenantId = (await prisma.tenant.create({ data: { name: "ZZ Portal-Test" } })).id;
+    const house = async (name: string) => {
+      const p = await prisma.property.create({ data: { tenantId, name, street: "Testweg 1", zip: "12345", city: "Teststadt" } });
+      const b = await prisma.building.create({ data: { tenantId, propertyId: p.id, name: "Haus" } });
+      const u = await prisma.unit.create({ data: { tenantId, buildingId: b.id, label: "A", area: 50 } });
+      return { p, u };
+    };
+    const own = await house("Eigenes Haus");
+    const other = await house("Fremdes Haus");
+    const person = await prisma.person.create({ data: { tenantId, firstName: "Mia", lastName: "Muster" } });
+    const lease = await prisma.lease.create({ data: { tenantId, unitId: own.u.id, startDate: d("2025-01-01"), rentCold: 500 } });
+    await prisma.renter.create({ data: { tenantId, leaseId: lease.id, personId: person.id } });
+    const doc = (name: string, data: object) =>
+      prisma.document.create({ data: { tenantId, name, mime: "application/pdf", size: 1, storageKey: `${name}.pdf`, ...data } });
+    await doc("ea-eigen", { category: "ENERGIEAUSWEIS", propertyId: own.p.id });
+    await doc("ea-fremd", { category: "ENERGIEAUSWEIS", propertyId: other.p.id });
+    await doc("ea-fremde-wohnung", { category: "ENERGIEAUSWEIS", propertyId: other.p.id, unitId: other.u.id });
+    await doc("steuer-eigen", { category: "SONSTIGES", propertyId: own.p.id });
+    await doc("brief-person", { category: "BRIEF", personId: person.id });
+    const names = async () =>
+      (await prisma.document.findMany({ where: await portalDocumentWhere(tenantId, person.id), select: { name: true }, orderBy: { name: "asc" } })).map((x) => x.name);
+    expect(await names()).toEqual(["brief-person"]);
+    await prisma.tenant.update({ where: { id: tenantId }, data: { portalEnergyCert: true } });
+    expect(await names()).toEqual(["brief-person", "ea-eigen"]);
+  });
+});

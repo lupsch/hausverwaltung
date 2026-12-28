@@ -82,6 +82,17 @@ export async function updateReviewConfig(_p: ActionState, fd: FormData): Promise
   return { ok: true };
 }
 
+// --- Mieterportal (#339) ---
+
+export async function updatePortalConfig(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireRole(["ADMIN"]);
+  const portalEnergyCert = fd.get("energyCert") === "on";
+  await prisma.tenant.update({ where: { id: user.tenantId }, data: { portalEnergyCert } });
+  await audit(user, "UPDATE", "Tenant", user.tenantId, `Mieterportal: Energieausweis ${portalEnergyCert ? "an" : "aus"}`);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 // --- E-Mail-Benachrichtigungen (#77) ---
 
 export async function updateNotifyConfig(_p: ActionState, fd: FormData): Promise<ActionState> {
