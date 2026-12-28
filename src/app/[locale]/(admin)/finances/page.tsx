@@ -7,6 +7,7 @@ import { MoreFilters } from "@/components/more-filters";
 import { activePeriod, periodRange } from "@/lib/txn-presets";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { getTranslations, getLocale } from "next-intl/server";
+import { nextChargeMonth } from "@/lib/charge-month";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { chargeOpen, chargePaid, isWaived, smallRests } from "@/lib/charge-open";
@@ -121,6 +122,9 @@ export default async function FinancesPage({
   const tenantId = user.tenantId;
   const payWhere = { tenantId, ...txnWhere(txnFilter), ...assignWhere(txnFilter.zu, txnFilter.nk) };
   const letterProviders = await configuredProviders(tenantId); // Mahnung per Brief (#78)
+  // Vorschlag im Sollstellungslauf: Monat nach der letzten Miet-Sollstellung
+  const lastRun = await prisma.charge.findFirst({ where: { tenantId, leaseId: { not: null }, type: { in: ["MIETE", "NEBENKOSTEN"] } }, orderBy: { period: "desc" }, select: { period: true } });
+  const runMonth = nextChargeMonth(lastRun?.period ?? null, new Date());
 
   const [charges, accounts, mandates, leases, persons, bankConnector, bankLinks, payments, paymentCount, paymentSums, allDocuments, unassigned] = await Promise.all([
     prisma.charge.findMany({
@@ -326,7 +330,7 @@ export default async function FinancesPage({
         </div>
         {tab === "charges" && (
           <div className="flex flex-wrap gap-2">
-            <GenerateDialog />
+            <GenerateDialog month={runMonth} locale={locale} />
             <ChargeDialog leases={leaseOpts} />
           </div>
         )}
