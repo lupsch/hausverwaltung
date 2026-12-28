@@ -17,7 +17,7 @@ import { AddChangeTaskDialog, ChecklistTemplateDialog, EditChangeTaskDialog } fr
 import { LeaseDialog } from "@/components/lease-dialogs";
 import { DeleteButton } from "@/components/delete-button";
 import { EditChangeDialog, NewRentDialog } from "@/components/tenant-change";
-import { rentColdAt } from "@/lib/rent-components";
+import { componentActive, rentColdAt } from "@/lib/rent-components";
 import { exceedsCap, lettingOptions, type BrakeExemption } from "@/lib/new-letting";
 import { unitComparative } from "@/server/rent-index";
 import {
@@ -65,6 +65,7 @@ export default async function TenantChangePage({
           renters: { include: { person: true } },
           deposit: true,
           adjustments: { select: { type: true, effectiveDate: true, newRentCold: true, applied: true, status: true } },
+          components: { select: { type: true, amount: true, effectiveDate: true, endDate: true } },
         },
       },
       newLease: { include: { renters: { include: { person: true } }, adjustments: { select: { id: true } } } },
@@ -88,6 +89,13 @@ export default async function TenantChangePage({
   const prevRent = c.oldLease
     ? rentColdAt(c.oldLease.rentCold, c.oldLease.adjustments, c.moveOut ?? now, c.oldLease.rentColdStart)
     : null;
+  // Vorauszahlungen des Vormieters zuletzt (Vorschlag für den Nachmieter)
+  const prevAt = c.moveOut ?? now;
+  const prevSum = (type: string) => {
+    const xs = (c.oldLease?.components ?? []).filter((x) => x.type === type && componentActive(x, prevAt));
+    return xs.length ? xs.reduce((s, x) => s + Number(x.amount), 0) : null;
+  };
+  const prevPrepay = { nk: prevSum("NEBENKOSTEN"), hk: prevSum("HEIZKOSTEN") };
   const cmp = await unitComparative(user.tenantId, c.unitId, c.moveIn ?? now);
   const perM2 = cmp?.comp?.perM2 ?? null;
   const newRent = c.newRentCold != null ? Number(c.newRentCold) : null;
@@ -197,6 +205,7 @@ export default async function TenantChangePage({
                     persons={personOpts}
                     changeId={c.id}
                     presetRent={newRent}
+                    presetPrepay={prevPrepay}
                     presetStart={c.moveIn ?? (c.moveOut ? new Date(+c.moveOut + 86_400_000) : null)}
                     triggerLabel={t("tenantChange.createNewLease")}
                   />

@@ -65,6 +65,7 @@ export async function LeaseDialog({
   presetStart,
   presetRent,
   changeId,
+  presetPrepay,
 }: {
   units?: Opt[];
   persons?: Opt[];
@@ -79,6 +80,8 @@ export async function LeaseDialog({
   presetRent?: number | null;
   /** aus dem Mieterwechsel: neuer Vertrag wird dort als Nachmieter-Vertrag verknüpft */
   changeId?: string;
+  /** Vorschlag Vorauszahlungen (Mieterwechsel: zuletzt beim Vormieter) */
+  presetPrepay?: { nk: number | null; hk: number | null };
 }) {
   const t = await getTranslations();
   const edit = !!lease;
@@ -149,6 +152,13 @@ export async function LeaseDialog({
         step="0.01"
         defaultValue={lease?.rentCold ?? (presetRent != null ? String(presetRent) : undefined)}
       />
+      {/* Vorauszahlungen gleich mit anlegen (als Bestandteile ab Vertragsbeginn) */}
+      {!edit && (
+        <div className="grid grid-cols-2 gap-4">
+          <TextField name="prepayNk" label={t("leases.prepayNk")} type="number" step="0.01" required={false} defaultValue={presetPrepay?.nk != null ? presetPrepay.nk.toFixed(2) : undefined} />
+          <TextField name="prepayHk" label={t("leases.prepayHk")} type="number" step="0.01" required={false} defaultValue={presetPrepay?.hk != null ? presetPrepay.hk.toFixed(2) : undefined} />
+        </div>
+      )}
       {lease && (
         <TextField
           name="rentColdStart"

@@ -56,6 +56,15 @@ export async function createLease(_p: ActionState, fd: FormData): Promise<Action
     newPersons.push(p.data);
   }
   if (personIds.length + newPersons.length === 0) return fail("Mindestens eine Person wählen");
+  // Vorauszahlungen aus dem Dialog: leer = keine
+  const prepay: { type: "NEBENKOSTEN" | "HEIZKOSTEN"; amount: number }[] = [];
+  for (const [key, type] of [["prepayNk", "NEBENKOSTEN"], ["prepayHk", "HEIZKOSTEN"]] as const) {
+    const raw = String(fd.get(key) ?? "").trim().replace(",", ".");
+    if (!raw) continue;
+    const amount = Number(raw);
+    if (!(Number.isFinite(amount) && amount >= 0 && amount < 1e6)) return fail("Ungültige Vorauszahlung");
+    if (amount > 0) prepay.push({ type, amount: Math.round(amount * 100) / 100 });
+  }
 
   const [unit, persons] = await Promise.all([
     prisma.unit.findFirst({ where: { id: r.data.unitId, tenantId: user.tenantId }, select: { id: true, building: { select: { propertyId: true } } } }),
@@ -85,6 +94,7 @@ export async function createLease(_p: ActionState, fd: FormData): Promise<Action
         tenantId: user.tenantId,
         unitId,
         renters: { create: personIds.map((personId) => ({ tenantId: user.tenantId, personId })) },
+        components: { create: prepay.map((c) => ({ ...c, tenantId: user.tenantId })) },
       },
       select: { id: true, startDate: true },
     });

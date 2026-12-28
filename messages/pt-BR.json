@@ -505,6 +505,8 @@
     "WAERME": "Aquecimento"
   },
   "leases": {
+    "prepayNk": "Adiantamento de despesas / mês",
+    "prepayHk": "Adiantamento de aquecimento / mês",
     "portalInvite": "Criar acesso ao portal",
     "coldRentStart": "Aluguel inicial",
     "title": "Contratos de locação",

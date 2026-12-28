@@ -505,6 +505,8 @@
     "WAERME": "Heat"
   },
   "leases": {
+    "prepayNk": "Service charge prepayment / month",
+    "prepayHk": "Heating prepayment / month",
     "portalInvite": "Create portal access",
     "coldRentStart": "Cold rent at lease start",
     "title": "Leases",

@@ -505,6 +505,8 @@
     "WAERME": "Wärme"
   },
   "leases": {
+    "prepayNk": "NK-Vorauszahlung / Monat",
+    "prepayHk": "Heizkosten-Vorauszahlung / Monat",
     "portalInvite": "Portal-Zugang anlegen",
     "coldRentStart": "Kaltmiete bei Vertragsbeginn",
     "title": "Mietverträge",
