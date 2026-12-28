@@ -1816,6 +1816,8 @@
     "subtitle": "Alle Zähler der Einheiten und die Haupt- und Allgemeinzähler dieses Objekts mit Eichfrist und letzter Ablesung.",
     "edit": "Zähler bearbeiten",
     "radioId": "Funk-ID",
+    "place": "Zuordnung",
+    "marketLocationId": "Marktlokations-ID",
     "installedAt": "Einbaudatum",
     "calibratedUntil": "Eichfrist bis",
     "calibrationExpired": "Eichfrist abgelaufen ({date})",

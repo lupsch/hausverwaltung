@@ -1816,6 +1816,8 @@
     "subtitle": "All meters of this property's units and its main and common meters with calibration and last reading.",
     "edit": "Edit meter",
     "radioId": "Radio ID",
+    "place": "Assigned to",
+    "marketLocationId": "Market location ID",
     "installedAt": "Installed on",
     "calibratedUntil": "Calibration valid until",
     "calibrationExpired": "Calibration expired ({date})",

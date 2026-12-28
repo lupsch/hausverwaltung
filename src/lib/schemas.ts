@@ -179,6 +179,11 @@ export const meterSchema = z.object({
   serialNo: z.string().trim().min(1),
   // Funk-ID für Gateways (#146), Einbaudatum und Eichfrist (#145)
   radioId: nullableStr,
+  // Marktlokations-ID (#340): 11 Ziffern, Leerzeichen erlaubt
+  marketLocationId: z.preprocess(
+    (v) => (typeof v === "string" ? v.replace(/\s+/g, "") || null : v),
+    z.string().regex(/^\d{11}$/, "Marktlokations-ID: 11 Ziffern").nullable().optional(),
+  ),
   installedAt: nullableDate,
   calibratedUntil: nullableDate,
   // Einbauort und Schlagworte (#162); Schlagworte als Liste oder kommagetrennt

@@ -306,6 +306,7 @@ export async function listMeters(tenantId: string, f: { meterId?: string; since?
     type: m.type,
     serialNo: m.serialNo,
     radioId: m.radioId,
+    marketLocationId: m.marketLocationId,
     calibratedUntil: day(m.calibratedUntil),
     // Haupt-/Allgemeinzähler hängen ohne Einheit direkt am Objekt (#162)
     unitId: m.unitId,

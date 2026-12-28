@@ -1816,6 +1816,8 @@
     "subtitle": "Todos os medidores das unidades e os medidores gerais e comuns deste imóvel com aferição e última leitura.",
     "edit": "Editar medidor",
     "radioId": "ID de rádio",
+    "place": "Atribuição",
+    "marketLocationId": "ID do local de mercado",
     "installedAt": "Instalado em",
     "calibratedUntil": "Aferição válida até",
     "calibrationExpired": "Aferição vencida ({date})",

@@ -23,6 +23,7 @@ import {
 } from "@/server/actions/objects";
 import { createPerson, updatePerson } from "@/server/actions/persons";
 import { READING_REASONS } from "@/lib/schemas";
+import { compareLabels } from "@/lib/data-table";
 
 function CreateTrigger({ label }: { label: string }) {
   return (
@@ -465,7 +466,8 @@ export async function MeterDialog({
   propertyId?: string;
   meter?: {
     id: string; type: string; serialNo: string; radioId: string | null; installedAt: Date | null; calibratedUntil: Date | null;
-    location: string | null; tags: string[];
+    location: string | null; tags: string[]; marketLocationId?: string | null;
+    unitId?: string | null;
     propertyId?: string | null; buildingId?: string | null; // Zähler am Objekt: Gebäude (Haupt-/Allgemeinzähler eines Hauses)
   };
   triggerLabel?: string;
@@ -474,7 +476,31 @@ export async function MeterDialog({
   const edit = !!meter;
   // Gebäude nur bei Zählern am Objekt; Zähler einer Einheit gehören zu deren Gebäude
   const meterPropertyId = meter ? meter.propertyId : unitId ? null : propertyId;
-  const buildings = meterPropertyId
+  // Bearbeiten: Zuordnung zu Einheit, Objekt oder Gebäude änderbar (#341)
+  const places = edit
+    ? await prisma.property.findMany({
+        where: { tenantId: (await requireUser()).tenantId },
+        select: {
+          id: true,
+          name: true,
+          buildings: { select: { id: true, name: true, units: { select: { id: true, label: true } } }, orderBy: { name: "asc" } },
+        },
+        orderBy: { name: "asc" },
+      })
+    : [];
+  const placeOpts = places.flatMap((p) => [
+    { value: `property:${p.id}`, label: p.name },
+    ...(p.buildings.length > 1 ? p.buildings.map((b) => ({ value: `building:${b.id}`, label: `${p.name} · ${b.name}` })) : []),
+    ...p.buildings
+      .flatMap((b) => b.units.map((u) => ({ value: `unit:${u.id}`, label: `${p.name} · ${p.buildings.length > 1 ? `${b.name} · ` : ""}${u.label}` })))
+      .sort((a, b) => compareLabels(a.label, b.label)),
+  ]);
+  const place = meter?.unitId
+    ? `unit:${meter.unitId}`
+    : meter?.buildingId
+      ? `building:${meter.buildingId}`
+      : `property:${meter?.propertyId ?? ""}`;
+  const buildings = !edit && meterPropertyId
     ? await prisma.building.findMany({
         where: { tenantId: (await requireUser()).tenantId, propertyId: meterPropertyId },
         select: { id: true, name: true },
@@ -499,19 +525,25 @@ export async function MeterDialog({
         defaultValue={meter?.type ?? "STROM"}
         options={await opts("meterType", ["STROM", "GAS", "WASSER_KALT", "WASSER_WARM", "WAERME"])}
       />
-      {(buildings.length > 1 || meter?.buildingId) && (
+      {edit && (
+        <SelectField name="target" label={t("meters.place")} defaultValue={place} options={placeOpts} ordered />
+      )}
+      {!edit && buildings.length > 1 && (
         <div className="space-y-1.5">
           <SelectField
             name="buildingId"
             label={t("meters.building")}
-            defaultValue={meter?.buildingId ?? ""}
+            defaultValue=""
             options={[{ value: "", label: t("meters.wholeProperty") }, ...buildings.map((b) => ({ value: b.id, label: b.name }))]}
           />
           <p className="text-xs text-muted-foreground">{t("meters.buildingHint")}</p>
         </div>
       )}
       <TextField name="serialNo" label={t("fields.serialNo")} defaultValue={meter?.serialNo} />
-      <TextField name="radioId" label={t("meters.radioId")} required={false} defaultValue={meter?.radioId ?? undefined} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField name="radioId" label={t("meters.radioId")} required={false} defaultValue={meter?.radioId ?? undefined} />
+        <TextField name="marketLocationId" label={t("meters.marketLocationId")} required={false} defaultValue={meter?.marketLocationId ?? undefined} />
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="location">{t("meters.location")}</Label>

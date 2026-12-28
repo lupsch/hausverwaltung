@@ -181,10 +181,59 @@ export async function updateMeter(_p: ActionState, fd: FormData): Promise<Action
   const id = String(fd.get("id") ?? "");
   const meter = await prisma.meter.findFirst({ where: { id, tenantId: user.tenantId }, select: { unitId: true, propertyId: true } });
   if (!meter) return fail("Zähler nicht gefunden");
+  // Zuordnung ändern (#341): Einheit, Objekt oder Gebäude eines Objekts; Ablesungen gehen mit
+  const target = String(fd.get("target") ?? "");
+  if (target) {
+    const place = await meterPlace(user.tenantId, target);
+    if (!place) return fail("Ziel nicht gefunden");
+    const { buildingId: _b, ...rest } = r.data;
+    void _b;
+    // Vorgänger und Nachfolger aus Zählerwechseln hängen am selben Platz
+    const chain = await meterChain(user.tenantId, id);
+    await prisma.$transaction([
+      prisma.meter.updateMany({ where: { id, tenantId: user.tenantId }, data: rest }),
+      prisma.meter.updateMany({ where: { id: { in: chain }, tenantId: user.tenantId }, data: place }),
+    ]);
+    return done();
+  }
   if (r.data.buildingId && meter.unitId) return fail(BUILDING_ONLY_PROPERTY_METER);
   if (!(await buildingInProperty(user.tenantId, meter.propertyId, r.data.buildingId))) return fail(BUILDING_NOT_FOUND);
   await prisma.meter.updateMany({ where: { id, tenantId: user.tenantId }, data: r.data });
   return done();
+}
+
+/** Ziel "unit:<id>", "property:<id>" oder "building:<id>" als Zuordnung eines Zählers; null, wenn nicht gefunden. */
+async function meterPlace(tenantId: string, target: string) {
+  const [kind, tid] = target.split(":");
+  if (!tid) return null;
+  if (kind === "unit")
+    return (await prisma.unit.count({ where: { id: tid, tenantId } }))
+      ? { unitId: tid, propertyId: null, buildingId: null }
+      : null;
+  if (kind === "property")
+    return (await prisma.property.count({ where: { id: tid, tenantId } }))
+      ? { unitId: null, propertyId: tid, buildingId: null }
+      : null;
+  if (kind === "building") {
+    const b = await prisma.building.findFirst({ where: { id: tid, tenantId }, select: { propertyId: true } });
+    return b ? { unitId: null, propertyId: b.propertyId, buildingId: tid } : null;
+  }
+  return null;
+}
+
+/** Zähler mit allen Vorgängern und Nachfolgern aus Zählerwechseln (#141). */
+async function meterChain(tenantId: string, id: string): Promise<string[]> {
+  const ids = new Set([id]);
+  const queue = [id];
+  while (queue.length) {
+    const cur = queue.shift()!;
+    const linked = await prisma.meter.findMany({
+      where: { tenantId, OR: [{ replacesId: cur }, { replacedBy: { id: cur } }] },
+      select: { id: true },
+    });
+    for (const m of linked) if (!ids.has(m.id)) { ids.add(m.id); queue.push(m.id); }
+  }
+  return [...ids];
 }
 
 export async function deleteMeter(fd: FormData): Promise<void> {

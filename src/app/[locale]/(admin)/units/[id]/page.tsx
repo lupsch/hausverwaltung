@@ -208,6 +208,7 @@ export default async function UnitDetailPage({
                     {m.location && <span className="text-sm text-muted-foreground">{m.location}</span>}
                     {m.tags.map((tag) => (<Badge key={tag} variant="outline">{tag}</Badge>))}
                     {m.radioId && <span className="text-xs text-muted-foreground">{t("meters.radioId")}: {m.radioId}</span>}
+                    {m.marketLocationId && <span className="text-xs text-muted-foreground">{t("meters.marketLocationId")}: {m.marketLocationId}</span>}
                     {!m.removedAt && <CalibrationBadge until={m.calibratedUntil} />}
                     {/* Zählerwechsel (#141) */}
                     {m.removedAt && (

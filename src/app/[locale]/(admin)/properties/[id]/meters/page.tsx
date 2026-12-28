@@ -123,7 +123,7 @@ export default async function PropertyMetersPage({
                   const last = m.readings[0];
                   const cons = last ? consumptions(m.readings.map((r) => ({ id: r.id, date: r.date, value: Number(r.value) }))).get(last.id) : undefined;
                   return (
-                    <DataRow key={m.id} sort={{ unit: m.unit ? unitSortKey(m.unit.building.name, m.unit.label) : "", type: t(`meterType.${m.type}`), serial: m.serialNo, calib: m.calibratedUntil?.getTime() ?? null, last: last ? last.date.getTime() : null }} search={`${m.unit?.label ?? t("meters.propertyLevel")} ${m.unit?.building.name ?? m.building?.name ?? ""} ${m.location ?? ""} ${t(`meterType.${m.type}`)} ${m.serialNo} ${m.tags.join(" ")} ${m.radioId ?? ""}`} filter={{ type: m.type }}>
+                    <DataRow key={m.id} sort={{ unit: m.unit ? unitSortKey(m.unit.building.name, m.unit.label) : "", type: t(`meterType.${m.type}`), serial: m.serialNo, calib: m.calibratedUntil?.getTime() ?? null, last: last ? last.date.getTime() : null }} search={`${m.unit?.label ?? t("meters.propertyLevel")} ${m.unit?.building.name ?? m.building?.name ?? ""} ${m.location ?? ""} ${t(`meterType.${m.type}`)} ${m.serialNo} ${m.tags.join(" ")} ${m.radioId ?? ""} ${m.marketLocationId ?? ""}`} filter={{ type: m.type }}>
                       <TableCell>
                         {m.unit ? (
                           <>
@@ -151,6 +151,7 @@ export default async function PropertyMetersPage({
                           </div>
                         )}
                         {m.radioId && <div className="text-xs text-muted-foreground">{t("meters.radioId")}: {m.radioId}</div>}
+                    {m.marketLocationId && <div className="text-xs text-muted-foreground">{t("meters.marketLocationId")}: {m.marketLocationId}</div>}
                         {m.removedAt && <Badge variant="outline">{t("unitDetail.removedOn", { date: day(m.removedAt) })}</Badge>}
                       </TableCell>
                       <TableCell>

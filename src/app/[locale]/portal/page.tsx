@@ -33,7 +33,17 @@ export default async function PortalPage() {
       include: {
         lease: {
           include: {
-            unit: { include: { building: { include: { property: true } } } },
+            unit: {
+              include: {
+                building: { include: { property: true } },
+                // Zähler mit Marktlokations-ID für den Strom-/Gasvertrag des Mieters (#340)
+                meters: {
+                  where: { removedAt: null, marketLocationId: { not: null } },
+                  select: { id: true, type: true, serialNo: true, marketLocationId: true },
+                  orderBy: { type: "asc" },
+                },
+              },
+            },
             components: true,
             charges: { include: { payments: { select: { id: true, amount: true, date: true } } }, orderBy: { dueDate: "desc" } },
           },
@@ -141,6 +151,11 @@ export default async function PortalPage() {
                 <div className="text-muted-foreground">
                   {t("leases.warmRent")}: {money(warm(r.lease), locale, currency)} · {t("leases.start")}: {date(r.lease.startDate, df)}
                 </div>
+                {r.lease.unit.meters.map((m) => (
+                  <div key={m.id} className="text-muted-foreground" data-testid="portal-malo">
+                    {t(`meterType.${m.type}`)} · {t("fields.serialNo")} {m.serialNo} · {t("meters.marketLocationId")}: {m.marketLocationId}
+                  </div>
+                ))}
               </div>
             ))}
           </CardContent>

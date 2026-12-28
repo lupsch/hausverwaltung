@@ -355,10 +355,10 @@ model Property {
   createdAt         DateTime              @default(now())
   inboundRules      InboundRule[]
   accounts          Account[]             @relation("AccountProperties") // Bankkonten des Objekts (#322)
+  // Checkliste für Mieterwechsel in diesem Objekt: [{ key, phase, title, anchor, days }]; leer = Standard
+  changeChecklist   Json?
 
   @@index([tenantId])
-  // Checkliste für Mieterwechsel in diesem Objekt: [{ key, phase, title, anchor, days }]; leer = Standard
-  changeChecklist Json?
 }
 
 // Untergemeinschaft einer WEG (#42), z. B. Vorderhaus/Hinterhaus. Kosten,
@@ -452,32 +452,34 @@ model Unit {
 }
 
 model Meter {
-  id              String         @id @default(cuid())
-  tenantId        String
+  id               String         @id @default(cuid())
+  tenantId         String
   // Einheit oder, für Haupt- und Allgemeinzähler, direkt das Objekt (#162)
-  unitId          String?
-  unit            Unit?          @relation(fields: [unitId], references: [id], onDelete: Cascade)
-  propertyId      String?
-  property        Property?      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unitId           String?
+  unit             Unit?          @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  propertyId       String?
+  property         Property?      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   // Haupt-/Allgemeinzähler eines Gebäudes (nur bei Zählern am Objekt); Zähler einer Einheit gehören zu deren Gebäude
-  buildingId      String?
-  building        Building?      @relation(fields: [buildingId], references: [id], onDelete: SetNull)
-  type            MeterType
-  serialNo        String
-  readings        MeterReading[]
+  buildingId       String?
+  building         Building?      @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  type             MeterType
+  serialNo         String
+  readings         MeterReading[]
   // Zählerwechsel (#141): Ein-/Ausbau und Vorgänger; Start-/Endstand sind Ablesungen an diesen Tagen
-  installedAt     DateTime?
-  removedAt       DateTime?
-  replacesId      String?        @unique
-  replaces        Meter?         @relation("MeterExchange", fields: [replacesId], references: [id], onDelete: SetNull)
-  replacedBy      Meter?         @relation("MeterExchange")
+  installedAt      DateTime?
+  removedAt        DateTime?
+  replacesId       String?        @unique
+  replaces         Meter?         @relation("MeterExchange", fields: [replacesId], references: [id], onDelete: SetNull)
+  replacedBy       Meter?         @relation("MeterExchange")
   // Zählerübersicht (#145): Eichfrist bis; Funk-ID für Gateways (#146), Zuordnung auch über serialNo
-  calibratedUntil DateTime?
-  radioId         String?
+  calibratedUntil  DateTime?
+  radioId          String?
+  // Marktlokations-ID (MaLo, 11 Ziffern) für Strom und Gas (#340)
+  marketLocationId String?
   // Einbauort und Schlagworte (#162), z. B. „Waschkeller“, „Gartenwasser“
-  location        String?
-  tags            String[]       @default([])
-  createdAt       DateTime       @default(now())
+  location         String?
+  tags             String[]       @default([])
+  createdAt        DateTime       @default(now())
 
   @@index([tenantId])
   @@index([unitId])
