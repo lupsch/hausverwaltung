@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { actingTenantId } from "@/lib/acting-tenant";
 import { prisma } from "@/lib/prisma";
 import { readFile } from "@/lib/storage";
+import { nativePreview } from "@/lib/preview-mime";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -41,7 +42,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
       // Dokumente können aus fremden Mails stammen (#52): keine Skripte unter unserer Origin.
       "X-Content-Type-Options": "nosniff",
-      "Content-Security-Policy": "sandbox",
+      // PDF und Rasterbilder zeigt der Browser selbst an (in der Sandbox zeigt Chrome keine PDFs)
+      ...(nativePreview(doc.mime) ? {} : { "Content-Security-Policy": "sandbox" }),
     },
   });
 }

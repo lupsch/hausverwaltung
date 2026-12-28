@@ -175,12 +175,14 @@ export default async function DocumentsPage({
               </TableHeader>
               <DataBody colSpan={6}>
                 {documents.map((d) => {
-                  const linked = [
-                    d.property?.name,
-                    d.unit?.label,
-                    d.person ? `${d.person.firstName} ${d.person.lastName}`.trim() : null,
+                  // genaueste Zuordnung zuerst (Vorgang, Person, Einheit), das Objekt darunter
+                  const linkParts = [
                     linkLabel.get(documentLinkOf(d)),
-                  ].filter(Boolean).join(" · ");
+                    d.person ? `${d.person.firstName} ${d.person.lastName}`.trim() : null,
+                    d.unit?.label,
+                    d.property?.name,
+                  ].filter((x): x is string => !!x);
+                  const linked = linkParts.join(" · ");
                   return (
                     <DataRow
                       key={d.id}
@@ -192,12 +194,12 @@ export default async function DocumentsPage({
                         date: d.createdAt.getTime(),
                       }}
                     >
-                      <TableCell className="font-medium">
-                        <span className="flex items-center gap-2">
-                          <FileText className="size-4 text-muted-foreground" />
-                          {d.name}
-                          {d.eInvoice && <Badge variant="secondary">{t("documents.eInvoice")}</Badge>}
-                          {d.ocrAt && <Badge variant="outline">{t("ocr.badge")}</Badge>}
+                      <TableCell className="max-w-[26rem] font-medium">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <FileText className="size-4 shrink-0 text-muted-foreground" />
+                          <DocumentPreview id={d.id} name={d.name} mime={d.mime} label={d.name} />
+                          {d.eInvoice && <Badge variant="secondary" className="shrink-0">{t("documents.eInvoice")}</Badge>}
+                          {d.ocrAt && <Badge variant="outline" className="shrink-0">{t("ocr.badge")}</Badge>}
                         </span>
                         {(d.invoiceNo || d.invoiceTotal != null) && (
                           <span className="mt-0.5 block text-xs text-muted-foreground">
@@ -208,12 +210,20 @@ export default async function DocumentsPage({
                         )}
                       </TableCell>
                       <TableCell>{t(`documentCategory.${d.category}`)}</TableCell>
-                      <TableCell className="text-muted-foreground">{linked || t("common.none")}</TableCell>
+                      <TableCell className="max-w-56 text-muted-foreground" title={linked || undefined}>
+                        {linkParts.length ? (
+                          <>
+                            <span className="block truncate text-foreground">{linkParts[0]}</span>
+                            {linkParts.length > 1 && <span className="block truncate text-xs">{linkParts.slice(1).join(" · ")}</span>}
+                          </>
+                        ) : (
+                          t("common.none")
+                        )}
+                      </TableCell>
                       <TableCell className="text-right text-muted-foreground">{fmtSize(d.size)}</TableCell>
-                      <TableCell>{date(d.createdAt, df)}</TableCell>
+                      <TableCell className="whitespace-nowrap">{date(d.createdAt, df)}</TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-1">
-                          <DocumentPreview id={d.id} name={d.name} mime={d.mime} />
                           {/* Texterkennung (#148) */}
                           {canWrite && ocrAvailable && !d.ocrAt && d.mime === "application/pdf" && <OcrButton id={d.id} />}
                           {canWrite && (

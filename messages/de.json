@@ -1229,6 +1229,7 @@
     "HOCH": "Hoch"
   },
   "documents": {
+    "openTab": "In neuem Tab öffnen",
     "title": "Dokumente",
     "subtitle": "Revisionssichere Ablage, Verträge, Rechnungen, E-Rechnungen",
     "upload": "Hochladen",

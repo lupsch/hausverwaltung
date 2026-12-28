@@ -1229,6 +1229,7 @@
     "HOCH": "Alta"
   },
   "documents": {
+    "openTab": "Abrir em nova aba",
     "title": "Documentos",
     "subtitle": "Arquivo auditável, contratos, faturas e faturas eletrônicas",
     "upload": "Enviar arquivo",

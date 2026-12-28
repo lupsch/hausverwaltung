@@ -1229,6 +1229,7 @@
     "HOCH": "High"
   },
   "documents": {
+    "openTab": "Open in new tab",
     "title": "Documents",
     "subtitle": "Audit-proof archive, contracts, invoices, e-invoices",
     "upload": "Upload",

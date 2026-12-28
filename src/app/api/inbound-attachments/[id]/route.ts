@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { actingTenantId } from "@/lib/acting-tenant";
 import { prisma } from "@/lib/prisma";
 import { readFile } from "@/lib/storage";
+import { nativePreview } from "@/lib/preview-mime";
 
 // Noch nicht übernommener Anhang einer eingehenden Mail (#52). Nur für die
 // Verwaltung, nicht für Portal-Rollen (die Mail selbst ist intern).
@@ -25,7 +26,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(att.name)}`,
       "X-Content-Type-Options": "nosniff",
       // Fremde Dateien (z. B. HTML/SVG) dürfen unter unserer Origin keine Skripte ausführen.
-      "Content-Security-Policy": "sandbox",
+      // PDF und Rasterbilder zeigt der Browser selbst an (in der Sandbox zeigt Chrome keine PDFs)
+      ...(nativePreview(att.mime) ? {} : { "Content-Security-Policy": "sandbox" }),
     },
   });
 }
