@@ -322,6 +322,8 @@ export function SortHead({
 export interface DataRowProps extends TableRowData {
   className?: string;
   children?: ReactNode;
+  /** Sprungziel (#…), z. B. aus einem Link auf genau diesen Eintrag; Ziel wird hervorgehoben */
+  id?: string;
 }
 
 /** Klick neben die Bedienelemente öffnet den Link in der ersten Spalte. */
@@ -335,9 +337,14 @@ function openRow(e: MouseEvent<HTMLTableRowElement>) {
 }
 
 /** Tabellenzeile mit Sortierwerten (`sort`), Suchtext (`search`) und Filterwerten (`filter`). */
-export function DataRow({ className, children }: DataRowProps) {
+export function DataRow({ className, children, id }: DataRowProps) {
   return (
-    <TableRow className={cn("has-[td:first-child_a[href^='/']]:cursor-pointer has-[[data-row-edit]]:cursor-pointer", className)} data-row="" onClick={openRow}>
+    <TableRow
+      id={id}
+      className={cn("has-[td:first-child_a[href^='/']]:cursor-pointer has-[[data-row-edit]]:cursor-pointer", id && "scroll-mt-24 target:bg-primary/10", className)}
+      data-row=""
+      onClick={openRow}
+    >
       {children}
     </TableRow>
   );

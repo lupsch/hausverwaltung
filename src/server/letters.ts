@@ -297,6 +297,9 @@ export async function submitLetter(tenantId: string, letterId: string, provider:
     test = !!cfg.epost.test;
   }
   await setLetterStatus(letter.id, "EINGEREICHT", statusText, { provider, providerId, sentAt: new Date(), options: { ...o, test } });
+  // abgelegt wird, was verschickt wurde: Anschreiben samt Anlagen (Dokumente, Person, Briefliste)
+  if (letter.attachments.length && !letter.fixedPdf)
+    await saveLetterPdf(tenantId, letter.id, pdf, { name: letter.document.name, personId: letter.personId, propertyId: letter.document.propertyId });
 }
 
 /** Status setzen und im Verlauf festhalten (#72). */

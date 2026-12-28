@@ -5,6 +5,7 @@ import { normalizePostalAddress, postalAddressError } from "@/lib/postal-address
 import { parseSalutation } from "@/lib/greeting";
 import { CONTRACT_KINDS } from "@/lib/contracts";
 import { parseAccountChoice } from "@/lib/cost-account";
+import { MEASURE_KINDS, MEASURE_TAX } from "@/lib/unit-file";
 
 // notice: Ergebnis des Postausgangs (#79) für die Rückmeldung im Dialog
 export type ActionState = { ok?: boolean; error?: string; notice?: "sent" | "queued" | "draft" | "failed"; info?: string; /** nach Erfolg dorthin wechseln */ href?: string };
@@ -670,6 +671,42 @@ export const appointmentSchema = z.object({
   end: optionalDate,
   location: optionalStr,
   propertyId: optionalStr,
+  unitId: optionalStr, // Einheit bzw. Mietvertrag, z. B. Übergabe oder Besichtigung
+  leaseId: optionalStr,
+  note: optionalStr,
+});
+
+// Maßnahme der Haus-/Wohnungsakte (API): unitId leer = am Haus; Prüfung von Ende/Verteilung in api-write
+export const measureSchema = z.object({
+  propertyId: optionalStr,
+  unitId: optionalStr,
+  title: z.string().trim().min(1).max(200),
+  kind: z.enum(MEASURE_KINDS),
+  component: optionalStr,
+  startDate: z.coerce.date(),
+  endDate: optionalDate,
+  contractorId: optionalStr,
+  ticketId: optionalStr,
+  tax: z.enum(MEASURE_TAX).default("SOFORT"),
+  spreadYears: z.coerce.number().int().optional(),
+  modernization: z
+    .union([z.boolean(), z.string()])
+    .optional()
+    .transform((v) => v === true || v === "true" || v === "on" || v === "1"),
+  note: optionalStr,
+});
+export const measureUpdateSchema = measureSchema.omit({ propertyId: true, unitId: true });
+
+export const measureCommentSchema = z.object({
+  measureId: z.string().min(1),
+  date: z.coerce.date(),
+  text: z.string().trim().min(1).max(5000),
+});
+
+export const measureCostSchema = z.object({
+  measureId: z.string().min(1),
+  date: z.coerce.date(),
+  amount: z.coerce.number().positive("amount: muss größer als 0 sein"),
   note: optionalStr,
 });
 

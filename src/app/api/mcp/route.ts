@@ -64,7 +64,7 @@ const TOOLS: Tool[] = [
   },
   {
     name: "list_leases",
-    description: "Alle Mietverträge mit Objekt, Einheit, Mieter (personIds, tenants, renters mit Renter-ID zum Entfernen), Kaltmiete, Mietminderungen (reductions, ändern über entity rent-reduction) und Laufzeit.",
+    description: "Alle Mietverträge mit Objekt, Einheit, Mieter (personIds, tenants, renters mit Renter-ID zum Entfernen), Kaltmiete, Mietminderungen (reductions, ändern über entity rent-reduction), Mietanpassungen (adjustments: Staffel/Index/Mieterhöhung mit Datum, neuer Kaltmiete, angewendet ja/nein; anlegen über entity adjustment) und Laufzeit.",
     inputSchema: obj({}),
     run: (p) => data.listLeases(p.tenantId),
   },
@@ -213,9 +213,15 @@ const TOOLS: Tool[] = [
   },
   {
     name: "list_appointments",
-    description: "Alle Termine (Besichtigung/Versammlung/Wartung/Frist) mit Start, Ende und Ort.",
+    description: "Alle Termine (Besichtigung/Versammlung/Wartung/Frist) mit Start, Ende, Ort, Objekt, Einheit (unitId) und Mietvertrag (leaseId). Anlegen/Ändern mit entity appointment; leaseId setzt Einheit und Objekt mit, null löst eine Verknüpfung.",
     inputSchema: obj({}),
     run: (p) => data.listAppointments(p.tenantId),
+  },
+  {
+    name: "list_measures",
+    description: "Maßnahmen der Haus- und Wohnungsakte (Instandhaltung, Modernisierung …) mit Kosten, Summe und Verlauf; unit null = am Haus. Optional propertyId oder unitId. Anlegen/Ändern mit entity measure {propertyId oder unitId, title, kind, startDate, endDate?, component?, contractorId?, ticketId?, tax (SOFORT|VERTEILT|HERSTELLUNG), spreadYears (2–5 bei VERTEILT), modernization, note}; Kosten mit entity measure-cost {measureId, date, amount, note?}, Verlauf mit measure-comment {measureId, date, text}.",
+    inputSchema: obj({ propertyId: str, unitId: str }),
+    run: (p, a) => data.listMeasures(p.tenantId, { propertyId: typeof a.propertyId === "string" ? a.propertyId : undefined, unitId: typeof a.unitId === "string" ? a.unitId : undefined }),
   },
   {
     name: "list_tasks",

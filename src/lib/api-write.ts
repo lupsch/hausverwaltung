@@ -1,5 +1,7 @@
 import type { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { resolveAppointmentLinks, type AppointmentLinks } from "@/lib/appointment-links";
+import { measureError } from "@/lib/unit-file";
 import { roleAllows, WRITE_ROLES, assignableRoles, canDeleteUser, type SessionUser } from "@/lib/rbac";
 import type { ApiPrincipal } from "@/lib/api-auth";
 import * as S from "@/lib/schemas";
@@ -36,7 +38,7 @@ type Def = {
   update?: z.ZodTypeAny; // fehlt → nicht aktualisierbar
   relations?: Record<string, string>; // Feld → Delegate für Tenant-Prüfung
   custom?: boolean; // Json-Feld `custom` erlaubt
-  special?: "lease" | "resolution" | "agenda" | "user" | "document" | "ticket" | "payment" | "cost" | "subcommunity" | "costAccount" | "costBooking" | "rentReduction";
+  special?: "lease" | "resolution" | "agenda" | "user" | "document" | "ticket" | "payment" | "cost" | "subcommunity" | "costAccount" | "costBooking" | "rentReduction" | "appointment" | "measure";
   upsertBy?: string[]; // Felder für Upsert-Where (statt create)
 };
 
@@ -133,7 +135,11 @@ export const REGISTRY: Record<string, Def> = {
   meeting: { model: "meeting", create: S.meetingCreateSchema, update: S.meetingUpdateSchema, relations: { propertyId: "property" } },
   agenda: { model: "agendaItem", create: S.agendaSchema, relations: { meetingId: "meeting" }, special: "agenda" },
   resolution: { model: "resolution", create: S.resolutionSchema, relations: { propertyId: "property", meetingId: "meeting", subcommunityId: "subcommunity" }, special: "resolution" },
-  appointment: { model: "appointment", create: S.appointmentSchema, update: S.appointmentSchema, relations: { propertyId: "property" } },
+  appointment: { model: "appointment", create: S.appointmentSchema, update: S.appointmentSchema, relations: { propertyId: "property", unitId: "unit", leaseId: "lease" }, special: "appointment" },
+  // Maßnahmen der Haus-/Wohnungsakte mit Kosten und Verlauf
+  measure: { model: "unitMeasure", create: S.measureSchema, update: S.measureUpdateSchema, relations: { propertyId: "property", unitId: "unit", contractorId: "contractor", ticketId: "ticket" }, special: "measure" },
+  "measure-cost": { model: "measureCost", create: S.measureCostSchema, relations: { measureId: "unitMeasure" } },
+  "measure-comment": { model: "measureComment", create: S.measureCommentSchema, relations: { measureId: "unitMeasure" } },
   task: { model: "task", create: S.taskSchema, update: S.taskSchema },
   contractor: { model: "contractor", create: S.contractorSchema, update: S.contractorSchema },
   ticket: {
@@ -306,6 +312,30 @@ export async function apiCreate(p: ApiPrincipal, entity: string, body: Record<st
     return { id: row.id };
   }
 
+  if (def.special === "appointment") {
+    const where = await resolveAppointmentLinks(tenantId, data as AppointmentLinks);
+    if ("error" in where) throw new ApiWriteError(where.error, 400);
+    const row = await db.appointment.create({ data: { ...data, ...where, tenantId } });
+    return { id: row.id };
+  }
+
+  if (def.special === "measure") {
+    // Einheit bestimmt das Objekt; ohne Einheit = Maßnahme am Haus
+    if (data.unitId) {
+      const unit = await db.unit.findFirst({ where: { id: data.unitId, tenantId }, select: { building: { select: { propertyId: true } } } });
+      if (data.propertyId && data.propertyId !== unit.building.propertyId) throw new ApiWriteError("unitId: gehört zu einem anderen Objekt", 400);
+      data.propertyId = unit.building.propertyId;
+    }
+    if (!data.propertyId) throw new ApiWriteError("propertyId oder unitId erforderlich", 400);
+    if (data.tax !== "VERTEILT") data.spreadYears = null;
+    const err = measureError(data as Parameters<typeof measureError>[0]);
+    if (err) throw new ApiWriteError(err, 400);
+    const row = await db.unitMeasure.create({ data: { ...data, tenantId } });
+    return { id: row.id };
+  }
+
+  if (def.model === "measureComment") data.authorName = p.name ?? null;
+
   if (def.special === "rentReduction") {
     const err = reductionError(data);
     if (err) throw new ApiWriteError(err, 400);
@@ -409,6 +439,30 @@ export async function apiUpdate(p: ApiPrincipal, entity: string, id: string, bod
     } else if (method === "CUSTOM" && before.method !== "CUSTOM") {
       throw new ApiWriteError("unitShares: bei Schlüssel CUSTOM mindestens eine Einheit angeben", 400);
     }
+  }
+  if (def.special === "appointment" && ["propertyId", "unitId", "leaseId"].some((k) => body && k in body)) {
+    // Teil-Update: null/"" löst eine Verknüpfung; geprüft wird der zusammengeführte Stand
+    const cur = await db.appointment.findFirst({ where: { id, tenantId: p.tenantId }, select: { propertyId: true, unitId: true, leaseId: true } });
+    if (!cur) throw new ApiWriteError("Nicht gefunden", 404);
+    const has = (k: string) => !!body && k in body;
+    const val = (k: string) => ((body?.[k] as string | null | undefined) || null);
+    const leaseId = has("leaseId") ? val("leaseId") : cur.leaseId;
+    // ein neuer Vertrag bestimmt die Einheit, eine neue Einheit das Objekt
+    const unitId = has("unitId") ? val("unitId") : has("leaseId") ? null : cur.unitId;
+    const propertyId = has("propertyId") ? val("propertyId") : has("unitId") || has("leaseId") ? null : cur.propertyId;
+    const where = await resolveAppointmentLinks(p.tenantId, { propertyId, unitId, leaseId });
+    if ("error" in where) throw new ApiWriteError(where.error, 400);
+    if (!where.propertyId && !has("propertyId")) where.propertyId = cur.propertyId;
+    Object.assign(data, where);
+  }
+  if (def.special === "measure") {
+    for (const k of ["endDate", "component", "contractorId", "ticketId", "note", "spreadYears"]) if (body && k in body && data[k] === undefined) data[k] = null;
+    const cur = await db.unitMeasure.findFirst({ where: { id, tenantId: p.tenantId } });
+    if (!cur) throw new ApiWriteError("Nicht gefunden", 404);
+    const merged = { ...cur, ...data };
+    if (merged.tax !== "VERTEILT" && cur.spreadYears !== null) data.spreadYears = null;
+    const err = measureError({ ...merged, spreadYears: merged.tax === "VERTEILT" ? merged.spreadYears : null });
+    if (err) throw new ApiWriteError(err, 400);
   }
   let reductions: { leaseId: string; before: RentReductionLike[] } | null = null;
   if (def.special === "rentReduction") {

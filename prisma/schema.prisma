@@ -419,6 +419,7 @@ model Building {
 }
 
 model Unit {
+  appointments         Appointment[]
   id                   String               @id @default(cuid())
   tenantId             String
   label                String
@@ -644,6 +645,7 @@ model Owner {
 }
 
 model Lease {
+  appointments     Appointment[]
   id               String             @id @default(cuid())
   tenantId         String
   unitId           String
@@ -1590,6 +1592,10 @@ model Appointment {
   note       String?
   propertyId String?
   property   Property?       @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  unitId     String? // Einheit, z. B. Übergabe oder Besichtigung
+  unit       Unit?           @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  leaseId    String? // Mietvertrag, z. B. Übergabe beim Ein- oder Auszug
+  lease      Lease?          @relation(fields: [leaseId], references: [id], onDelete: SetNull)
   persons    Person[] // Teilnehmer (#74)
   documents  Document[] // benötigte Unterlagen (#74)
   createdAt  DateTime        @default(now())

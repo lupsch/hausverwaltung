@@ -1517,6 +1517,9 @@
     "notConfigured": "Without ANTHROPIC_API_KEY the assistant only shows a metrics summary. Set the key for real AI answers."
   },
   "calendar": {
+    "unit": "Unit",
+    "lease": "Lease",
+    "leaseFrom": "from {date}",
     "prev": "Previous month",
     "next": "Next month",
     "title": "Calendar",
@@ -1753,7 +1756,7 @@
     "pingenStaging": "Test environment",
     "attachments": "Enclosures",
     "attachmentsHint": "PDF only. Appended after the letter when sent (A4, duplex starts on a new sheet).",
-    "autoRefresh": "Update letter status automatically every day",
+    "autoRefresh": "Update letter status automatically (hourly while letters are in transit)",
     "statusHistory": "Status history",
     "epostHint": "Deutsche Post E-POSTBUSINESS API: vendor ID, EKP (customer number), password and secret from the activation. Requires a contract with Deutsche Post.",
     "vendorId": "Vendor ID",

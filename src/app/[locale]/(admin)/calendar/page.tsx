@@ -53,6 +53,8 @@ export default async function CalendarPage({
       where: { tenantId, start: { gte: first, lte: last } },
       include: {
         property: { select: { name: true } },
+        unit: { select: { label: true } },
+        lease: { select: { id: true, renters: { select: { person: { select: { firstName: true, lastName: true } } } } } },
         persons: { select: { id: true, firstName: true, lastName: true }, orderBy: { lastName: "asc" } },
         documents: { select: { id: true, name: true }, orderBy: { name: "asc" } },
       },
@@ -62,7 +64,23 @@ export default async function CalendarPage({
       where: { tenantId, date: { gte: first, lte: last } },
       include: { property: { select: { name: true } } },
     }),
-    prisma.property.findMany({ where: { tenantId }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    prisma.property.findMany({
+      where: { tenantId }, orderBy: { name: "asc" },
+      select: {
+        id: true, name: true,
+        buildings: {
+          select: {
+            units: {
+              orderBy: { label: "asc" },
+              select: {
+                id: true, label: true,
+                leases: { orderBy: { startDate: "desc" }, select: { id: true, startDate: true, renters: { select: { person: { select: { firstName: true, lastName: true } } } } } },
+              },
+            },
+          },
+        },
+      },
+    }),
     prisma.person.findMany({ where: { tenantId }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }], select: { id: true, firstName: true, lastName: true } }),
     prisma.document.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" }, take: 500, select: { id: true, name: true } }),
     loadDeadlines(tenantId, first, last, writer),
@@ -81,6 +99,12 @@ export default async function CalendarPage({
   const documentOpts = documents.map((d) => ({ value: d.id, label: d.name }));
 
   const propertyOpts = properties.map((p) => ({ value: p.id, label: p.name }));
+  const names = (rs: { person: { firstName: string; lastName: string } }[]) => rs.map((r) => `${r.person.firstName} ${r.person.lastName}`.trim()).join(", ");
+  const unitList = properties.flatMap((p) => p.buildings.flatMap((b) => b.units.map((u) => ({ ...u, property: p.name }))));
+  const unitOpts = unitList.map((u) => ({ value: u.id, label: `${u.property} · ${u.label}` }));
+  const leaseOpts = unitList.flatMap((u) =>
+    u.leases.map((l) => ({ value: l.id, label: `${u.property} · ${u.label} · ${names(l.renters) || "—"} (${t("calendar.leaseFrom", { date: date(l.startDate, df) })})` })),
+  );
 
   const events: CalEvent[] = [
     ...allAppointments.map((a) => ({ id: a.id, date: a.start, label: `${a.title}${a.property ? ` · ${a.property.name}` : ""}`, group: "appointment" as const, href: `#termin-${a.id}` })),
@@ -137,7 +161,7 @@ export default async function CalendarPage({
           <h1 className="text-2xl font-semibold tracking-tight">{t("calendar.title")}</h1>
           <p className="text-sm text-muted-foreground">{t("calendar.subtitle")}</p>
         </div>
-        <AppointmentDialog properties={propertyOpts} persons={personOpts} documents={documentOpts} />
+        <AppointmentDialog properties={propertyOpts} units={unitOpts} leases={leaseOpts} persons={personOpts} documents={documentOpts} />
       </div>
 
       <Card>
@@ -249,7 +273,16 @@ export default async function CalendarPage({
                     <div className="text-xs text-muted-foreground">
                       {date(a.start, df)}
                       {a.property ? ` · ${a.property.name}` : ""}
+                      {a.unit ? ` · ${a.unit.label}` : ""}
                       {a.location ? ` · ${a.location}` : ""}
+                      {a.lease && (
+                        <>
+                          {" · "}
+                          <Link href={`/leases/${a.lease.id}`} className="hover:underline" data-testid="appointment-lease">
+                            {t("calendar.lease")}: {names(a.lease.renters) || "—"}
+                          </Link>
+                        </>
+                      )}
                     </div>
                     {(a.persons.length > 0 || a.documents.length > 0) && (
                       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
@@ -270,6 +303,8 @@ export default async function CalendarPage({
                 <div className="flex items-center gap-1">
                   <AppointmentDialog
                     properties={propertyOpts}
+                    units={unitOpts}
+                    leases={leaseOpts}
                     persons={personOpts}
                     documents={documentOpts}
                     appointment={{
@@ -280,6 +315,8 @@ export default async function CalendarPage({
                       end: a.end ? a.end.toISOString() : null,
                       location: a.location,
                       propertyId: a.propertyId,
+                      unitId: a.unitId,
+                      leaseId: a.leaseId,
                       note: a.note,
                       personIds: a.persons.map((p) => p.id),
                       documentIds: a.documents.map((d) => d.id),

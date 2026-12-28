@@ -1517,6 +1517,9 @@
     "notConfigured": "Sem ANTHROPIC_API_KEY, o assistente exibe apenas um resumo de métricas. Configure a chave para obter respostas de IA."
   },
   "calendar": {
+    "unit": "Unidade",
+    "lease": "Contrato de locação",
+    "leaseFrom": "desde {date}",
     "prev": "Mês anterior",
     "next": "Próximo mês",
     "title": "Calendário",
@@ -1753,7 +1756,7 @@
     "pingenStaging": "Ambiente de teste",
     "attachments": "Anexos",
     "attachmentsHint": "Somente PDF. Anexados após a carta no envio (A4, em frente e verso começa numa nova folha).",
-    "autoRefresh": "Atualizar o status das cartas automaticamente todos os dias",
+    "autoRefresh": "Atualizar o status das cartas automaticamente (a cada hora enquanto houver cartas a caminho)",
     "statusHistory": "Histórico de status",
     "epostHint": "API E-POSTBUSINESS da Deutsche Post: Vendor ID, EKP (número de cliente), senha e secret da ativação. Requer contrato com a Deutsche Post.",
     "vendorId": "Vendor ID",

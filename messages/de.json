@@ -1517,6 +1517,9 @@
     "notConfigured": "Ohne ANTHROPIC_API_KEY zeigt der Assistent nur eine Kennzahlen-Zusammenfassung. Setzen Sie den Schlüssel für echte KI-Antworten."
   },
   "calendar": {
+    "unit": "Einheit",
+    "lease": "Mietvertrag",
+    "leaseFrom": "ab {date}",
     "prev": "Voriger Monat",
     "next": "Nächster Monat",
     "title": "Kalender",
@@ -1753,7 +1756,7 @@
     "pingenStaging": "Testumgebung",
     "attachments": "Anlagen",
     "attachmentsHint": "Nur PDF. Werden beim Versand hinter den Brief gehängt (A4, bei Duplex ab neuem Blatt).",
-    "autoRefresh": "Briefstatus täglich automatisch aktualisieren",
+    "autoRefresh": "Briefstatus automatisch aktualisieren (stündlich, solange Briefe unterwegs sind)",
     "statusHistory": "Statusverlauf",
     "epostHint": "E-POSTBUSINESS-API der Deutschen Post: Vendor-ID, EKP (Kundennummer), Passwort und Secret aus der Freischaltung. Erfordert einen Vertrag mit der Deutschen Post.",
     "vendorId": "Vendor-ID",

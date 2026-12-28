@@ -116,7 +116,7 @@ describe("rent-reduction über API/MCP (#265)", () => {
     db.lease.findMany.mockResolvedValue([{
       id: "l1", unitId: "e1", unit: { label: "WE 1", building: { property: { name: "Haus" } } }, renters: [], components: [],
       rentCold: "500", personCount: 1, paymentReference: null, startDate: new Date("2026-01-01"), endDate: null, custom: null,
-      reductions: [{ ...cur, pct: "20.00" }],
+      reductions: [{ ...cur, pct: "20.00" }], adjustments: [],
     }]);
     expect((await listLeases("t1"))[0].reductions).toEqual([{ id: "r1", from: "2026-03-01", to: "2026-04-30", pct: 20, amount: null, warm: true, reason: "Schimmel" }]);
   });

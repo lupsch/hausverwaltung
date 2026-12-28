@@ -17,6 +17,8 @@ export type AppointmentInput = {
   end: string | null;
   location: string | null;
   propertyId: string | null;
+  unitId: string | null;
+  leaseId: string | null;
   note: string | null;
   personIds: string[];
   documentIds: string[];
@@ -28,12 +30,16 @@ const dtLocal = (iso?: string | null) => (iso ? iso.slice(0, 16) : undefined);
 
 export function AppointmentDialog({
   properties,
+  units = [],
+  leases = [],
   persons,
   documents,
   defaultDate,
   appointment,
 }: {
   properties: Opt[];
+  units?: Opt[]; // Einheit, z. B. Übergabe oder Besichtigung
+  leases?: Opt[]; // Mietvertrag; bestimmt Einheit und Objekt
   persons: Opt[]; // Teilnehmer (#74)
   documents: Opt[]; // Unterlagen (#74)
   defaultDate?: string;
@@ -77,6 +83,22 @@ export function AppointmentDialog({
         defaultValue={appointment?.propertyId ?? ""}
         options={[{ value: "", label: t("common.none") }, ...properties]}
       />
+      {units.length > 0 && (
+        <SelectField
+          name="unitId"
+          label={t("calendar.unit")}
+          defaultValue={appointment?.unitId ?? ""}
+          options={[{ value: "", label: t("common.none") }, ...units]}
+        />
+      )}
+      {leases.length > 0 && (
+        <SelectField
+          name="leaseId"
+          label={t("calendar.lease")}
+          defaultValue={appointment?.leaseId ?? ""}
+          options={[{ value: "", label: t("common.none") }, ...leases]}
+        />
+      )}
       <MultiSelectField name="personIds" label={t("calendar.persons")} options={persons} defaultValues={appointment?.personIds} />
       <MultiSelectField name="documentIds" label={t("calendar.documents")} options={documents} defaultValues={appointment?.documentIds} />
       <TextAreaField name="note" label={t("fields.note")} defaultValue={appointment?.note ?? undefined} />

@@ -497,7 +497,7 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
                     const lines = l.recipient.split("\n");
                     const test = (l.options as { test?: boolean } | null)?.test;
                     return (
-                      <DataRow key={l.id} sort={{ to: lines[0], subject: l.subject, shipping: l.status, date: (l.sentAt ?? l.createdAt).getTime() }} search={`${l.recipient} ${l.subject}`} filter={{ status: l.status }}>
+                      <DataRow key={l.id} id={`brief-${l.id}`} sort={{ to: lines[0], subject: l.subject, shipping: l.status, date: (l.sentAt ?? l.createdAt).getTime() }} search={`${l.recipient} ${l.subject}`} filter={{ status: l.status }}>
                         <TableCell className="font-medium">
                           {l.person ? (
                             <Link href={`/persons/${l.person.id}`} className="hover:underline">{lines[0]}</Link>

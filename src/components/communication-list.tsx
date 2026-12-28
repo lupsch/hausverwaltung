@@ -47,7 +47,7 @@ export async function CommunicationCard({ tenantId, role, persons, df }: { tenan
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 font-medium">
                     <FileText className="size-4 shrink-0 text-muted-foreground" />
-                    <Link href="/communication?box=letters" className="truncate hover:underline">{c.subject}</Link>
+                    <Link href={`/communication?box=letters#brief-${c.id}`} className="truncate hover:underline">{c.subject}</Link>
                   </div>
                   <div className="text-xs text-muted-foreground">{dateTime(c.date, df)} · {t("persons.letter")}</div>
                 </div>
