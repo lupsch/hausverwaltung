@@ -2390,6 +2390,12 @@
     "runningWarning": "{count, plural, one {One tenant change is} other {# tenant changes are}} running in this property. Open template items can be updated as well; done and own items stay."
   },
   "unitFile": {
+    "secLand": "Land register",
+    "secOverview": "Overview",
+    "secFeatures": "Features",
+    "secNumbers": "Figures",
+    "secMeasures": "Measures",
+    "secFiles": "Documents & photos",
     "title": "Unit file",
     "yes": "Yes",
     "no": "No",

@@ -1,4 +1,5 @@
 import { Fold } from "@/components/fold";
+import { FileSection, FileSectionBar } from "@/components/file-sections";
 import { UnitYearsCard, UnitsCompareCard } from "@/components/unit-years";
 import { MeasureYearFilter } from "@/components/measure-year-filter";
 import { DocumentPreview } from "@/components/document-preview";
@@ -185,6 +186,19 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
   const dossier = unitId && canWrite ? await loadUnitDossier(tenantId, unitId) : null;
   const listing = dossier ? await listingFor(dossier, fmt.currency) : null;
 
+  // Reiter statt langer Kartenliste
+  const hasNumbers = isUnit ? !!(dossier && unit) : canWrite;
+  const sectionTabs = [
+    ...(isUnit ? [{ id: "overview", label: t("unitFile.secOverview") }] : []),
+    { id: "features", label: t("unitFile.secFeatures") },
+    ...(hasNumbers ? [{ id: "numbers", label: t("unitFile.secNumbers") }] : []),
+    ...(!isUnit ? [{ id: "land", label: t("unitFile.secLand") }] : []),
+    { id: "measures", label: t("unitFile.secMeasures"), count: measures.length },
+    { id: "files", label: t("unitFile.secFiles"), count: documents.length + photos.length },
+  ];
+  const sectionIds = sectionTabs.map((x) => x.id);
+  const fb = sectionIds[0]; // Hausakte ohne Überblick: beginnt mit Ausstattung
+
   return (
     <div className="space-y-6">
       {isUnit && (
@@ -205,109 +219,129 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
           )}
         </div>
       )}
-      <Fold id={`${isUnit ? "unit" : "house"}-features`}>
-      {isUnit ? (
-        <FeaturesCard
+      <FileSectionBar fallback={fb} tabs={sectionTabs} />
+      {isUnit && (
+      <FileSection id="overview" ids={sectionIds} fallback={fb} className="grid items-start gap-6 space-y-0 lg:grid-cols-2">
+        {isUnit && <Fold id="unit-status"><HouseStatusCard measures={measures} house={false} df={fmt.df} /></Fold>}
+        {dossier && <Fold id="unit-economics"><EconomicsCard e={dossier.economics} m={m} /></Fold>}
+      </FileSection>
+      )}
+      <FileSection id="features" ids={sectionIds} fallback={fb}>
+        <Fold id={`${isUnit ? "unit" : "house"}-features`}>
+        {isUnit ? (
+          <FeaturesCard
+            scope={scope}
+            own={own("unit")}
+            {...withHouseFeatures(own("unit"), (unit!.building.property.features as Features) ?? {})}
+            groups={FEATURE_GROUPS}
+            editGroups={UNIT_FEATURE_GROUPS}
+            canWrite={canWrite}
+            df={fmt.df}
+          />
+        ) : (
+          <FeaturesCard
+            scope={scope}
+            own={own("property")}
+            features={own("property")}
+            inherited={[]}
+            groups={PROPERTY_FEATURE_GROUPS}
+            wohnlage={property!.wohnlage}
+            canWrite={canWrite}
+            df={fmt.df}
+          />
+        )}
+        </Fold>
+        {dossier && listing && (
+          <Fold id="unit-listing" defaultOpen={false}><ListingCard unitId={dossier.unit.id} text={listing.text} edited={dossier.listingText != null} /></Fold>
+        )}
+      </FileSection>
+      {hasNumbers && (
+        <FileSection id="numbers" ids={sectionIds} fallback={fb}>
+          {dossier && unit && (
+            <Fold id="unit-years"><UnitYearsCard tenantId={tenantId} propertyId={unit.building.propertyId} unitId={dossier.unit.id} fmt={fmt} /></Fold>
+          )}
+          {!isUnit && canWrite && <Fold id="house-units-compare"><UnitsCompareCard tenantId={tenantId} propertyId={scope.propertyId} fmt={fmt} /></Fold>}
+        </FileSection>
+      )}
+      {!isUnit && (
+        <FileSection id="land" ids={sectionIds} fallback={fb}>
+          <Fold id="house-land-register"><LandRegisterCard propertyId={scope.propertyId} tenantId={tenantId} canWrite={canWrite} fmt={fmt} /></Fold>
+        </FileSection>
+      )}
+      <FileSection id="measures" ids={sectionIds} fallback={fb}>
+        {!isUnit && <Fold id="house-status"><HouseStatusCard measures={measures} house df={fmt.df} /></Fold>}
+        <Fold id={`${isUnit ? "unit" : "house"}-measures`}>
+        <MeasuresCard
           scope={scope}
-          own={own("unit")}
-          {...withHouseFeatures(own("unit"), (unit!.building.property.features as Features) ?? {})}
-          groups={FEATURE_GROUPS}
-          editGroups={UNIT_FEATURE_GROUPS}
+          measures={measures}
+          canWrite={canWrite}
+          fmt={fmt}
+          payOpts={payOpts}
+          ctx={ctx}
+        />
+        </Fold>
+      </FileSection>
+      <FileSection id="files" ids={sectionIds} fallback={fb}>
+        <Fold id={`${isUnit ? "unit" : "house"}-photos`}>
+        <PhotosCard
+          scope={scope}
+          photos={photos}
+          plans={plans}
+          measures={measures.filter((x) => isUnit || !x.unitId).map((x) => ({ value: x.id, label: x.title }))}
           canWrite={canWrite}
           df={fmt.df}
         />
-      ) : (
-        <FeaturesCard
-          scope={scope}
-          own={own("property")}
-          features={own("property")}
-          inherited={[]}
-          groups={PROPERTY_FEATURE_GROUPS}
-          wohnlage={property!.wohnlage}
-          canWrite={canWrite}
-          df={fmt.df}
-        />
-      )}
-      </Fold>
-      {!isUnit && <Fold id="house-land-register" defaultOpen={false}><LandRegisterCard propertyId={scope.propertyId} tenantId={tenantId} canWrite={canWrite} fmt={fmt} /></Fold>}
-      {dossier && <Fold id="unit-economics"><EconomicsCard e={dossier.economics} m={m} /></Fold>}
-      {dossier && unit && (
-        <Fold id="unit-years"><UnitYearsCard tenantId={tenantId} propertyId={unit.building.propertyId} unitId={dossier.unit.id} fmt={fmt} /></Fold>
-      )}
-      {!isUnit && canWrite && <Fold id="house-units-compare"><UnitsCompareCard tenantId={tenantId} propertyId={scope.propertyId} fmt={fmt} /></Fold>}
-      {dossier && listing && (
-        <Fold id="unit-listing" defaultOpen={false}><ListingCard unitId={dossier.unit.id} text={listing.text} edited={dossier.listingText != null} /></Fold>
-      )}
-      <Fold id={`${isUnit ? "unit" : "house"}-status`}><HouseStatusCard measures={measures} house={!isUnit} df={fmt.df} /></Fold>
-      <Fold id={`${isUnit ? "unit" : "house"}-measures`}>
-      <MeasuresCard
-        scope={scope}
-        measures={measures}
-        canWrite={canWrite}
-        fmt={fmt}
-        payOpts={payOpts}
-        ctx={ctx}
-      />
-      </Fold>
-      <Fold id={`${isUnit ? "unit" : "house"}-photos`}>
-      <PhotosCard
-        scope={scope}
-        photos={photos}
-        plans={plans}
-        measures={measures.filter((x) => isUnit || !x.unitId).map((x) => ({ value: x.id, label: x.title }))}
-        canWrite={canWrite}
-        df={fmt.df}
-      />
-      </Fold>
-      <Fold id={`${isUnit ? "unit" : "house"}-documents`}>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <FileText className="size-4" />
-            {t("unitFile.documents")}
-          </CardTitle>
-          {/* #338: direkt hier hochladen, Zuordnung zu Wohnung bzw. Haus automatisch */}
-          {canWrite && (
-            <DocumentDialog
-              properties={[]}
-              units={[]}
-              persons={[]}
-              dropTarget
-              preset={isUnit ? { link: "", propertyId: unit!.building.propertyId, unitId: scope.unitId } : { link: "", propertyId: scope.propertyId }}
-            />
-          )}
-        </CardHeader>
-        <CardContent className="text-sm">
-          {documents.length === 0 ? (
-            <p className="text-muted-foreground">{t("unitFile.noDocuments")}</p>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {[...new Set(documents.map((d) => d.category))].map((cat) => (
-                <div key={cat}>
-                  <h3 className="mb-1 font-medium">
-                    {t(`documentCategory.${cat}`)}
-                  </h3>
-                  <ul className="space-y-0.5">
-                    {documents
-                      .filter((d) => d.category === cat)
-                      .map((d) => (
-                        <li key={d.id} className="flex gap-2">
-                          <span className="w-12 shrink-0 text-muted-foreground">
-                            {d.createdAt.getUTCFullYear()}
-                          </span>
-                          <DocumentPreview id={d.id} name={d.name} label={<span className="truncate">
-                            {d.name}
-                          </span>} />
-                        </li>
-                      ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      </Fold>
+        </Fold>
+        <Fold id={`${isUnit ? "unit" : "house"}-documents`}>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FileText className="size-4" />
+              {t("unitFile.documents")}
+            </CardTitle>
+            {/* #338: direkt hier hochladen, Zuordnung zu Wohnung bzw. Haus automatisch */}
+            {canWrite && (
+              <DocumentDialog
+                properties={[]}
+                units={[]}
+                persons={[]}
+                dropTarget
+                preset={isUnit ? { link: "", propertyId: unit!.building.propertyId, unitId: scope.unitId } : { link: "", propertyId: scope.propertyId }}
+              />
+            )}
+          </CardHeader>
+          <CardContent className="text-sm">
+            {documents.length === 0 ? (
+              <p className="text-muted-foreground">{t("unitFile.noDocuments")}</p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {[...new Set(documents.map((d) => d.category))].map((cat) => (
+                  <div key={cat}>
+                    <h3 className="mb-1 font-medium">
+                      {t(`documentCategory.${cat}`)}
+                    </h3>
+                    <ul className="space-y-0.5">
+                      {documents
+                        .filter((d) => d.category === cat)
+                        .map((d) => (
+                          <li key={d.id} className="flex gap-2">
+                            <span className="w-12 shrink-0 text-muted-foreground">
+                              {d.createdAt.getUTCFullYear()}
+                            </span>
+                            <DocumentPreview id={d.id} name={d.name} label={<span className="truncate">
+                              {d.name}
+                            </span>} />
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        </Fold>
+      </FileSection>
     </div>
   );
 }

@@ -2390,6 +2390,12 @@
     "runningWarning": "{count, plural, one {Ein Mieterwechsel läuft} other {# Mieterwechsel laufen}} in diesem Objekt. Offene Punkte aus der Vorlage lassen sich mit anpassen; erledigte und eigene Punkte bleiben."
   },
   "unitFile": {
+    "secLand": "Grundbuch",
+    "secOverview": "Überblick",
+    "secFeatures": "Ausstattung",
+    "secNumbers": "Zahlen",
+    "secMeasures": "Maßnahmen",
+    "secFiles": "Dokumente & Fotos",
     "title": "Akte der Einheit",
     "yes": "Ja",
     "no": "Nein",

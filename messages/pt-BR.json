@@ -2390,6 +2390,12 @@
     "runningWarning": "{count, plural, one {Uma troca de inquilino está} other {# trocas de inquilino estão}} em andamento neste imóvel. Itens abertos do modelo podem ser ajustados; itens concluídos e próprios permanecem."
   },
   "unitFile": {
+    "secLand": "Registro de imóveis",
+    "secOverview": "Visão geral",
+    "secFeatures": "Características",
+    "secNumbers": "Números",
+    "secMeasures": "Medidas",
+    "secFiles": "Documentos e fotos",
     "title": "Pasta da unidade",
     "yes": "Sim",
     "no": "Não",
