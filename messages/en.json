@@ -834,7 +834,7 @@
     "notConfiguredHint": "To connect bank accounts, set up bank sync in the settings first.",
     "autoSync": "Sync automatically (daily)",
     "autoSyncHint": "Connected accounts are synced once a day in the background.",
-    "lastAutoSync": "Last automatic sync: {date}.",
+    "lastAutoSync": "Last successful fetch: {date}.",
     "keyKept": "••••••••",
     "balanceAt": "as of {date}"
   },

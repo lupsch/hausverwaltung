@@ -834,7 +834,7 @@
     "notConfiguredHint": "Para conectar contas bancárias, configure primeiro a sincronização bancária nas configurações.",
     "autoSync": "Sincronizar automaticamente (diariamente)",
     "autoSyncHint": "As contas conectadas são sincronizadas uma vez por dia em segundo plano.",
-    "lastAutoSync": "Última sincronização automática: {date}.",
+    "lastAutoSync": "Última busca bem-sucedida: {date}.",
     "keyKept": "••••••••",
     "balanceAt": "em {date}"
   },

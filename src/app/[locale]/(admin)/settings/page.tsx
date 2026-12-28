@@ -245,7 +245,14 @@ export default async function SettingsPage() {
   }
   if (isAdmin) {
     // Bank-Sync-Konfiguration + täglicher Auto-Sync (#53/#54), aus den Finanzen hierher verschoben
-    const bank = await prisma.bankConnector.findUnique({ where: { tenantId: user.tenantId } });
+    const bank = await prisma.bankConnector.findUnique({
+      where: { tenantId: user.tenantId },
+      include: { links: { select: { lastSyncAt: true, lastError: true, lastErrorAt: true, account: { select: { name: true } } } } },
+    });
+    const bankDf = await getDateLocale(await getLocale());
+    // Erfolgreich = ältester erfolgreiche Abruf aller Konten; „Zuletzt automatisch“ zählt auch gescheiterte Versuche
+    const okDates = bank?.links.map((l) => l.lastSyncAt).filter((d): d is Date => !!d) ?? [];
+    const lastOk = okDates.length === bank?.links.length && okDates.length ? new Date(Math.min(...okDates.map(Number))) : null;
     tabs.push({
       value: "bank",
       label: t("settings.tabBank"),
@@ -266,7 +273,10 @@ export default async function SettingsPage() {
               bank
                 ? {
                     applicationId: bank.applicationId, baseUrl: bank.baseUrl, psuType: bank.psuType, autoSync: bank.autoSync,
-                    lastAutoSyncAt: bank.lastAutoSyncAt ? dateTime(bank.lastAutoSyncAt, await getDateLocale(await getLocale())) : null,
+                    lastOkAt: lastOk ? dateTime(lastOk, bankDf) : null,
+                    errors: bank.links
+                      .filter((l) => l.lastError)
+                      .map((l) => ({ account: l.account.name, error: l.lastError!, date: dateTime(l.lastErrorAt, bankDf) })),
                   }
                 : null
             }

@@ -13,7 +13,15 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-type Connector = { applicationId: string; baseUrl: string | null; psuType: string; autoSync: boolean; lastAutoSyncAt: string | null };
+type Connector = {
+  applicationId: string;
+  baseUrl: string | null;
+  psuType: string;
+  autoSync: boolean;
+  /** ältester erfolgreiche Abruf aller verbundenen Konten */
+  lastOkAt: string | null;
+  errors: { account: string; error: string; date: string }[];
+};
 
 /** Bank-Connector (Enable Banking) + täglicher Auto-Sync, in den Einstellungen (#53/#54, nur Admin). */
 export function BankConnectorConfig({ connector, redirectUrl }: { connector: Connector | null; redirectUrl: string }) {
@@ -71,8 +79,13 @@ export function BankConnectorConfig({ connector, redirectUrl }: { connector: Con
               <span className="font-medium">{t("autoSync")}</span>
               <span className="block text-xs text-muted-foreground">
                 {t("autoSyncHint")}
-                {connector?.lastAutoSyncAt && ` ${t("lastAutoSync", { date: connector.lastAutoSyncAt })}`}
+                {connector?.lastOkAt && ` ${t("lastAutoSync", { date: connector.lastOkAt })}`}
               </span>
+              {connector?.errors.map((e) => (
+                <span key={e.account} className="block text-xs text-destructive" data-testid="bank-settings-error">
+                  {e.account}: {t("lastError", { date: e.date, error: e.error })}
+                </span>
+              ))}
             </span>
           </label>
           <div className="flex items-center gap-3">

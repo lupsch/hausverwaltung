@@ -834,7 +834,7 @@
     "notConfiguredHint": "Zum Verbinden von Bankkonten zuerst Bank-Sync in den Einstellungen einrichten.",
     "autoSync": "Automatisch synchronisieren (täglich)",
     "autoSyncHint": "Verbundene Konten werden einmal pro Tag im Hintergrund synchronisiert.",
-    "lastAutoSync": "Zuletzt automatisch: {date}.",
+    "lastAutoSync": "Zuletzt erfolgreich abgerufen: {date}.",
     "keyKept": "••••••••",
     "balanceAt": "Stand {date}"
   },
