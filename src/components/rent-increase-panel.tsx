@@ -29,9 +29,13 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
   const df = await getDateLocale(locale);
   const lease = await prisma.lease.findFirst({
     where: { id: leaseId, tenantId },
-    select: { id: true, rentCold: true, rentColdStart: true, startDate: true, unit: { select: { type: true, building: { select: { property: { select: { rentCapPercent: true } } } } } }, adjustments: { orderBy: { effectiveDate: "asc" } } },
+    select: { id: true, rentCold: true, rentColdStart: true, startDate: true, endDate: true, unit: { select: { type: true, building: { select: { property: { select: { rentCapPercent: true } } } } } }, adjustments: { orderBy: { effectiveDate: "asc" } } },
   });
   if (!lease) return null;
+  // beendeter Vertrag: keine Vergleichsmiete und keine neue Erhöhung, nur die bisherigen Anpassungen
+  const today = new Date(new Date().toISOString().slice(0, 10));
+  const ended = !!lease.endDate && lease.endDate < today;
+  if (ended && !lease.adjustments.length) return null;
   // Mieterhöhung mit Zustimmung (#155): Versandstand/Zugang je Erhöhung, Vorschläge für den Dialog
   const increases = new Map(
     (await requestInfo(lease.adjustments)).map((info, i) => [lease.adjustments[i].id, info] as const),
@@ -44,7 +48,7 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
   const startRent = initialRent(Number(lease.rentCold), lease.adjustments, lease.rentColdStart);
   const capBaseGuess = capBaseFor(effectiveGuess, rentSteps, startRent);
   // Vergleichsmiete laut Mietspiegel (Issue 04); null bei Gewerbe, Staffel- oder Indexmiete
-  const rentCheck = await rentCheckForLease(tenantId, lease.id);
+  const rentCheck = ended ? null : await rentCheckForLease(tenantId, lease.id);
 
   return (
     <>
@@ -54,7 +58,7 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-base">{t("adjustment.title")}</CardTitle>
-          <div className="flex flex-wrap gap-2">
+          {!ended && <div className="flex flex-wrap gap-2">
             <RentIncreaseDialog
               leaseId={lease.id}
               effectiveGuess={iso(effectiveGuess)}
@@ -62,7 +66,7 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
               capPercent={lease.unit.building.property.rentCapPercent}
             />
             <AdjustmentDialog leaseId={lease.id} residential={residentialUnit(lease.unit.type)} />
-          </div>
+          </div>}
         </CardHeader>
         <CardContent className="p-0">
           {lease.adjustments.length === 0 ? (

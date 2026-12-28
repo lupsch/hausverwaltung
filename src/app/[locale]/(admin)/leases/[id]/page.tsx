@@ -462,7 +462,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
                   <TableCell className="text-right">{money(Number(c.amount), locale, currency)}</TableCell>
                   <TableCell>
                     <div className="flex justify-end">
-                      {!c.endDate && <ComponentAdjustDialog id={c.id} amount={Number(c.amount)} />}
+                      {!c.endDate && !(lease.endDate && lease.endDate < new Date(new Date().toISOString().slice(0, 10))) && <ComponentAdjustDialog id={c.id} amount={Number(c.amount)} />}
                       <DeleteButton action={deleteComponent} id={c.id} />
                     </div>
                   </TableCell>

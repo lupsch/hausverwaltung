@@ -328,7 +328,7 @@ export interface DataRowProps extends TableRowData {
 function openRow(e: MouseEvent<HTMLTableRowElement>) {
   const el = e.target as Element;
   // Klicks in Dialogen kommen über den React-Baum hier an, liegen aber nicht in der Zeile
-  if (e.defaultPrevented || !e.currentTarget.contains(el) || el.closest("a, button, input, select, textarea, label, form")) return;
+  if (e.defaultPrevented || !e.currentTarget.contains(el) || el.closest("a, button, input, select, textarea, label, form, details")) return;
   if (window.getSelection()?.toString()) return;
   // sonst Bearbeiten-Knopf der Zeile (#328), z. B. Kostenposition: am Handy nicht erst nach rechts scrollen
   (e.currentTarget.querySelector<HTMLAnchorElement>("td:first-child a[href^='/']") ?? e.currentTarget.querySelector<HTMLElement>("[data-row-edit]"))?.click();

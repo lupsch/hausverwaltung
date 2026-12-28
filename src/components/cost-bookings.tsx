@@ -5,11 +5,12 @@ import { CrudDialog } from "@/components/crud-dialog";
 import { TextField } from "@/components/form-fields";
 import { DeleteButton } from "@/components/delete-button";
 import { date, money } from "@/lib/format";
+import { Link } from "@/i18n/navigation";
 import { addCostBooking, deleteCostBooking } from "@/server/actions/cost-bookings";
 
 // Einzelbuchungen einer Kostenposition (#204)
 
-type Booking = { id: string; date: Date; amount: number; text: string | null };
+type Booking = { id: string; date: Date; amount: number; text: string | null; paymentId?: string | null };
 
 export async function AddBookingDialog({ costEntryId }: { costEntryId: string }) {
   const t = await getTranslations();
@@ -48,7 +49,16 @@ export async function BookingList({ bookings, locale, currency, df }: { bookings
           {bookings.map((b) => (
             <tr key={b.id} className="border-t">
               <td className="w-24 py-0.5 tabular-nums">{date(b.date, df)}</td>
-              <td className="py-0.5">{b.text}</td>
+              <td className="py-0.5">
+                {/* Buchung aus einem Umsatz: öffnet den Umsatz in der Seitenleiste */}
+                {b.paymentId ? (
+                  <Link href={`/finances?pay=${b.paymentId}`} className="hover:underline" data-testid="cost-booking-payment">
+                    {b.text || "–"}
+                  </Link>
+                ) : (
+                  b.text
+                )}
+              </td>
               <td className="py-0.5 text-right tabular-nums">{money(b.amount, locale, currency)}</td>
               <td className="w-8 text-right">
                 <DeleteButton action={deleteCostBooking} id={b.id} />
