@@ -536,6 +536,8 @@
     "noteText": "Text",
     "notePinned": "anheften",
     "indexInfo": "Indexmiete · Basisindex {base}",
+    "plus1Year": "1 Jahr",
+    "plus2Years": "2 Jahre",
     "addNote": "Notiz hinzufügen"
   },
   "leases": {

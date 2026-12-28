@@ -42,45 +42,75 @@ function RemoveBtn({ label, onClick }: { label: string; onClick: () => void }) {
   );
 }
 
+/** Datum + n Jahre (JJJJ-MM-TT); 29.2. wird zum 28.2. */
+export function addYears(isoDate: string, n: number): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  if (!y || !m || !d) return "";
+  const last = new Date(Date.UTC(y + n, m, 0)).getUTCDate();
+  return `${y + n}-${String(m).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+}
+
+type Step = { id: number; date: string; rent: string };
+
 /** Mietart: fest, Staffel (Stufen ab Datum) oder Index (Basisindex); Felder je nach Auswahl */
 export function RentTypeFields({
   types, labels,
 }: {
   types: Opt[];
-  labels: { rentType: string; stepFrom: string; stepRent: string; addStep: string; indexBase: string; indexBaseDate: string; remove: string };
+  labels: { rentType: string; stepFrom: string; stepRent: string; addStep: string; plusYears: [string, string]; indexBase: string; indexBaseDate: string; remove: string };
 }) {
   const [type, setType] = useState("FEST");
-  const steps = useRows(0);
+  const [steps, setSteps] = useState<Step[]>([]);
+  const next = useRef(0);
+  const box = useRef<HTMLDivElement>(null);
+  // neue Stufe: Datum = letzte Stufe (sonst Vertragsbeginn) + n Jahre, Miete = letzte Stufe (sonst Kaltmiete)
+  const addStep = (years: number | null, root?: HTMLElement | null) => {
+    const form = (root ?? box.current)?.closest("form");
+    const dates = box.current ? Array.from(box.current.querySelectorAll<HTMLInputElement>('input[name="staffel.date"]')) : [];
+    const rents = box.current ? Array.from(box.current.querySelectorAll<HTMLInputElement>('input[name="staffel.rent"]')) : [];
+    const baseDate = dates.at(-1)?.value || (form?.elements.namedItem("startDate") as HTMLInputElement | null)?.value || "";
+    const baseRent = rents.at(-1)?.value || (form?.elements.namedItem("rentCold") as HTMLInputElement | null)?.value || "";
+    const date = years && baseDate ? addYears(baseDate, years) : "";
+    setSteps((st) => [...st, { id: next.current++, date, rent: years ? baseRent : "" }]);
+  };
   return (
     <div className="space-y-3">
       <div className="space-y-2">
         <Label htmlFor="rentType">{labels.rentType}</Label>
         <select
           id="rentType" name="rentType" value={type} className={selectCls} data-testid="lease-rent-type"
-          onChange={(e) => { setType(e.target.value); if (e.target.value === "STAFFEL" && steps.rows.length === 0) steps.add(); }}
+          onChange={(e) => { setType(e.target.value); if (e.target.value === "STAFFEL" && steps.length === 0) addStep(1, e.currentTarget); }}
         >
           {types.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </div>
       {type === "STAFFEL" && (
-        <div className="space-y-2" data-testid="lease-staffel">
-          {steps.rows.map((id) => (
-            <div key={id} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+        <div ref={box} className="space-y-2" data-testid="lease-staffel">
+          {steps.map((st) => (
+            <div key={st.id} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{labels.stepFrom}</Label>
-                <Input name="staffel.date" type="date" required aria-label={labels.stepFrom} />
+                <Input name="staffel.date" type="date" required aria-label={labels.stepFrom} defaultValue={st.date} />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">{labels.stepRent}</Label>
-                <Input name="staffel.rent" type="number" step="0.01" min="0" required aria-label={labels.stepRent} />
+                <Input name="staffel.rent" type="number" step="0.01" min="0" required aria-label={labels.stepRent} defaultValue={st.rent} />
               </div>
-              <RemoveBtn label={labels.remove} onClick={() => steps.remove(id)} />
+              <RemoveBtn label={labels.remove} onClick={() => setSteps((x) => x.filter((y) => y.id !== st.id))} />
             </div>
           ))}
-          <Button type="button" variant="outline" size="sm" onClick={steps.add} data-testid="lease-staffel-add">
-            <Plus className="size-4" />
-            {labels.addStep}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {[1, 2].map((n) => (
+              <Button key={n} type="button" variant="outline" size="sm" onClick={() => addStep(n)} data-testid={`lease-staffel-plus${n}`}>
+                <Plus className="size-4" />
+                {labels.plusYears[n - 1]}
+              </Button>
+            ))}
+            <Button type="button" variant="ghost" size="sm" onClick={() => addStep(null)} data-testid="lease-staffel-add">
+              <Plus className="size-4" />
+              {labels.addStep}
+            </Button>
+          </div>
         </div>
       )}
       {type === "INDEX" && (

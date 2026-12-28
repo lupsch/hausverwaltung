@@ -536,6 +536,8 @@
     "noteText": "Texto",
     "notePinned": "fixar",
     "indexInfo": "Aluguel indexado · índice base {base}",
+    "plus1Year": "1 ano",
+    "plus2Years": "2 anos",
     "addNote": "Adicionar nota"
   },
   "leases": {

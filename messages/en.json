@@ -536,6 +536,8 @@
     "noteText": "Text",
     "notePinned": "pin",
     "indexInfo": "Index-linked rent · base index {base}",
+    "plus1Year": "1 year",
+    "plus2Years": "2 years",
     "addNote": "Add note"
   },
   "leases": {

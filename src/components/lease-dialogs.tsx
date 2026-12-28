@@ -173,7 +173,7 @@ export async function LeaseDialog({
             ) : (
               <RentTypeFields
                 types={[{ value: "FEST", label: L("rentFixed") }, { value: "STAFFEL", label: L("rentStaffel") }, { value: "INDEX", label: L("rentIndex") }]}
-                labels={{ rentType: L("rentType"), stepFrom: L("stepFrom"), stepRent: L("stepRent"), addStep: L("addStep"), indexBase: L("indexBase"), indexBaseDate: L("indexBaseDate"), remove }}
+                labels={{ rentType: L("rentType"), stepFrom: L("stepFrom"), stepRent: L("stepRent"), addStep: L("addStep"), plusYears: [L("plus1Year"), L("plus2Years")], indexBase: L("indexBase"), indexBaseDate: L("indexBaseDate"), remove }}
               />
             )}
           </FormSection>
