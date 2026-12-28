@@ -82,6 +82,19 @@ export function pickBalance(list: Record<string, unknown>[]): BankBalance | null
 
 export type Connector = { applicationId: string; privateKeyPem: string; baseUrl?: string };
 
+/** Fehler der Enable-Banking-API mit HTTP-Status und Antworttext. */
+export class EbError extends Error {
+  constructor(message: string, readonly status: number, readonly body: string) {
+    super(message);
+  }
+}
+
+/** Abgelaufene oder widerrufene Freigabe: Konto muss neu verbunden werden. */
+export function isConsentError(e: unknown): boolean {
+  if (!(e instanceof EbError)) return false;
+  return /EXPIRED|REVOKED|CLOSED|INVALID_SESSION|SESSION_DOES_NOT_EXIST|consent/i.test(e.body);
+}
+
 async function api<T>(conn: Connector, method: string, path: string, body?: unknown): Promise<T> {
   const base = conn.baseUrl || DEFAULT_BASE;
   const res = await fetch(base + path, {
@@ -94,7 +107,7 @@ async function api<T>(conn: Connector, method: string, path: string, body?: unkn
   });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new Error(`Enable Banking ${method} ${path}: ${res.status} ${text.slice(0, 300)}`);
+    throw new EbError(`Enable Banking ${method} ${path}: ${res.status} ${text.slice(0, 300)}`, res.status, text);
   }
   return (await res.json()) as T;
 }
@@ -120,13 +133,27 @@ export function startAuth(
   });
 }
 
+export type SessionAccess = { access?: { valid_until?: string } };
+
 export function createSession(conn: Connector, code: string) {
-  return api<{ session_id: string; accounts: { uid: string; account_id?: unknown; name?: string }[] }>(
+  return api<{ session_id: string; accounts: { uid: string; account_id?: unknown; name?: string }[] } & SessionAccess>(
     conn,
     "POST",
     "/sessions",
     { code },
   );
+}
+
+/** Session lesen, u. a. bis wann die Freigabe gilt. */
+export function getSession(conn: Connector, sessionId: string) {
+  return api<SessionAccess & { status?: string }>(conn, "GET", `/sessions/${encodeURIComponent(sessionId)}`);
+}
+
+/** Ablaufdatum der Freigabe aus einer Session-Antwort. */
+export function consentUntil(s: SessionAccess | null | undefined): Date | null {
+  const v = s?.access?.valid_until;
+  const d = v ? new Date(v) : null;
+  return d && !Number.isNaN(d.getTime()) ? d : null;
 }
 
 export async function getTransactions(conn: Connector, accountUid: string, dateFrom?: string) {

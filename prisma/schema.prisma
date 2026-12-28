@@ -933,6 +933,9 @@ model BankLink {
   accountUid        String
   consentValidUntil DateTime?
   lastSyncAt        DateTime?
+  lastFetched       Int? // so viele Buchungen hat die Bank beim letzten erfolgreichen Abruf geliefert
+  lastError         String? // Fehler des letzten Abrufs; leer, sobald einer klappt
+  lastErrorAt       DateTime?
   createdAt         DateTime      @default(now())
 
   @@index([tenantId])

@@ -1,0 +1,3 @@
+ALTER TABLE "BankLink" ADD COLUMN "lastFetched" INTEGER,
+ADD COLUMN "lastError" TEXT,
+ADD COLUMN "lastErrorAt" TIMESTAMP(3);

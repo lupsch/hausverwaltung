@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { generateKeyPairSync, createVerify } from "node:crypto";
 import { buildJwt, mapTransaction, pickBalance } from "./enablebanking";
+import * as eb from "./enablebanking";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
@@ -104,5 +105,21 @@ describe("pickBalance (#57)", () => {
     const m = mapTransaction({ transaction_amount: { amount: "5" }, credit_debit_indicator: "CRDT", booking_date: "2026-01-01" });
     expect(m.externalId).toMatch(/^eb:/);
     expect(m.legacyId).toBeNull();
+  });
+});
+
+describe("Freigabe und Fehler", () => {
+  it("liest das Freigabe-Ende aus der Session", () => {
+    expect(eb.consentUntil({ access: { valid_until: "2027-03-15T21:29:14.003000+00:00" } })?.toISOString()).toBe("2027-03-15T21:29:14.003Z");
+    expect(eb.consentUntil({})).toBeNull();
+    expect(eb.consentUntil({ access: { valid_until: "kaputt" } })).toBeNull();
+    expect(eb.consentUntil(null)).toBeNull();
+  });
+  it("erkennt abgelaufene oder widerrufene Freigaben", () => {
+    expect(eb.isConsentError(new eb.EbError("x", 401, '{"message":"Session expired","error":"EXPIRED_SESSION"}'))).toBe(true);
+    expect(eb.isConsentError(new eb.EbError("x", 401, '{"message":"Invalid JWT"}'))).toBe(false);
+    expect(eb.isConsentError(new eb.EbError("x", 422, '{"error":"EXPIRED_SESSION"}'))).toBe(true);
+    expect(eb.isConsentError(new eb.EbError("x", 500, "Internal"))).toBe(false);
+    expect(eb.isConsentError(new Error("401"))).toBe(false);
   });
 });

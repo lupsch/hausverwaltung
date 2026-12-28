@@ -35,10 +35,22 @@ export async function GET(req: Request) {
   }
 
   const created: string[] = [];
+  const consentValidUntil = eb.consentUntil(session);
+  // Neue Freigabe für ein schon verknüpftes Konto (z. B. nach Ablauf): Verknüpfung erneuern statt doppelt anlegen
+  const renew = (id: string) =>
+    prisma.bankLink.update({
+      where: { id },
+      data: { sessionId: session.session_id, consentValidUntil, lastError: null, lastErrorAt: null },
+    });
   for (const acc of session.accounts ?? []) {
     const uid = acc.uid;
     if (!uid) continue;
-    if (await prisma.bankLink.findFirst({ where: { tenantId: user.tenantId, accountUid: uid }, select: { id: true } })) continue;
+    const same = await prisma.bankLink.findFirst({ where: { tenantId: user.tenantId, accountUid: uid }, select: { id: true } });
+    if (same) {
+      await renew(same.id);
+      created.push(same.id);
+      continue;
+    }
     const name = (acc.name as string) || `${pending.aspspName} ${uid.slice(0, 6)}`;
     // IBAN aus den Kontodetails übernehmen, falls die Schnittstelle sie liefert.
     const iban =
@@ -53,6 +65,16 @@ export async function GET(req: Request) {
           orderBy: { createdAt: "asc" },
         }))) ||
       (await prisma.account.create({ data: { tenantId: user.tenantId, name, type: "BANK", iban } }));
+    const old = await prisma.bankLink.findFirst({
+      where: { tenantId: user.tenantId, accountId: account.id, aspspName: pending.aspspName },
+      select: { id: true },
+    });
+    if (old) {
+      await prisma.bankLink.update({ where: { id: old.id }, data: { accountUid: uid } });
+      await renew(old.id);
+      created.push(old.id);
+      continue;
+    }
     const link = await prisma.bankLink.create({
       data: {
         tenantId: user.tenantId,
@@ -62,11 +84,12 @@ export async function GET(req: Request) {
         aspspCountry: pending.aspspCountry,
         sessionId: session.session_id,
         accountUid: uid,
+        consentValidUntil,
       },
     });
     created.push(link.id);
   }
-  // Gleich nach dem Verbinden abrufen (90 Tage), statt auf den nächsten Sync zu warten
+  // Gleich nach dem Verbinden abrufen (neu: 90 Tage, erneuert: ab dem letzten Abruf), statt auf den nächsten Sync zu warten
   for (const id of created) {
     await syncLink(user.tenantId, id, conn).catch((e) => console.warn(`[bank] Erst-Sync ${id}: ${e instanceof Error ? e.message : e}`));
   }

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { syncTenantBank } from "@/lib/bank-sync";
+import { notifyManagers } from "@/lib/notify";
 
 // Täglicher Bank-Sync (#54). Bewusst höchstens einmal pro Tag je Mandant: der
 // Open-Banking-Anbieter begrenzt die Abrufe pro Tag. Prüft stündlich, wer fällig ist.
@@ -24,6 +25,11 @@ async function tick() {
       // Versuch zählt als Lauf (auch bei Fehlern), damit das Tageslimit nicht durch Wiederholungen aufgebraucht wird.
       await prisma.bankConnector.update({ where: { tenantId: c.tenantId }, data: { lastAutoSyncAt: new Date() } });
       const res = await syncTenantBank(c.tenantId);
+      const failed = "error" in res ? [res.error] : res.failed;
+      // Fehler sichtbar machen: der Lauf zählt trotzdem als erledigt, also sonst kein Hinweis bis zum Log
+      if (failed.length) {
+        await notifyManagers(c.tenantId, { title: "Bankabruf fehlgeschlagen", body: failed.join("; "), link: "/finances?tab=accounts" }).catch(() => {});
+      }
       if ("error" in res) console.warn(`[bank] Auto-Sync Mandant ${c.tenantId}: ${res.error}`);
       else {
         if (res.imported) console.log(`[bank] Mandant ${c.tenantId}: ${res.imported} Buchungen, ${res.matched} zugeordnet`);

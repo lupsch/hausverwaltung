@@ -13,12 +13,12 @@ import { prisma } from "@/lib/prisma";
 import { chargeOpen, chargePaid, isWaived, smallRests } from "@/lib/charge-open";
 import { monthTotals } from "@/lib/open-items";
 import { ResumeButton, WaiveDialog } from "@/components/waive-dialog";
-import { BankConnectButton, SyncAllButton } from "@/components/bank-sync";
+import { BankConnectButton, SyncAllButton, SyncLinkButton } from "@/components/bank-sync";
 import { Pager } from "@/components/pager";
 import type { Prisma } from "@prisma/client";
 import { compareSortValues, parseSort, unitSortKey, type SortValue } from "@/lib/data-table";
 import { cn } from "@/lib/utils";
-import { money, date } from "@/lib/format";
+import { money, date, dateTime } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -550,6 +550,7 @@ export default async function FinancesPage({
               {txnFiltered && ` · ${t("finances.txnFound", { count: paymentCount })}`}
             </span>
             <div className="ml-auto flex items-center gap-2">
+              {canWrite && bankLinks.length > 0 && <SyncAllButton variant="outline" />}
               {canWrite && <NewPaymentDialog accounts={accountOpts} />}
               <div className="flex rounded-lg border p-0.5 text-xs" data-testid="assign-toggle">
                 {[false, true].map((d) => {
@@ -849,8 +850,14 @@ export default async function FinancesPage({
                     )}
                     {a.iban ? <div className="text-xs text-muted-foreground">{a.iban}</div> : null}
                     {link && (
-                      <div className="text-xs text-muted-foreground">
-                        {link.aspspName} · {link.lastSyncAt ? `${t("bank.lastSync")}: ${date(link.lastSyncAt, df)}` : t("bank.neverSynced")}
+                      <div className="text-xs text-muted-foreground" data-testid="bank-link-status">
+                        {link.aspspName} · {link.lastSyncAt ? `${t("bank.lastSync")}: ${dateTime(link.lastSyncAt, df)}` : t("bank.neverSynced")}
+                        {link.consentValidUntil && ` · ${t("bank.consentUntil", { date: date(link.consentValidUntil, df) })}`}
+                      </div>
+                    )}
+                    {link?.lastError && (
+                      <div className="text-xs text-destructive" data-testid="bank-link-error">
+                        {t("bank.lastError", { date: dateTime(link.lastErrorAt, df), error: link.lastError })}
                       </div>
                     )}
                   </div>
@@ -861,7 +868,8 @@ export default async function FinancesPage({
                       {a.balanceAt && <div className="text-xs text-muted-foreground">{t("bank.balanceAt", { date: date(a.balanceAt, df) })}</div>}
                     </div>
                   )}
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                    {link && canWrite && <SyncLinkButton id={link.id} />}
                     <AccountDialog account={{ id: a.id, name: a.name, type: a.type, iban: a.iban }} />
                     {/* Papierkorb: verbundenes Konto → Verbindung trennen, manuelles Konto → löschen (#53) */}
                     {link ? (
@@ -914,7 +922,6 @@ export default async function FinancesPage({
           <CardTitle className="text-base">{t("finances.importExport")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap items-start gap-2">
-          {bankLinks.length > 0 && <SyncAllButton />}
             <CamtDialog accounts={accountOpts} />
             {supportsEuroExports(currency) ? (
               <>

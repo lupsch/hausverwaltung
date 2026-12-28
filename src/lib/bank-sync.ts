@@ -10,7 +10,9 @@ import * as eb from "@/lib/adapters/enablebanking";
 // Bank-Sync ohne Auth-Bezug: genutzt von „Konten synchronisieren“ (manuell) und
 // vom täglichen Hintergrund-Job (#54).
 
-export type BankSyncResult = { imported: number; matched: number; skippedCurrency: number; failed: string[] };
+/** Ergebnis je Konto: was die Bank geliefert hat (ab welchem Tag) und was davon neu war. */
+export type BankLinkResult = { account: string; from?: string; fetched?: number; imported?: number; error?: string };
+export type BankSyncResult = { imported: number; matched: number; skippedCurrency: number; failed: string[]; links: BankLinkResult[] };
 
 export async function bankConnector(tenantId: string): Promise<eb.Connector | null> {
   const c = await prisma.bankConnector.findUnique({ where: { tenantId } });
@@ -127,7 +129,12 @@ export async function syncLink(tenantId: string, linkId: string, conn: eb.Connec
     return { applied: 0, deviations: 0 };
   });
   if (imported > 0) await notifySync(tenantId, imported, matched + ruleRun.applied - ruleRun.deviations, ruleRun.deviations);
-  await prisma.bankLink.update({ where: { id: link.id }, data: { lastSyncAt: new Date() } });
+  // Freigabe-Ende fehlt bei älteren Verknüpfungen: bei der Bank nachfragen (Kalender warnt dann rechtzeitig)
+  const consent = link.consentValidUntil ?? eb.consentUntil(await eb.getSession(conn, link.sessionId).catch(() => null));
+  await prisma.bankLink.update({
+    where: { id: link.id },
+    data: { lastSyncAt: new Date(), lastFetched: raw.length, lastError: null, lastErrorAt: null, consentValidUntil: consent },
+  });
   // Kontostand laut Bank (#57); manche Banken liefern keine Salden, dann bleibt der alte Wert.
   try {
     const bal = eb.pickBalance(await eb.getBalances(conn, link.accountUid));
@@ -140,7 +147,37 @@ export async function syncLink(tenantId: string, linkId: string, conn: eb.Connec
   } catch (e) {
     console.warn(`[bank] Kontostand ${link.id}: ${e instanceof Error ? e.message : e}`);
   }
-  return { imported, matched, skippedCurrency };
+  return { imported, matched, skippedCurrency, fetched: raw.length, from: from.toISOString().slice(0, 10) };
+}
+
+/** Lesbarer Fehlertext für Oberfläche und Benachrichtigung; Details bleiben im Log. */
+export function bankErrorText(e: unknown): string {
+  if (eb.isConsentError(e)) return "Bankfreigabe abgelaufen oder widerrufen, Konto neu verbinden";
+  if (e instanceof eb.EbError && e.status === 401) return "Zugang zu Enable Banking abgelehnt, Application ID und Schlüssel in den Einstellungen prüfen";
+  if (e instanceof eb.EbError) return `Bank antwortet mit Fehler ${e.status}`;
+  return e instanceof Error ? e.message : "Abruf fehlgeschlagen";
+}
+
+/** Ein Konto abrufen; Fehler werden an der Verknüpfung gespeichert statt nur geloggt. */
+export async function syncLinkSafe(
+  tenantId: string,
+  link: { id: string; consentValidUntil: Date | null; account: { name: string } },
+  conn: eb.Connector,
+): Promise<BankLinkResult & { matched?: number; skippedCurrency?: number }> {
+  let error: string;
+  if (link.consentValidUntil && link.consentValidUntil < new Date()) {
+    error = "Bankfreigabe abgelaufen, Konto neu verbinden";
+  } else {
+    try {
+      const r = await syncLink(tenantId, link.id, conn);
+      return { account: link.account.name, ...r };
+    } catch (e) {
+      console.warn(`[bank] Abruf ${link.account.name}: ${e instanceof Error ? e.message : e}`);
+      error = bankErrorText(e);
+    }
+  }
+  await prisma.bankLink.update({ where: { id: link.id }, data: { lastError: error, lastErrorAt: new Date() } });
+  return { account: link.account.name, error };
 }
 
 /** Alle verbundenen Konten eines Mandanten synchronisieren; Fehler je Konto sammeln. */
@@ -153,20 +190,14 @@ export async function syncTenantBank(tenantId: string): Promise<BankSyncResult |
   }
   if (!conn) return { error: "Kein Bank-Connector konfiguriert" };
   const links = await prisma.bankLink.findMany({ where: { tenantId }, include: { account: { select: { name: true } } } });
-  const res: BankSyncResult = { imported: 0, matched: 0, skippedCurrency: 0, failed: [] };
+  const res: BankSyncResult = { imported: 0, matched: 0, skippedCurrency: 0, failed: [], links: [] };
   for (const l of links) {
-    if (l.consentValidUntil && l.consentValidUntil < new Date()) {
-      res.failed.push(`${l.account.name}: Freigabe abgelaufen`);
-      continue;
-    }
-    try {
-      const r = await syncLink(tenantId, l.id, conn);
-      res.imported += r.imported;
-      res.matched += r.matched;
-      res.skippedCurrency += r.skippedCurrency;
-    } catch (e) {
-      res.failed.push(`${l.account.name}: ${e instanceof Error ? e.message : "Abruf fehlgeschlagen"}`);
-    }
+    const r = await syncLinkSafe(tenantId, l, conn);
+    res.links.push(r);
+    if (r.error) res.failed.push(`${r.account}: ${r.error}`);
+    res.imported += r.imported ?? 0;
+    res.matched += r.matched ?? 0;
+    res.skippedCurrency += r.skippedCurrency ?? 0;
   }
   return res;
 }

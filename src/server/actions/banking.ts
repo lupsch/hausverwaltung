@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { requireRole, requireWriter } from "@/lib/rbac";
 import { encryptSecret, decryptSecret } from "@/lib/crypto";
-import { bankConnector, syncTenantBank } from "@/lib/bank-sync";
+import { bankConnector, syncLinkSafe, syncTenantBank, type BankLinkResult } from "@/lib/bank-sync";
 import * as eb from "@/lib/adapters/enablebanking";
 import type { ActionState } from "@/lib/schemas";
 
@@ -98,10 +98,34 @@ export async function syncAllBankLinks(_p: ActionState, _fd: FormData): Promise<
   const res = await syncTenantBank(user.tenantId);
   if ("error" in res) return { error: res.error };
   revalidatePath("/", "layout");
-  const skipped = res.skippedCurrency ? `, ${res.skippedCurrency} wegen abweichender Währung übersprungen` : "";
-  const summary = `${res.imported} Buchungen importiert, ${res.matched} zugeordnet${skipped}`;
-  if (res.failed.length) return { error: `${summary}. Fehler: ${res.failed.join("; ")}` };
-  return { ok: true, error: summary };
+  const text = res.links.map(linkSummary).join(" · ") || "Kein Konto verbunden";
+  return res.failed.length ? { error: text } : { ok: true, error: text };
+}
+
+/** Ein verbundenes Konto sofort abrufen (Knopf am Konto). */
+export async function syncBankLink(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireWriter();
+  const conn = await bankConnector(user.tenantId).catch(() => null);
+  if (!conn) return { error: "Kein Bank-Connector konfiguriert" };
+  const link = await prisma.bankLink.findFirst({
+    where: { id: String(fd.get("id") ?? ""), tenantId: user.tenantId },
+    include: { account: { select: { name: true } } },
+  });
+  if (!link) return { error: "Verknüpfung nicht gefunden" };
+  const r = await syncLinkSafe(user.tenantId, link, conn);
+  revalidatePath("/", "layout");
+  return r.error ? { error: linkSummary(r) } : { ok: true, error: linkSummary(r) };
+}
+
+/** „Konto: Bank lieferte 3 Buchungen ab 13.12.2026, 1 neu“ – zeigt auch ohne neue Buchung, dass der Abruf geht. */
+function linkSummary(r: BankLinkResult & { matched?: number; skippedCurrency?: number }): string {
+  if (r.error) return `${r.account}: ${r.error}`;
+  const from = r.from ? ` ab ${r.from.split("-").reverse().join(".")}` : "";
+  const n = r.fetched ?? 0;
+  const parts = [`${r.account}: Bank lieferte ${n} ${n === 1 ? "Buchung" : "Buchungen"}${from}`, `${r.imported ?? 0} neu`];
+  if (r.matched) parts.push(`${r.matched} zugeordnet`);
+  if (r.skippedCurrency) parts.push(`${r.skippedCurrency} wegen abweichender Währung übersprungen`);
+  return parts.join(", ");
 }
 
 export async function deleteBankLink(fd: FormData): Promise<void> {

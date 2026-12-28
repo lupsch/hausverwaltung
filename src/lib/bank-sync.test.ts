@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
-import { syncLink } from "./bank-sync";
+import { bankErrorText, syncLink, syncLinkSafe } from "./bank-sync";
+import { EbError } from "./adapters/enablebanking";
 
 const db = vi.hoisted(() => ({
   bankLink: { findFirst: vi.fn(), update: vi.fn() },
@@ -20,6 +21,7 @@ vi.mock("@/lib/adapters/enablebanking", async (original) => ({
     transaction_amount: { amount: String(i + 1), currency },
   })),
   getBalances: async () => [],
+  getSession: async () => ({ access: { valid_until: "2027-03-15T21:29:14.003000+00:00" } }),
 }));
 
 it.each([
@@ -34,8 +36,12 @@ it.each([
   const result = await syncLink("tenant", "link", { applicationId: "test", privateKeyPem: "" });
 
   expect(db.payment.create.mock.calls.map(([arg]) => arg.data.amount)).toEqual(amounts);
-  expect(result).toEqual({ imported: amounts.length, matched: 0, skippedCurrency: 4 - amounts.length });
-  expect(db.bankLink.update).toHaveBeenCalledWith({ where: { id: "link" }, data: { lastSyncAt: expect.any(Date) } });
+  expect(result).toEqual({ imported: amounts.length, matched: 0, skippedCurrency: 4 - amounts.length, fetched: 4, from: expect.any(String) });
+  // erfolgreicher Abruf: Zeitpunkt, Anzahl laut Bank, Fehler gelöscht, Freigabe-Ende von der Bank nachgetragen
+  expect(db.bankLink.update).toHaveBeenCalledWith({
+    where: { id: "link" },
+    data: { lastSyncAt: expect.any(Date), lastFetched: 4, lastError: null, lastErrorAt: null, consentValidUntil: new Date("2027-03-15T21:29:14.003Z") },
+  });
 });
 
 it("skips bookings already imported another way (same day, amount, direction), counted", async () => {
@@ -51,7 +57,7 @@ it("skips bookings already imported another way (same day, amount, direction), c
   const result = await syncLink("tenant", "link", { applicationId: "test", privateKeyPem: "" });
   // 1 € schon da; 4 € = 3 € + Teilbetrag 1 € schon da → nichts neu
   expect(db.payment.create).not.toHaveBeenCalled();
-  expect(result).toEqual({ imported: 0, matched: 0, skippedCurrency: 2 });
+  expect(result).toEqual({ imported: 0, matched: 0, skippedCurrency: 2, fetched: 4, from: expect.any(String) });
   // auch manuell erfasste Zahlungen (externalId null) zählen als schon da
   expect(db.payment.findMany.mock.calls[0][0].where.OR).toEqual([{ externalId: null }, { NOT: { externalId: { startsWith: "eb:" } } }]);
 });
@@ -75,4 +81,28 @@ it("does not swallow another payer's booking of the same day and amount", async 
   bankRows.current = null;
   expect(result.imported).toBe(1);
   expect(db.payment.create.mock.calls[0][0].data.counterparty).toBe("B");
+});
+
+it("speichert Fehler am Konto statt sie nur zu loggen", async () => {
+  vi.clearAllMocks();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  db.bankLink.findFirst.mockResolvedValue(null); // syncLink scheitert
+  const r = await syncLinkSafe("tenant", { id: "link", consentValidUntil: null, account: { name: "Mietkonto" } }, { applicationId: "t", privateKeyPem: "" });
+  warn.mockRestore();
+  expect(r).toEqual({ account: "Mietkonto", error: "Verknüpfung nicht gefunden" });
+  expect(db.bankLink.update).toHaveBeenCalledWith({ where: { id: "link" }, data: { lastError: "Verknüpfung nicht gefunden", lastErrorAt: expect.any(Date) } });
+});
+
+it("ruft bei abgelaufener Freigabe gar nicht erst ab", async () => {
+  vi.clearAllMocks();
+  const r = await syncLinkSafe("tenant", { id: "link", consentValidUntil: new Date("2020-01-01"), account: { name: "Mietkonto" } }, { applicationId: "t", privateKeyPem: "" });
+  expect(r.error).toMatch(/abgelaufen/);
+  expect(db.bankLink.findFirst).not.toHaveBeenCalled();
+});
+
+it("übersetzt Bankfehler in lesbaren Text", () => {
+  expect(bankErrorText(new EbError("x", 401, "EXPIRED_SESSION"))).toMatch(/neu verbinden/);
+  expect(bankErrorText(new EbError("x", 401, "Invalid JWT"))).toMatch(/Schlüssel/);
+  expect(bankErrorText(new EbError("x", 500, ""))).toBe("Bank antwortet mit Fehler 500");
+  expect(bankErrorText(new Error("kaputt"))).toBe("kaputt");
 });
