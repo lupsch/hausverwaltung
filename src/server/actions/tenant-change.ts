@@ -7,7 +7,6 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireWriter } from "@/lib/rbac";
 import { saveFile } from "@/lib/storage";
-import { date as fmtDate } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import type { ActionState } from "@/lib/schemas";
 import {
@@ -27,7 +26,9 @@ import {
 } from "@/lib/tenant-change";
 import { BRAKE_EXEMPTIONS } from "@/lib/new-letting";
 import { signatureJpeg } from "@/server/wohnungsgeber";
-import { handoverPdf } from "@/server/handover-pdf";
+import { renderProtocol } from "@/server/handover-render";
+import { queueOcr } from "@/lib/ocr";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/lib/upload-limit";
 
 const str = (v: FormDataEntryValue | null) => String(v ?? "").trim();
 const day = (v: FormDataEntryValue | null) => {
@@ -36,8 +37,6 @@ const day = (v: FormDataEntryValue | null) => {
   const d = new Date(`${s}T00:00:00Z`);
   return isNaN(+d) ? null : d;
 };
-const name = (p: { firstName: string; lastName: string }) =>
-  [p.firstName, p.lastName].filter(Boolean).join(" ");
 const revalidate = () => revalidatePath("/", "layout");
 
 /** Messgeräte der Einheit, die am Tag eingebaut sind. */
@@ -457,35 +456,36 @@ export async function saveProtocol(
   };
   await prisma.handoverProtocol.update({ where: { id: p.id }, data });
 
-  if (fd.get("finalize") === "1") {
-    const [tm, locale] = [
-      await getTranslations("meterType"),
-      await getLocale(),
-    ];
-    const df = await getDateLocale(locale);
-    const pdf = await handoverPdf({
-      kind: p.kind as "AUSZUG" | "EINZUG",
-      date: fmtDate(date, df),
-      manager: property.tenant.name,
-      property: `${property.name}, ${property.street}, ${property.zip} ${property.city}`,
-      unit: unit.label,
-      renters: p.lease.renters.map((r) => name(r.person)).join(", ") || "–",
-      participants: data.participants ?? "",
-      newAddress: data.newAddress ?? "",
-      meters: meters.map((m) => {
-        const v = meterOut.find((x) => x.meterId === m.id)?.value;
-        return {
-          label: `${tm(m.type)} · Nr. ${m.serialNo}${m.location ? ` · ${m.location}` : ""}`,
-          value: v != null ? String(v).replace(".", ",") : "",
-        };
-      }),
-      keys,
-      rooms,
-      measures: data.measures ?? "",
-      signTenant: signatureJpeg(data.signTenant ?? undefined)?.jpeg ?? null,
-      signLandlord: signatureJpeg(data.signLandlord ?? undefined)?.jpeg ?? null,
-    });
-    const title = `${p.kind === "AUSZUG" ? "Übergabeprotokoll Auszug" : "Übergabeprotokoll Einzug"} ${property.name} ${unit.label} ${date.toISOString().slice(0, 10)}.pdf`;
+  const finalize = fd.get("finalize") === "1";
+  const scan = fd.get("signedScan");
+  const signed = scan instanceof File && scan.size > 0 ? scan : null;
+  if (signed && signed.size > MAX_UPLOAD_BYTES)
+    return { error: `Datei zu groß (max. ${MAX_UPLOAD_MB} MB)` };
+  if (signed && !/^(application\/pdf|image\/(jpeg|png|webp|heic|heif))$/.test(signed.type))
+    return { error: "Nur PDF oder Bild" };
+  if (fd.get("print") === "1")
+    return { ok: true, href: `/api/protocols/${p.id}/pdf` };
+
+  if (finalize || signed) {
+    const base = `${p.kind === "AUSZUG" ? "Übergabeprotokoll Auszug" : "Übergabeprotokoll Einzug"} ${property.name} ${unit.label} ${date.toISOString().slice(0, 10)}`;
+    let file: { buf: Buffer; name: string; mime: string };
+    if (signed) {
+      // unterschriebener Scan ersetzt das erzeugte PDF
+      file = {
+        buf: Buffer.from(await signed.arrayBuffer()),
+        name: `${base} unterschrieben${signed.name.match(/\.\w+$/)?.[0] ?? ".pdf"}`,
+        mime: signed.type,
+      };
+    } else {
+      const locale = await getLocale();
+      const r = await renderProtocol(user.tenantId, p.id, {
+        blank: false,
+        locale,
+        dateLocale: await getDateLocale(locale),
+      });
+      if (!r) return { error: "Nicht gefunden" };
+      file = { buf: r.pdf, name: `${base}.pdf`, mime: "application/pdf" };
+    }
     const doc = await prisma.document.create({
       data: {
         tenantId: user.tenantId,
@@ -494,12 +494,13 @@ export async function saveProtocol(
         leaseId: p.leaseId,
         personId: p.lease.renters[0]?.personId ?? null,
         category: "PROTOKOLL",
-        name: title,
-        mime: "application/pdf",
-        size: pdf.length,
-        storageKey: await saveFile(pdf, "uebergabeprotokoll.pdf"),
+        name: file.name,
+        mime: file.mime,
+        size: file.buf.length,
+        storageKey: await saveFile(file.buf, signed?.name ?? "uebergabeprotokoll.pdf"),
       },
     });
+    if (signed) queueOcr(user.tenantId, doc.id);
     await prisma.handoverProtocol.update({
       where: { id: p.id },
       data: {

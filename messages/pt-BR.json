@@ -2290,7 +2290,7 @@
     "asNew": "Troca de inquilino (entrada)",
     "lease": "Contrato",
     "finalizedOn": "Concluída em {date}",
-    "openPdf": "Abrir PDF",
+    "openPdf": "Abrir protocolo",
     "saved": "Salvo",
     "handoverDate": "Entrega em",
     "participants": "Presentes",
@@ -2330,6 +2330,9 @@
     "signed": "existente",
     "save": "Salvar",
     "finalize": "Concluir e gerar PDF",
+    "printProtocol": "Para imprimir",
+    "signedScan": "Protocolo assinado",
+    "finalizeScan": "Concluir com digitalização",
     "rent": {
       "title": "Novo aluguel",
       "decide": "Definir aluguel",

@@ -2290,7 +2290,7 @@
     "asNew": "Mieterwechsel (Einzug)",
     "lease": "Mietvertrag",
     "finalizedOn": "Abgeschlossen am {date}",
-    "openPdf": "PDF öffnen",
+    "openPdf": "Protokoll öffnen",
     "saved": "Gespeichert",
     "handoverDate": "Übergabe am",
     "participants": "Anwesend",
@@ -2330,6 +2330,9 @@
     "signed": "liegt vor",
     "save": "Speichern",
     "finalize": "Abschließen und PDF erzeugen",
+    "printProtocol": "Zum Ausdrucken",
+    "signedScan": "Unterschriebenes Protokoll",
+    "finalizeScan": "Mit Scan abschließen",
     "rent": {
       "title": "Neue Miete",
       "decide": "Miete festlegen",

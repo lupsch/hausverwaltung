@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Plus, Trash2, Wrench } from "lucide-react";
+import { Plus, Printer, Trash2, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -70,6 +70,9 @@ export function HandoverEditor({
       : [{ kind: t("defaultKey"), number: "", count: 2, returned: null }],
   );
   const [newRoom, setNewRoom] = useState("");
+  const [hasScan, setHasScan] = useState(false);
+  // Druckfenster beim Klick öffnen (sonst blockiert der Browser es nach dem Speichern)
+  const printWin = useRef<Window | null>(null);
   const [state, action, pending] = useActionState<ActionState, FormData>(
     saveProtocol,
     {},
@@ -82,8 +85,15 @@ export function HandoverEditor({
   useEffect(() => {
     if (state === handled.current) return;
     handled.current = state;
-    if (state.error) toast.error(state.error);
-    else if (state.ok) {
+    if (state.error) {
+      toast.error(state.error);
+      printWin.current?.close();
+      printWin.current = null;
+    } else if (state.ok && state.href && printWin.current) {
+      printWin.current.location.href = state.href;
+      printWin.current = null;
+      router.refresh();
+    } else if (state.ok) {
       toast.success(t("saved"));
       router.refresh();
     }
@@ -116,10 +126,12 @@ export function HandoverEditor({
       // Absenden ohne das automatische Zurücksetzen von React (sonst gehen Eingaben nach einem Fehler verloren)
       onSubmit={(e) => {
         e.preventDefault();
-        const fd = new FormData(
-          e.currentTarget,
-          (e.nativeEvent as SubmitEvent).submitter,
-        );
+        const submitter = (e.nativeEvent as SubmitEvent).submitter;
+        const fd = new FormData(e.currentTarget, submitter);
+        if (submitter?.getAttribute("name") === "print") {
+          fd.delete("signedScan");
+          printWin.current = window.open("about:blank", "_blank");
+        }
         startSave(() => action(fd));
       }}
       className="space-y-4"
@@ -465,6 +477,17 @@ export function HandoverEditor({
               <SignaturePad name="signLandlord" />
             </div>
           </div>
+          <div className="space-y-1">
+            <Label htmlFor="signedScan">{t("signedScan")}</Label>
+            <Input
+              id="signedScan"
+              name="signedScan"
+              type="file"
+              accept="application/pdf,image/*"
+              data-testid="protocol-scan"
+              onChange={(e) => setHasScan(!!e.target.files?.length)}
+            />
+          </div>
         </CardContent>
       </Card>
 
@@ -474,12 +497,23 @@ export function HandoverEditor({
         </Button>
         <Button
           type="submit"
+          name="print"
+          value="1"
+          variant="outline"
+          disabled={pending}
+          data-testid="protocol-print"
+        >
+          <Printer className="size-4" /> {t("printProtocol")}
+        </Button>
+        <Button
+          type="submit"
           name="finalize"
           value="1"
           variant="outline"
           disabled={pending}
+          data-testid="protocol-finalize"
         >
-          {t("finalize")}
+          {hasScan ? t("finalizeScan") : t("finalize")}
         </Button>
       </div>
     </form>

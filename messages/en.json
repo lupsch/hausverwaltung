@@ -2290,7 +2290,7 @@
     "asNew": "Tenant change (move-in)",
     "lease": "Lease",
     "finalizedOn": "Finalised on {date}",
-    "openPdf": "Open PDF",
+    "openPdf": "Open protocol",
     "saved": "Saved",
     "handoverDate": "Handover on",
     "participants": "Present",
@@ -2330,6 +2330,9 @@
     "signed": "present",
     "save": "Save",
     "finalize": "Finalise and create PDF",
+    "printProtocol": "Print",
+    "signedScan": "Signed protocol",
+    "finalizeScan": "Finish with scan",
     "rent": {
       "title": "New rent",
       "decide": "Set rent",

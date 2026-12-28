@@ -30,6 +30,8 @@ export type HandoverPdfInput = {
   measures: string;
   signTenant: Buffer | null;
   signLandlord: Buffer | null;
+  /** Zum Ausdrucken: Fehlendes als Leerzeile zum Ausfüllen, Felder für Ort/Datum. */
+  blank?: boolean;
 };
 
 export function handoverPdf(p: HandoverPdfInput): Promise<Buffer> {
@@ -54,6 +56,15 @@ export function handoverPdf(p: HandoverPdfInput): Promise<Buffer> {
   });
   const W = mm(170);
   const X = mm(20);
+  const blank = !!p.blank;
+  const empty = blank ? "" : "–";
+  /** Leerzeile zum Ausfüllen: Linie über die Breite. */
+  const writeLine = (w = W) => {
+    const y = doc.y + mm(7);
+    doc.moveTo(X, y).lineTo(X + w, y).lineWidth(0.3).strokeColor("#999").stroke().strokeColor("black");
+    doc.y = y + mm(1);
+    doc.x = X;
+  };
 
   const heading = (s: string) => {
     if (doc.y > mm(255)) doc.addPage();
@@ -70,12 +81,15 @@ export function handoverPdf(p: HandoverPdfInput): Promise<Buffer> {
   const table = (cols: number[], head: string[], rows: string[][]) => {
     const draw = (cells: string[], bold: boolean) => {
       doc.font(bold ? "B" : "R").fontSize(9);
-      const h =
+      const h = Math.max(
         Math.max(
           ...cells.map((c, i) =>
             doc.heightOfString(c || " ", { width: mm(cols[i]) - 4 }),
           ),
-        ) + 4;
+        ) + 4,
+        // zum Ausdrucken Platz zum Schreiben
+        blank && !bold ? mm(8) : 0,
+      );
       if (doc.y + h > doc.page.height - doc.page.margins.bottom) doc.addPage();
       const y = doc.y;
       let x = X;
@@ -112,10 +126,17 @@ export function handoverPdf(p: HandoverPdfInput): Promise<Buffer> {
       ? ([["Neue Anschrift", p.newAddress || "–"]] as [string, string][])
       : []),
   ];
-  for (const [k, v] of info) {
+  for (const [k, v0] of info) {
+    const v = v0 === "–" ? empty : v0;
     const y = doc.y;
     doc.font("B").text(k, X, y, { width: mm(45) });
-    doc.font("R").text(v, X + mm(45), y, { width: W - mm(45) });
+    if (v) doc.font("R").text(v, X + mm(45), y, { width: W - mm(45) });
+    else {
+      const ly = y + mm(4);
+      doc.moveTo(X + mm(45), ly).lineTo(X + W, ly).lineWidth(0.3).strokeColor("#999").stroke().strokeColor("black");
+      doc.y = y + mm(6);
+      doc.x = X;
+    }
     doc.moveDown(0.2);
   }
 
@@ -124,7 +145,7 @@ export function handoverPdf(p: HandoverPdfInput): Promise<Buffer> {
     table(
       [110, 60],
       ["Zähler", "Stand"],
-      p.meters.map((m) => [m.label, m.value || "nicht abgelesen"]),
+      p.meters.map((m) => [m.label, m.value || (blank ? "" : "nicht abgelesen")]),
     );
   else doc.text("Keine Zähler an der Wohnung erfasst.", X, doc.y, { width: W });
 
@@ -145,9 +166,15 @@ export function handoverPdf(p: HandoverPdfInput): Promise<Buffer> {
         p.kind === "AUSZUG"
           ? k.returned != null
             ? String(k.returned)
-            : "–"
+            : empty
           : "",
       ]),
+    );
+  else if (blank)
+    table(
+      [70, 40, 30, 30],
+      ["Art", "Nummer", p.kind === "AUSZUG" ? "Ausgegeben" : "Übergeben", p.kind === "AUSZUG" ? "Zurück" : ""],
+      [["", "", "", ""], ["", "", "", ""], ["", "", "", ""]],
     );
   else doc.text("Keine Schlüssel erfasst.", X, doc.y, { width: W });
 
@@ -162,15 +189,26 @@ export function handoverPdf(p: HandoverPdfInput): Promise<Buffer> {
     table(
       [45, 35, 90],
       ["Bauteil", "Zustand", "Bemerkung"],
-      r.items.map((i) => [i.part, RATING[i.rating] ?? i.rating, i.note]),
+      r.items.map((i) => [
+        i.part,
+        i.rating ? (RATING[i.rating] ?? i.rating) : blank ? "" : RATING[""],
+        i.note,
+      ]),
     );
   }
 
   heading("Vereinbarte Maßnahmen");
-  doc.text(p.measures || "Keine.", X, doc.y, { width: W });
+  if (p.measures) doc.text(p.measures, X, doc.y, { width: W });
+  if (blank) for (let i = 0; i < (p.measures ? 2 : 4); i++) writeLine();
+  else if (!p.measures) doc.text("Keine.", X, doc.y, { width: W });
 
-  if (doc.y > mm(230)) doc.addPage();
+  if (doc.y > mm(blank ? 215 : 230)) doc.addPage();
   doc.moveDown(2);
+  if (blank) {
+    doc.font("R").fontSize(9).text("Ort, Datum", X, doc.y, { width: W });
+    writeLine(mm(75));
+    doc.moveDown(1);
+  }
   const y = doc.y;
   const sig = (img: Buffer | null, x: number, label: string) => {
     if (img) doc.image(img, x, y, { fit: [mm(75), mm(25)] });

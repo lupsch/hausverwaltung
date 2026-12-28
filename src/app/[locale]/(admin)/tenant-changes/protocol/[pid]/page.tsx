@@ -43,6 +43,12 @@ export default async function ProtocolPage({
     },
   });
   if (!p) notFound();
+  const pdfDoc = p.documentId
+    ? await prisma.document.findFirst({
+        where: { id: p.documentId, tenantId: user.tenantId },
+        select: { id: true, name: true, mime: true },
+      })
+    : null;
   const unit = p.lease.unit;
   const saved = (p.meters as ProtocolMeter[]) ?? [];
   const meters = await prisma.meter.findMany({
@@ -93,8 +99,8 @@ export default async function ProtocolPage({
             <span>
               {t("tenantChange.finalizedOn", { date: date(p.finalizedAt, df) })}
             </span>
-            {p.documentId && (
-              <DocumentPreview id={p.documentId} name={"Protokoll.pdf"} mime="application/pdf" label={<span className="inline-flex items-center gap-1">
+            {pdfDoc && (
+              <DocumentPreview id={pdfDoc.id} name={pdfDoc.name} mime={pdfDoc.mime} label={<span className="inline-flex items-center gap-1">
                 <FileText className="size-4" /> {t("tenantChange.openPdf")}
               </span>} />
             )}
