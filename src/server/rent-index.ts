@@ -34,6 +34,7 @@ const leaseSelect = {
   endDate: true,
   rentCold: true,
   rentColdStart: true,
+  indexBase: true,
   renters: {
     select: { person: { select: { firstName: true, lastName: true } } },
   },
@@ -91,7 +92,7 @@ function evaluate(
   index: Awaited<ReturnType<typeof rentIndexFor>>,
   now: Date,
 ) {
-  if (l.adjustments.some((a) => a.type === "INDEX" || (a.type === "STAFFEL" && a.effectiveDate > now)))
+  if (l.indexBase != null || l.adjustments.some((a) => a.type === "INDEX" || (a.type === "STAFFEL" && a.effectiveDate > now)))
     return null;
   const p = l.unit.building.property;
   const area = Number(l.unit.area);

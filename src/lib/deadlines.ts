@@ -50,6 +50,8 @@ export type DeadlineLease = {
   unit: string;
   property: string;
   adjustments: { type: string; effectiveDate: Date; newRentCold: unknown; applied: boolean; status: string | null }[];
+  /** Basisindex am Vertrag = Indexmiete (§ 557b BGB) */
+  indexBase?: unknown;
 };
 
 export type DeadlineInput = {
@@ -79,7 +81,7 @@ const addMonths = (d: Date, n: number) => new Date(Date.UTC(d.getUTCFullYear(), 
  * eine Erhöhung läuft.
  */
 export function earliestRentIncreaseRequest(lease: DeadlineLease): Date | null {
-  if (lease.adjustments.some((a) => a.type === "STAFFEL" || a.type === "INDEX")) return null;
+  if (lease.indexBase != null || lease.adjustments.some((a) => a.type === "STAFFEL" || a.type === "INDEX")) return null;
   if (lease.adjustments.some((a) => a.type === "ZUSTIMMUNG" && (a.status === "ENTWURF" || a.status === "ANGEFRAGT"))) return null;
   const steps: RentStep[] = lease.adjustments
     .filter((a) => a.applied || (a.type === "ZUSTIMMUNG" && a.status === "ZUGESTIMMT"))

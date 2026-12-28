@@ -8,10 +8,11 @@ type Opt = { value: string; label: string };
 
 /** Felder einer Mietanpassung: Indexwerte nur bei Indexmiete, Warnung bei freier Anpassung von Wohnraum (#306). */
 export function AdjustmentFields({
-  types, residential, labels,
+  types, residential, labels, indexBase,
 }: {
   types: Opt[];
   residential: boolean;
+  indexBase?: number;
   labels: { type: string; effectiveDate: string; newRent: string; indexBase: string; indexNew: string; freeResidential: string };
 }) {
   const [type, setType] = useState(types[0]?.value ?? "STAFFEL");
@@ -30,7 +31,7 @@ export function AdjustmentFields({
       <TextField name="newRentCold" label={labels.newRent} type="number" step="0.01" />
       {type === "INDEX" && (
         <div className="grid grid-cols-2 gap-4">
-          <TextField name="indexBase" label={labels.indexBase} type="number" step="0.01" required={false} />
+          <TextField name="indexBase" label={labels.indexBase} type="number" step="0.01" required={false} defaultValue={indexBase} />
           <TextField name="indexNew" label={labels.indexNew} type="number" step="0.01" required={false} />
         </div>
       )}

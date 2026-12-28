@@ -649,6 +649,8 @@ model Lease {
   personCount      Float              @default(1) // halbe Personen möglich (#278); ab Vertragsbeginn; spätere Änderungen in occupancies (#90)
   noticePeriodM    Int? // Kündigungsfrist in Monaten
   paymentReference String? // Zahlungskennung (VS) für die Bankzuordnung
+  indexBase        Decimal?           @db.Decimal(8, 2) // Indexmiete: VPI bei Vertragsschluss (§ 557b BGB)
+  indexBaseDate    DateTime? // Monat des Basisindex
   note             String? // freie Notiz zum Vertrag
   occupancies      LeaseOccupancy[]
   residents        LeaseResident[]

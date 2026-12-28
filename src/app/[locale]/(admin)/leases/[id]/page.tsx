@@ -190,6 +190,8 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
               personCount: lease.personCount,
               noticePeriodM: lease.noticePeriodM,
               paymentReference: lease.paymentReference,
+              indexBase: lease.indexBase?.toString() ?? null,
+              indexBaseDate: lease.indexBaseDate,
               note: lease.note,
               custom: (lease.custom as Record<string, string>) ?? {},
             }}

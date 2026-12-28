@@ -5,6 +5,7 @@ import { CrudDialog } from "@/components/crud-dialog";
 import { TextField, TextAreaField, SelectField, MultiSelectField, CustomFields } from "@/components/form-fields";
 import { NewPersonRows } from "@/components/new-person-rows";
 import { AdjustmentFields } from "@/components/adjustment-fields";
+import { FormSection, RentTypeFields, ExtraComponentRows, MultiFileField, NoteRows } from "@/components/lease-create-sections";
 import {
   createLease,
   updateLease,
@@ -51,6 +52,8 @@ type LeaseData = {
   noticePeriodM: number | null;
   paymentReference: string | null;
   note?: string | null;
+  indexBase?: string | null;
+  indexBaseDate?: Date | null;
   custom?: Record<string, string>;
 };
 
@@ -85,8 +88,11 @@ export async function LeaseDialog({
 }) {
   const t = await getTranslations();
   const edit = !!lease;
+  const L = (k: string) => t(`leaseForm.${k}`);
+  const remove = t("common.delete");
   return (
     <CrudDialog
+      wide
       trigger={
         edit ? (
           <Button variant="ghost" size="icon" aria-label={t("common.edit")} title={t("common.edit")} data-row-edit="">
@@ -102,103 +108,108 @@ export async function LeaseDialog({
     >
       {edit && <input type="hidden" name="id" value={lease!.id} />}
       {changeId && <input type="hidden" name="changeId" value={changeId} />}
-      {!edit && <TextField name="contractFile" label={t("leases.contractScan")} type="file" required={false} />}
-
-      {/* Einheit: im Create + Edit wählbar; per Preset gesperrt */}
-      {presetUnitId ? (
-        <input type="hidden" name="unitId" value={presetUnitId} />
-      ) : (
-        <SelectField
-          name="unitId"
-          label={t("leases.selectUnit")}
-          options={units ?? []}
-          defaultValue={lease?.unitId}
-        />
-      )}
-
-      {/* Mieter-Person(en) nur im Create (im Edit über Mieter-Verwaltung).
-          Mehrfachauswahl für Verträge mit mehreren Mietern. */}
-      {!edit &&
-        (presetPersonId ? (
-          <input type="hidden" name="personIds" value={presetPersonId} />
-        ) : (
-          <>
-            <NewPersonRows open={1} />
-            {/* vorhandene Personen als Mieter sind selten: eingeklappt */}
-            {(persons?.length ?? 0) > 0 && (
-              <details className="rounded-lg border p-2" data-testid="lease-existing-persons">
-                <summary className="cursor-pointer text-sm font-medium">{t("leases.existingPersons")}</summary>
-                <div className="mt-2">
-                  <MultiSelectField name="personIds" label={t("leases.selectPersons")} options={persons ?? []} />
-                </div>
-              </details>
+      {presetUnitId && <input type="hidden" name="unitId" value={presetUnitId} />}
+      {!edit && presetPersonId && <input type="hidden" name="personIds" value={presetPersonId} />}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="min-w-0 space-y-4">
+          <FormSection title={L("secObject")} testId="lease-sec-object">
+            {!presetUnitId && (
+              <SelectField name="unitId" label={t("leases.selectUnit")} options={units ?? []} defaultValue={lease?.unitId} />
             )}
-          </>
-        ))}
-      <div className="grid grid-cols-2 gap-4">
-        <TextField name="startDate" label={t("leases.start")} type="date" defaultValue={iso(lease?.startDate ?? presetStart ?? undefined)} />
-        <TextField
-          name="endDate"
-          label={t("leases.end")}
-          type="date"
-          required={false}
-          defaultValue={iso(lease?.endDate)}
-        />
-      </div>
-      <TextField
-        name="rentCold"
-        label={t("leases.coldRent")}
-        type="number"
-        step="0.01"
-        defaultValue={lease?.rentCold ?? (presetRent != null ? String(presetRent) : undefined)}
-      />
-      {/* Vorauszahlungen gleich mit anlegen (als Bestandteile ab Vertragsbeginn) */}
-      {!edit && (
-        <div className="grid grid-cols-2 gap-4">
-          <TextField name="prepayNk" label={t("leases.prepayNk")} type="number" step="0.01" required={false} defaultValue={presetPrepay?.nk != null ? presetPrepay.nk.toFixed(2) : undefined} />
-          <TextField name="prepayHk" label={t("leases.prepayHk")} type="number" step="0.01" required={false} defaultValue={presetPrepay?.hk != null ? presetPrepay.hk.toFixed(2) : undefined} />
+            <div className="grid grid-cols-2 gap-4">
+              <TextField name="startDate" label={t("leases.start")} type="date" defaultValue={iso(lease?.startDate ?? presetStart ?? undefined)} />
+              <TextField name="endDate" label={t("leases.end")} type="date" required={false} defaultValue={iso(lease?.endDate)} />
+              <TextField name="personCount" label={t("leases.personCount")} type="number" step="0.5" defaultValue={lease?.personCount ?? 1} />
+              <TextField name="noticePeriodM" label={t("leases.noticePeriod")} type="number" required={false} defaultValue={lease?.noticePeriodM ?? undefined} />
+            </div>
+          </FormSection>
+          {/* Mieter nur im Create (im Edit über Mieter-Verwaltung); vorhandene Personen sind selten: eingeklappt */}
+          {!edit && !presetPersonId && (
+            <FormSection title={L("secTenants")} testId="lease-sec-tenants">
+              <NewPersonRows open={1} />
+              {(persons?.length ?? 0) > 0 && (
+                <details className="rounded-lg border p-2" data-testid="lease-existing-persons">
+                  <summary className="cursor-pointer text-sm font-medium">{t("leases.existingPersons")}</summary>
+                  <div className="mt-2">
+                    <MultiSelectField name="personIds" label={t("leases.selectPersons")} options={persons ?? []} />
+                  </div>
+                </details>
+              )}
+            </FormSection>
+          )}
+          <FormSection title={L("secOther")} testId="lease-sec-other">
+            <TextField name="paymentReference" label={t("leases.paymentReference")} required={false} defaultValue={lease?.paymentReference ?? undefined} />
+            {edit && <TextAreaField name="note" label={t("fields.note")} rows={3} defaultValue={lease?.note ?? ""} />}
+            <CustomFields defs={customDefs} values={lease?.custom} />
+            {!edit && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="portalInvite" value="1" className="size-4" data-testid="lease-portal-invite" />
+                {t("leases.portalInvite")}
+              </label>
+            )}
+          </FormSection>
+          {!edit && (
+            <FormSection title={L("secNotes")} testId="lease-sec-notes">
+              <NoteRows labels={{ title: L("noteTitle"), body: L("noteText"), pinned: L("notePinned"), add: L("addNote"), remove }} />
+            </FormSection>
+          )}
         </div>
-      )}
-      {lease && (
-        <TextField
-          name="rentColdStart"
-          label={t("leases.coldRentStart")}
-          type="number"
-          step="0.01"
-          required={false}
-          defaultValue={lease.rentColdStart}
-        />
-      )}
-      <div className="grid grid-cols-2 gap-4">
-        <TextField
-          name="personCount"
-          label={t("leases.personCount")}
-          type="number"
-          step="0.5"
-          defaultValue={lease?.personCount ?? 1}
-        />
-        <TextField
-          name="noticePeriodM"
-          label={t("leases.noticePeriod")}
-          type="number"
-          required={false}
-          defaultValue={lease?.noticePeriodM ?? undefined}
-        />
+        <div className="min-w-0 space-y-4">
+          <FormSection title={L("secRent")} testId="lease-sec-rent">
+            <div className="grid grid-cols-2 gap-4">
+              <TextField
+                name="rentCold" label={t("leases.coldRent")} type="number" step="0.01"
+                defaultValue={lease?.rentCold ?? (presetRent != null ? String(presetRent) : undefined)}
+              />
+              {lease && (
+                <TextField name="rentColdStart" label={t("leases.coldRentStart")} type="number" step="0.01" required={false} defaultValue={lease.rentColdStart} />
+              )}
+            </div>
+            {edit ? (
+              <div className="grid grid-cols-2 gap-4">
+                <TextField name="indexBase" label={L("indexBase")} type="number" step="0.1" required={false} defaultValue={lease?.indexBase ?? undefined} />
+                <TextField name="indexBaseDate" label={L("indexBaseDate")} type="month" required={false} defaultValue={lease?.indexBaseDate ? iso(lease.indexBaseDate)!.slice(0, 7) : undefined} />
+              </div>
+            ) : (
+              <RentTypeFields
+                types={[{ value: "FEST", label: L("rentFixed") }, { value: "STAFFEL", label: L("rentStaffel") }, { value: "INDEX", label: L("rentIndex") }]}
+                labels={{ rentType: L("rentType"), stepFrom: L("stepFrom"), stepRent: L("stepRent"), addStep: L("addStep"), indexBase: L("indexBase"), indexBaseDate: L("indexBaseDate"), remove }}
+              />
+            )}
+          </FormSection>
+          {!edit && (
+            <>
+              <FormSection title={L("secComponents")} testId="lease-sec-components">
+                <div className="grid grid-cols-2 gap-4">
+                  <TextField name="prepayNk" label={t("leases.prepayNk")} type="number" step="0.01" required={false} defaultValue={presetPrepay?.nk != null ? presetPrepay.nk.toFixed(2) : undefined} />
+                  <TextField name="prepayHk" label={t("leases.prepayHk")} type="number" step="0.01" required={false} defaultValue={presetPrepay?.hk != null ? presetPrepay.hk.toFixed(2) : undefined} />
+                </div>
+                <ExtraComponentRows
+                  types={await opts("rentComponentType", ["STELLPLATZ", "PAUSCHALE", "MODERNISIERUNG", "SONSTIGES"])}
+                  labels={{ type: t("fields.type"), amount: L("perMonth"), note: t("rentComponent.note"), add: L("addComponent"), remove }}
+                />
+              </FormSection>
+              <FormSection title={L("secDeposit")} testId="lease-sec-deposit">
+                <div className="grid grid-cols-2 gap-4">
+                  <SelectField name="depositType" label={t("fields.type")} options={await opts("depositType", ["BAR", "KAUTIONSKONTO", "BUERGSCHAFT", "VERPFAENDET"])} ordered />
+                  <TextField name="depositAmount" label={t("fields.amount")} type="number" step="0.01" required={false} />
+                  <TextField name="depositReceived" label={L("depositReceived")} type="date" required={false} />
+                  <SelectField
+                    name="depositRates" label={L("depositRates")} ordered defaultValue="0"
+                    options={[{ value: "0", label: L("depositNoCharges") }, ...[1, 2, 3].map((n) => ({ value: String(n), label: L(`depositRates${n}`) }))]}
+                  />
+                </div>
+              </FormSection>
+              <FormSection title={L("secFiles")} testId="lease-sec-files">
+                <MultiFileField
+                  categories={await opts("documentCategory", ["VERTRAG", "PROTOKOLL", "BESCHEINIGUNG", "FOTO", "GRUNDRISS", "SONSTIGES"])}
+                  labels={{ pick: L("addFiles"), category: L("fileCategory"), remove }}
+                />
+              </FormSection>
+            </>
+          )}
+        </div>
       </div>
-      <TextField
-        name="paymentReference"
-        label={t("leases.paymentReference")}
-        required={false}
-        defaultValue={lease?.paymentReference ?? undefined}
-      />
-      <TextAreaField name="note" label={t("fields.note")} rows={3} defaultValue={lease?.note ?? ""} />
-      <CustomFields defs={customDefs} values={lease?.custom} />
-      {!edit && (
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="portalInvite" value="1" className="size-4" data-testid="lease-portal-invite" />
-          {t("leases.portalInvite")}
-        </label>
-      )}
     </CrudDialog>
   );
 }
@@ -256,7 +267,7 @@ export async function ComponentAdjustDialog({ id, amount }: { id: string; amount
   );
 }
 
-export async function AdjustmentDialog({ leaseId, residential }: { leaseId: string; residential: boolean }) {
+export async function AdjustmentDialog({ leaseId, residential, indexBase }: { leaseId: string; residential: boolean; indexBase?: number | null }) {
   const t = await getTranslations();
   return (
     <CrudDialog
@@ -267,8 +278,9 @@ export async function AdjustmentDialog({ leaseId, residential }: { leaseId: stri
     >
       <input type="hidden" name="leaseId" value={leaseId} />
       <AdjustmentFields
-        types={await opts("adjustmentType", residential ? ["STAFFEL", "INDEX", "FREI"] : ["FREI", "STAFFEL", "INDEX"])}
+        types={await opts("adjustmentType", indexBase != null ? ["INDEX", "STAFFEL", "FREI"] : residential ? ["STAFFEL", "INDEX", "FREI"] : ["FREI", "STAFFEL", "INDEX"])}
         residential={residential}
+        indexBase={indexBase ?? undefined}
         labels={{
           type: t("fields.type"), effectiveDate: t("adjustment.effectiveDate"), newRent: t("adjustment.newRent"),
           indexBase: t("adjustment.indexBase"), indexNew: t("adjustment.indexNew"), freeResidential: t("adjustment.freeResidential"),

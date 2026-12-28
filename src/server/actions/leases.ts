@@ -14,6 +14,10 @@ import { answerRentIncrease, createRentIncrease } from "@/lib/rent-increase-db";
 import { depositInstallments } from "@/lib/deposit";
 import { syncReductionCharges } from "@/lib/api-ops";
 import { reductionError } from "@/lib/rent-components";
+import { parseLeaseExtras, textToNoteHtml } from "@/lib/lease-create-extras";
+import { sanitizeMailHtml } from "@/server/mail-sanitize";
+
+const DOC_CATEGORIES = ["VERTRAG", "PROTOKOLL", "BESCHEINIGUNG", "FOTO", "GRUNDRISS", "SONSTIGES"] as const;
 import {
   leaseCreateSchema,
   leaseUpdateSchema,
@@ -56,15 +60,9 @@ export async function createLease(_p: ActionState, fd: FormData): Promise<Action
     newPersons.push(p.data);
   }
   if (personIds.length + newPersons.length === 0) return fail("Mindestens eine Person wählen");
-  // Vorauszahlungen aus dem Dialog: leer = keine
-  const prepay: { type: "NEBENKOSTEN" | "HEIZKOSTEN"; amount: number }[] = [];
-  for (const [key, type] of [["prepayNk", "NEBENKOSTEN"], ["prepayHk", "HEIZKOSTEN"]] as const) {
-    const raw = String(fd.get(key) ?? "").trim().replace(",", ".");
-    if (!raw) continue;
-    const amount = Number(raw);
-    if (!(Number.isFinite(amount) && amount >= 0 && amount < 1e6)) return fail("Ungültige Vorauszahlung");
-    if (amount > 0) prepay.push({ type, amount: Math.round(amount * 100) / 100 });
-  }
+  // Mietart, Vorauszahlungen, Bestandteile, Kaution, Notizen aus dem Dialog
+  const extras = parseLeaseExtras(fd, r.data.startDate);
+  if ("error" in extras) return fail(extras.error);
 
   const [unit, persons] = await Promise.all([
     prisma.unit.findFirst({ where: { id: r.data.unitId, tenantId: user.tenantId }, select: { id: true, building: { select: { propertyId: true } } } }),
@@ -72,41 +70,70 @@ export async function createLease(_p: ActionState, fd: FormData): Promise<Action
   ]);
   if (!unit) return fail("Einheit nicht gefunden");
   if (persons.length !== personIds.length) return fail("Person nicht gefunden");
-  // Vertragsscan direkt beim Anlegen: als Dokument „Vertrag“ am Mietvertrag
+  // Dateien direkt beim Anlegen (mehrere, je mit Kategorie); contractFile = alter Einzel-Upload
+  const cats = fd.getAll("fileCategory").map(String);
+  const uploads: { file: File; category: string }[] = [];
+  for (const [i, f] of fd.getAll("files").entries()) {
+    if (f instanceof File && f.size > 0) uploads.push({ file: f, category: cats[i] || "VERTRAG" });
+  }
   const scan = fd.get("contractFile");
-  const file = scan instanceof File && scan.size > 0 ? scan : null;
-  if (file && file.size > MAX_UPLOAD_BYTES) return fail(`Datei zu groß (max. ${MAX_UPLOAD_MB} MB)`);
-  const storageKey = file ? await saveFile(Buffer.from(await file.arrayBuffer()), file.name) : null;
+  if (scan instanceof File && scan.size > 0) uploads.push({ file: scan, category: "VERTRAG" });
+  for (const u of uploads) {
+    if (u.file.size > MAX_UPLOAD_BYTES) return fail(`Datei zu groß (max. ${MAX_UPLOAD_MB} MB)`);
+    if (!(DOC_CATEGORIES as readonly string[]).includes(u.category)) return fail("Ungültige Kategorie");
+  }
+  const stored = await Promise.all(uploads.map(async (u) => ({ ...u, storageKey: await saveFile(Buffer.from(await u.file.arrayBuffer()), u.file.name) })));
 
   // personId (API-Feld) hier verwerfen — das Web-Formular nutzt personIds.
   const { unitId, personId: _ignored, ...data } = r.data;
   void _ignored;
-  let scanId: string | null = null;
+  const docIds: string[] = [];
   await prisma.$transaction(async (tx) => {
     for (const p of newPersons) {
       const created = await tx.person.create({ data: { ...p, tenantId: user.tenantId }, select: { id: true } });
       personIds.push(created.id);
     }
+    const tid = user.tenantId;
     const lease = await tx.lease.create({
       data: {
         ...data,
+        ...(extras.index ?? {}),
         custom: pickCustom(entries),
-        tenantId: user.tenantId,
+        tenantId: tid,
         unitId,
-        renters: { create: personIds.map((personId) => ({ tenantId: user.tenantId, personId })) },
-        components: { create: prepay.map((c) => ({ ...c, tenantId: user.tenantId })) },
+        renters: { create: personIds.map((personId) => ({ tenantId: tid, personId })) },
+        components: { create: extras.components.map((c) => ({ ...c, tenantId: tid })) },
+        adjustments: { create: extras.staffel.map((s) => ({ ...s, type: "STAFFEL" as const, tenantId: tid })) },
+        ...(extras.deposit
+          ? { deposit: { create: { tenantId: tid, type: extras.deposit.type, amount: extras.deposit.amount, receivedDate: extras.deposit.receivedDate } } }
+          : {}),
       },
       select: { id: true, startDate: true },
     });
-    if (file && storageKey) {
+    if (extras.deposit?.rates) {
+      await tx.charge.createMany({
+        data: depositInstallments(extras.deposit.amount, lease.startDate, extras.deposit.rates).map((x) => ({
+          tenantId: tid, leaseId: lease.id, type: "KAUTION" as const,
+          period: new Date(Date.UTC(x.dueDate.getUTCFullYear(), x.dueDate.getUTCMonth(), 1)),
+          dueDate: x.dueDate, amount: x.amount,
+          description: x.of > 1 ? `Kaution Rate ${x.no}/${x.of}` : "Kaution",
+        })),
+      });
+    }
+    for (const n of extras.notes) {
+      await tx.note.create({
+        data: { tenantId: tid, leaseId: lease.id, unitId, title: n.title, body: sanitizeMailHtml(textToNoteHtml(n.text)), pinned: n.pinned, author: user.name ?? null },
+      });
+    }
+    for (const u of stored) {
       const doc = await tx.document.create({
         data: {
-          tenantId: user.tenantId, propertyId: unit.building.propertyId, unitId, leaseId: lease.id,
-          name: file.name, category: "VERTRAG", mime: file.type || "application/octet-stream", size: file.size, storageKey,
+          tenantId: tid, propertyId: unit.building.propertyId, unitId, leaseId: lease.id,
+          name: u.file.name, category: u.category as (typeof DOC_CATEGORIES)[number], mime: u.file.type || "application/octet-stream", size: u.file.size, storageKey: u.storageKey,
         },
         select: { id: true },
       });
-      scanId = doc.id;
+      docIds.push(doc.id);
     }
     // aus dem Mieterwechsel angelegt: als Nachmieter-Vertrag verknüpfen, Einzug = Vertragsbeginn, falls offen
     const changeId = String(fd.get("changeId") ?? "");
@@ -115,7 +142,7 @@ export async function createLease(_p: ActionState, fd: FormData): Promise<Action
       if (change) await tx.tenantChange.update({ where: { id: change.id }, data: { newLeaseId: lease.id, moveIn: change.moveIn ?? lease.startDate } });
     }
   });
-  if (scanId) queueOcr(user.tenantId, scanId); // gescannte PDF erkennen (#148)
+  for (const id of docIds) queueOcr(user.tenantId, id); // gescannte PDF erkennen (#148)
   if (fd.get("portalInvite")) await invitePersons(user.tenantId, personIds);
   return done();
 }

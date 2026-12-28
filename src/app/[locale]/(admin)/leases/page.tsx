@@ -171,6 +171,8 @@ export default async function LeasesPage() {
                               personCount: l.personCount,
                               noticePeriodM: l.noticePeriodM,
                               paymentReference: l.paymentReference,
+                              indexBase: l.indexBase?.toString() ?? null,
+                              indexBaseDate: l.indexBaseDate,
                               custom: (l.custom as Record<string, string>) ?? {},
                             }}
                           />

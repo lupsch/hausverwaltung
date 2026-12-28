@@ -8,7 +8,7 @@ export async function loadDeadlines(tenantId: string, from: Date, to: Date, fina
     prisma.lease.findMany({
       where: { tenantId, OR: [{ endDate: null }, { endDate: { gte: from } }] },
       select: {
-        id: true, startDate: true, endDate: true,
+        id: true, startDate: true, endDate: true, indexBase: true,
         unit: { select: { label: true, building: { select: { property: { select: { name: true } } } } } },
         adjustments: { select: { type: true, effectiveDate: true, newRentCold: true, applied: true, status: true } },
       },
@@ -36,7 +36,7 @@ export async function loadDeadlines(tenantId: string, from: Date, to: Date, fina
   return collectDeadlines(
     {
       leases: leases.map((l) => ({
-        id: l.id, startDate: l.startDate, endDate: l.endDate, unit: l.unit.label, property: l.unit.building.property.name,
+        id: l.id, startDate: l.startDate, endDate: l.endDate, indexBase: l.indexBase, unit: l.unit.label, property: l.unit.building.property.name,
         adjustments: l.adjustments.map((a) => ({ ...a, status: a.status ?? null })),
       })),
       properties: properties.map((p) => ({

@@ -24,12 +24,13 @@ import { applyAdjustment, deleteAdjustment } from "@/server/actions/leases";
  */
 export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: string; leaseId: string }) {
   const t = await getTranslations();
+  const tl = await getTranslations("leaseForm");
   const locale = await getLocale();
   const currency = await getTenantCurrency(tenantId);
   const df = await getDateLocale(locale);
   const lease = await prisma.lease.findFirst({
     where: { id: leaseId, tenantId },
-    select: { id: true, rentCold: true, rentColdStart: true, startDate: true, endDate: true, unit: { select: { type: true, building: { select: { property: { select: { rentCapPercent: true } } } } } }, adjustments: { orderBy: { effectiveDate: "asc" } } },
+    select: { id: true, rentCold: true, rentColdStart: true, indexBase: true, indexBaseDate: true, startDate: true, endDate: true, unit: { select: { type: true, building: { select: { property: { select: { rentCapPercent: true } } } } } }, adjustments: { orderBy: { effectiveDate: "asc" } } },
   });
   if (!lease) return null;
   // beendeter Vertrag: keine Vergleichsmiete und keine neue Erhöhung, nur die bisherigen Anpassungen
@@ -45,6 +46,9 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
   const rentSteps = lease.adjustments
     .filter((a) => a.applied || (a.type === "ZUSTIMMUNG" && a.status === "ZUGESTIMMT"))
     .map((a) => ({ effectiveDate: a.effectiveDate, newRentCold: Number(a.newRentCold) }));
+  // Indexmiete: zuletzt erreichter Index ist die Basis der nächsten Anpassung
+  const lastIndexAdj = lease.adjustments.filter((a) => a.type === "INDEX" && a.indexNew != null).at(-1);
+  const lastIndex = lastIndexAdj ? Number(lastIndexAdj.indexNew) : lease.indexBase != null ? Number(lease.indexBase) : null;
   const startRent = initialRent(Number(lease.rentCold), lease.adjustments, lease.rentColdStart);
   const capBaseGuess = capBaseFor(effectiveGuess, rentSteps, startRent);
   // Vergleichsmiete laut Mietspiegel (Issue 04); null bei Gewerbe, Staffel- oder Indexmiete
@@ -57,7 +61,15 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
       {/* Mietanpassungen */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
-          <CardTitle className="text-base">{t("adjustment.title")}</CardTitle>
+          <div>
+            <CardTitle className="text-base">{t("adjustment.title")}</CardTitle>
+            {lease.indexBase != null && (
+              <p className="text-sm text-muted-foreground" data-testid="lease-index-info">
+                {tl("indexInfo", { base: Number(lease.indexBase).toLocaleString(locale, { maximumFractionDigits: 2 }) })}
+                {lease.indexBaseDate ? ` (${lease.indexBaseDate.toISOString().slice(5, 7)}/${lease.indexBaseDate.getUTCFullYear()})` : ""}
+              </p>
+            )}
+          </div>
           {!ended && <div className="flex flex-wrap gap-2">
             <RentIncreaseDialog
               leaseId={lease.id}
@@ -65,7 +77,7 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
               capBase={capBaseGuess}
               capPercent={lease.unit.building.property.rentCapPercent}
             />
-            <AdjustmentDialog leaseId={lease.id} residential={residentialUnit(lease.unit.type)} />
+            <AdjustmentDialog leaseId={lease.id} residential={residentialUnit(lease.unit.type)} indexBase={lastIndex} />
           </div>}
         </CardHeader>
         <CardContent className="p-0">

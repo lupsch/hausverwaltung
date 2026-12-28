@@ -250,6 +250,13 @@ export const leaseUpdateSchema = z.object({
   noticePeriodM: optionalNum,
   paymentReference: clearableStr,
   note: clearableStr,
+  // Indexmiete (§ 557b BGB): leer = keine; Monat als JJJJ-MM
+  indexBase: z.string().trim().optional()
+    .transform((v) => (v === undefined ? undefined : v ? parseDecimal(v) : null))
+    .refine((v) => v == null || (Number.isFinite(v) && v > 0), "Ungültiger Basisindex"),
+  indexBaseDate: z.string().trim().optional()
+    .transform((v) => (v === undefined ? undefined : v ? new Date(`${v.length === 7 ? `${v}-01` : v}T00:00:00Z`) : null))
+    .refine((v) => v == null || !Number.isNaN(v.getTime()), "Ungültiges Datum"),
 });
 
 export const rentComponentSchema = z.object({
