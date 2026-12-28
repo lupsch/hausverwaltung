@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { hasSuccessor } from "@/lib/lease-successor";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { getTranslations, getLocale } from "next-intl/server";
 import { recurringComponentAmountAt, rentColdAt } from "@/lib/rent-components";
@@ -104,7 +105,13 @@ export default async function DashboardPage() {
     prisma.task.findMany({ where: { tenantId, done: false }, orderBy: [{ dueDate: "asc" }], take: 8 }),
     // nur Sollstellungen zugeordnete Eingänge (#137): Umbuchungen, Darlehen usw. verzerren sonst Soll/Ist
     prisma.payment.findMany({ where: { tenantId, direction: "EINGANG", chargeId: { not: null }, date: { gte: sixMonthsAgo } }, select: { date: true, amount: true } }),
-    prisma.lease.findMany({ where: { tenantId, endDate: { gte: now, lte: in90 } }, select: { id: true } }),
+    prisma.lease
+      .findMany({
+        where: { tenantId, endDate: { gte: now, lte: in90 } },
+        select: { id: true, startDate: true, endDate: true, unit: { select: { leases: { select: { id: true, startDate: true } } } } },
+      })
+      // mit Folgevertrag ist das Ende keine Warnung
+      .then((ls) => ls.filter((l) => !hasSuccessor(l, l.unit.leases))),
     prisma.maintenanceContract.count({ where: { tenantId, nextDue: { gte: now, lte: in30 } } }),
   ]);
 

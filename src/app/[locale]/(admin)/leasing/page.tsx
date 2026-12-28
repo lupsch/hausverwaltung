@@ -1,4 +1,5 @@
 import { getTranslations, getLocale } from "next-intl/server";
+import { hasSuccessor } from "@/lib/lease-successor";
 import { requireUser } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { date } from "@/lib/format";
@@ -17,7 +18,7 @@ export default async function LeasingPage() {
   const now = new Date();
   const soon = new Date(now.getTime() + SOON_DAYS * 86_400_000);
 
-  const [units, endingLeases, interessenten, areaProps] = await Promise.all([
+  const [units, endingAll, interessenten, areaProps] = await Promise.all([
     // Einheiten mit aktiven Verträgen (für Leerstand-Ermittlung)
     prisma.unit.findMany({
       where: { tenantId: user.tenantId, building: { property: { areaModel: false } } },
@@ -31,7 +32,7 @@ export default async function LeasingPage() {
     prisma.lease.findMany({
       where: { tenantId: user.tenantId, endDate: { gte: now, lte: soon } },
       include: {
-        unit: { include: { building: { include: { property: { select: { name: true } } } } } },
+        unit: { include: { building: { include: { property: { select: { name: true } } } }, leases: { select: { id: true, startDate: true } } } },
         renters: { include: { person: { select: { firstName: true, lastName: true } } } },
       },
       orderBy: { endDate: "asc" },
@@ -58,6 +59,8 @@ export default async function LeasingPage() {
     return { name: p.name, vacancy: Math.max(0, Number(p.totalArea ?? 0) - occupied) };
   }).filter((p) => p.vacancy > 0.01);
 
+  // mit Folgevertrag entsteht kein Leerstand
+  const endingLeases = endingAll.filter((l) => !hasSuccessor(l, l.unit.leases));
   const hasVacancy = vacantUnits.length > 0 || endingLeases.length > 0 || areaVacancy.length > 0;
 
   return (
