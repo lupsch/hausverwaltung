@@ -1037,6 +1037,7 @@ model DunningNotice {
   date     DateTime @default(now())
   fee      Decimal  @default(0) @db.Decimal(10, 2)
   note     String?
+  payUntil DateTime? // Zahlungsziel im Schreiben; leer = „innerhalb von 14 Tagen“
 
   @@index([tenantId])
   @@index([chargeId])

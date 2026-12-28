@@ -10,6 +10,9 @@ import { createDunning, emailDunning } from "@/server/actions/finances";
 import { letterDunning } from "@/server/actions/letters";
 import { ShippingFields, type ProviderInfo } from "@/components/letter-dialogs";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { defaultPayUntil } from "@/lib/dunning";
 import {
   Dialog,
   DialogClose,
@@ -44,10 +47,12 @@ export function DunningDialog({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState(false);
+  const [payUntil, setPayUntil] = useState(defaultPayUntil);
   const [pending, start] = useTransition();
   const shipping = useRef<HTMLFormElement>(null);
 
   function target(fd: FormData) {
+    fd.set("payUntil", payUntil);
     if (leaseId) fd.set("leaseId", leaseId);
     else fd.set("chargeId", chargeId ?? "");
     return fd;
@@ -73,6 +78,7 @@ export function DunningDialog({
   function onOpenChange(v: boolean) {
     setOpen(v);
     if (!v) setCreated(false);
+    else setPayUntil(defaultPayUntil());
   }
 
   const doPrint = () =>
@@ -125,6 +131,11 @@ export function DunningDialog({
           <DialogTitle>{t("dunTitle")}</DialogTitle>
           <DialogDescription>{t("dunConfirm", { name: renterName || "—" })}</DialogDescription>
         </DialogHeader>
+        <div className="space-y-2">
+          <Label htmlFor="dun-pay-until">{t("dunPayUntil")}</Label>
+          <Input id="dun-pay-until" type="date" value={payUntil} min={new Date().toISOString().slice(0, 10)} disabled={created}
+            onChange={(e) => setPayUntil(e.target.value)} className="w-44" data-testid="dun-pay-until" />
+        </div>
         {providers.length > 0 && (
           <form ref={shipping} onSubmit={(e) => e.preventDefault()}>
             <ShippingFields providers={providers} allowNone={false} onProvider={noop} />

@@ -232,7 +232,11 @@ export async function importCamt(_p: ActionState, fd: FormData): Promise<ActionS
 // --- Mahnung: nächste Stufe für überfällige Sollstellung ---
 export async function createDunning(_p: ActionState, fd: FormData): Promise<ActionState> {
   const user = await requireWriter();
-  if (fd.get("leaseId")) return createLeaseDunning(user.tenantId, String(fd.get("leaseId")));
+  // Zahlungsziel aus dem Dialog (JJJJ-MM-TT), nicht in der Vergangenheit; leer = 14 Tage im Text
+  const raw = String(fd.get("payUntil") ?? "");
+  const payUntil = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T00:00:00Z`) : null;
+  if (payUntil && (Number.isNaN(+payUntil) || raw < new Date().toISOString().slice(0, 10))) return fail("Zahlungsziel liegt in der Vergangenheit");
+  if (fd.get("leaseId")) return createLeaseDunning(user.tenantId, String(fd.get("leaseId")), payUntil);
   const chargeId = String(fd.get("chargeId") ?? "");
   const charge = await prisma.charge.findFirst({
     where: { id: chargeId, tenantId: user.tenantId },
@@ -249,7 +253,7 @@ export async function createDunning(_p: ActionState, fd: FormData): Promise<Acti
 
   const level = Math.min((last?.level ?? 0) + 1, 3);
   await prisma.dunningNotice.create({
-    data: { tenantId: user.tenantId, chargeId, level, fee: DUNNING_FEE[level] ?? 0 },
+    data: { tenantId: user.tenantId, chargeId, level, fee: DUNNING_FEE[level] ?? 0, payUntil },
   });
   revalidatePath("/", "layout");
   return { ok: true };
@@ -259,13 +263,13 @@ const tooEarly = (days: number) =>
   fail(`Letzte Mahnung vor ${days} Tag(en) erstellt. Nächste Mahnstufe frühestens in ${DUNNING_MIN_DAYS - days} Tag(en) möglich.`);
 
 /** Ein Schreiben über alles Überfällige des Vertrags: gleiche Stufe und Zeit je Posten, die Gebühr nur einmal. */
-async function createLeaseDunning(tenantId: string, leaseId: string): Promise<ActionState> {
+async function createLeaseDunning(tenantId: string, leaseId: string, payUntil: Date | null): Promise<ActionState> {
   const due = await leaseArrears(tenantId, leaseId);
   if (!due) return fail("Keine überfälligen Posten");
   if (due.wait > 0) return tooEarly(due.ago ?? 0);
   const date = new Date();
   await prisma.dunningNotice.createMany({
-    data: due.items.map((c, i) => ({ tenantId, chargeId: c.id, level: due.nextLevel, date, fee: i === 0 ? (DUNNING_FEE[due.nextLevel] ?? 0) : 0 })),
+    data: due.items.map((c, i) => ({ tenantId, chargeId: c.id, level: due.nextLevel, date, payUntil, fee: i === 0 ? (DUNNING_FEE[due.nextLevel] ?? 0) : 0 })),
   });
   revalidatePath("/", "layout");
   return { ok: true };

@@ -19,7 +19,7 @@ export async function leaseArrears(tenantId: string, leaseId: string) {
   });
   return arrears(charges.map((c) => ({
     id: c.id, dueDate: c.dueDate, amount: Number(c.amount), paid: Number(c.amount) - chargeOpen(c),
-    dunnings: c.dunnings.map((d) => ({ level: d.level, date: d.date, fee: Number(d.fee) })),
+    dunnings: c.dunnings.map((d) => ({ level: d.level, date: d.date, fee: Number(d.fee), payUntil: d.payUntil })),
   })), new Date());
 }
 
@@ -73,6 +73,8 @@ export async function dunningFor(tenantId: string, target: DunningTarget) {
     fee,
     iban: account?.iban,
     holder: account ? property.tenant.name : null,
+    // Zahlungsziel der zuletzt erstellten Mahnung
+    payUntil: (letter ? letter.items[0]?.dunnings.find((n) => due?.last && n.date.getTime() === due.last.getTime())?.payUntil : dun?.payUntil) ?? null,
     items: letter?.items.map((i) => {
       const c = details.find((d) => d.id === i.id)!;
       return { chargeTypeLabel: typeLabel(c.type), period: c.period, dueDate: i.dueDate, open: i.open };

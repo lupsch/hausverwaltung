@@ -20,6 +20,16 @@ export interface DunningInput {
   holder?: string | null;
   /** mehrere offene Posten in einem Schreiben; ohne Angabe nur der eine oben */
   items?: DunningItem[];
+  /** Zahlungsziel; ohne Angabe „innerhalb von 14 Tagen“ */
+  payUntil?: Date | null;
+}
+
+/** „bis zum 11.01.2027“ bzw. „innerhalb von 14 Tagen“ */
+const payTerm = (input: DunningInput) => (input.payUntil ? `bis zum ${date(input.payUntil)}` : "innerhalb von 14 Tagen");
+
+/** Zahlungsziel vorbelegen: heute + Mindestabstand bis zur nächsten Stufe (14 Tage), als JJJJ-MM-TT. */
+export function defaultPayUntil(now = new Date()): string {
+  return new Date(now.getTime() + DUNNING_MIN_DAYS * 86_400_000).toISOString().slice(0, 10);
 }
 
 export interface DunningItem {
@@ -70,7 +80,7 @@ export function dunningDocument(input: DunningInput): { title: string; lines: st
       ...(input.fee > 0 ? [`Mahngebühr: ${money(input.fee, "de", input.currency, true)}`] : []),
       `Offener Gesamtbetrag: ${money(total, "de", input.currency, true)}`,
       "",
-      "Wir bitten um Ausgleich innerhalb von 14 Tagen.",
+      `Wir bitten um Ausgleich ${payTerm(input)}.`,
       "",
       "Mit freundlichen Grüßen",
       input.tenantName,
@@ -94,7 +104,7 @@ export function dunningLetterBody(input: DunningInput): string {
     `${input.greeting || `Guten Tag ${input.renterName}`},`,
     `für ${input.propertyName} · ${input.unitLabel} ${(input.items?.length ?? 0) > 1 ? "sind bei uns folgende Beträge" : "ist bei uns folgender Betrag"} offen:`,
     items.join("\n"),
-    "Wir bitten um Ausgleich innerhalb von 14 Tagen" +
+    `Wir bitten um Ausgleich ${payTerm(input)}` +
       (input.iban ? ` auf das Konto ${input.iban}${input.holder ? ` (${input.holder})` : ""}, Verwendungszweck: ${purpose(input)}` : "") +
       ". Sollten Sie die Zahlung bereits veranlasst haben, betrachten Sie dieses Schreiben bitte als gegenstandslos.",
     `Mit freundlichen Grüßen\n${input.tenantName}`,

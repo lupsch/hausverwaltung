@@ -116,7 +116,7 @@ export default async function DunningPage({
                     >
                       <TableCell className="whitespace-normal">
                         {lease ? (
-                          <Link href={`/finances?status=UNPAID&lease=${lease.id}`} className="font-medium hover:underline" data-testid={`dun-${lease.id}`}>{unit}</Link>
+                          <Link href={`/dunning/${lease.id}`} className="font-medium hover:underline" data-testid={`dun-${lease.id}`}>{unit}</Link>
                         ) : (
                           <span className="font-medium">{unit}</span>
                         )}

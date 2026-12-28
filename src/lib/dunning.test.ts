@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { arrears, DUNNING_FEE, dunningDocument, dunningLetterBody, lastNotice } from "./dunning";
+import { arrears, defaultPayUntil, DUNNING_FEE, dunningDocument, dunningLetterBody, lastNotice } from "./dunning";
 
 const base = {
   propertyName: "Haus A",
@@ -12,6 +12,17 @@ const base = {
   open: 800,
   fee: 5,
 };
+
+describe("Zahlungsziel", () => {
+  it("nennt das Datum statt 14 Tagen, ohne Datum bleibt es bei 14 Tagen", () => {
+    const at = dunningDocument({ ...base, level: 1, payUntil: new Date("2027-01-11T00:00:00Z") }).lines.join("\n");
+    expect(at).toContain("bis zum 11.1.2027");
+    expect(dunningLetterBody({ ...base, level: 1 })).toContain("innerhalb von 14 Tagen");
+  });
+  it("Vorschlag: heute + 14 Tage", () => {
+    expect(defaultPayUntil(new Date("2026-12-28T10:00:00Z"))).toBe("2027-01-11");
+  });
+});
 
 describe("dunningDocument (#28)", () => {
   it("Stufe 1 = Zahlungserinnerung", () => {
