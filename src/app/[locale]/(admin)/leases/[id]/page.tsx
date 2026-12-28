@@ -166,7 +166,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
         </div>
         <div className="flex flex-wrap gap-1">
           {/* Mieterwechsel (Issue 06) */}
-          {!lease.endDate || lease.endDate >= new Date() ? <StartChangeDialog leases={[]} leaseId={lease.id} /> : null}
+          {!lease.endDate || lease.endDate >= new Date() ? <StartChangeDialog tenantId={user.tenantId} leases={[{ value: lease.id, label: "", propertyId: lease.unit.building.property.id }]} leaseId={lease.id} /> : null}
           <WohnungsgeberDialog
             leaseId={lease.id}
             name={wgTenant?.name ?? ""}

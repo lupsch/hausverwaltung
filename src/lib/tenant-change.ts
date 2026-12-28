@@ -109,6 +109,37 @@ export const CHECKLIST: ChecklistItem[] = [
   { phase: "NACHLAUF", key: "depositSettlement", anchor: "moveOut", days: 180 },
 ];
 
+/** Weitere Punkte der mitgelieferten Vorlagen (Texte ebenfalls unter `tenantChange.item.<key>`). */
+export const EXTRA_ITEMS: ChecklistItem[] = [
+  { phase: "KUENDIGUNG", key: "successorData", anchor: "received", days: 14 },
+  { phase: "KUENDIGUNG", key: "newRent", anchor: "received", days: 14 },
+  { phase: "KUENDIGUNG", key: "viewings", anchor: "received", days: 30 },
+  { phase: "KUENDIGUNG", key: "selectTenant", anchor: "received", days: 45 },
+  { phase: "LEERSTAND", key: "orderCraftsmen", anchor: "moveOut", days: -14 },
+  { phase: "LEERSTAND", key: "renovationAccept", anchor: "moveOut", days: 28 },
+];
+const ALL_ITEMS = [...CHECKLIST, ...EXTRA_ITEMS];
+
+/** Mitgelieferte Vorlagen: Schlüssel der Punkte in Reihenfolge. */
+export const PRESETS: { id: string; keys: string[] }[] = [
+  { id: "standard", keys: CHECKLIST.map((i) => i.key) },
+  {
+    id: "renovation",
+    keys: CHECKLIST.flatMap((i) => (i.key === "renovation" ? ["orderCraftsmen", "renovation", "renovationAccept"] : [i.key])),
+  },
+  {
+    id: "successor",
+    keys: CHECKLIST.flatMap((i) => (i.key === "listing" ? ["successorData"] : [i.key])),
+  },
+  {
+    id: "vacant",
+    keys: CHECKLIST.flatMap((i) => (i.key === "listing" ? ["newRent", "listing", "viewings", "selectTenant"] : [i.key])),
+  },
+];
+export const DEFAULT_TEMPLATE = "standard";
+
+export type ChecklistTemplate = { id: string; name: string; rows: TemplateRow[] };
+
 export type ChangeDates = {
   received: Date | null;
   moveOut: Date | null;
@@ -131,10 +162,49 @@ export const ANCHORS = ["received", "moveOut", "moveIn"] as const;
 /** Zeile der Checklisten-Vorlage eines Objekts; key bleibt beim Bearbeiten gleich (Zuordnung zu den Punkten). */
 export type TemplateRow = { key: string; phase: Phase; title: string; anchor: Anchor; days: number };
 
-/** Vorlage des Objekts, ohne eigene der Standard mit übersetzten Texten. */
-export function checklistRows(stored: unknown, title: (key: string) => string): TemplateRow[] {
-  const rows = parseChecklistRows(stored);
-  return rows && rows.length ? rows : CHECKLIST.map((i) => ({ key: i.key, phase: i.phase, title: title(i.key), anchor: i.anchor, days: i.days }));
+const presetRows = (keys: string[], title: (key: string) => string): TemplateRow[] =>
+  keys.map((k) => ALL_ITEMS.find((i) => i.key === k)!).map((i) => ({ key: i.key, phase: i.phase, title: title(i.key), anchor: i.anchor, days: i.days }));
+
+/**
+ * Vorlagen eines Objekts: mitgelieferte (ggf. vom Objekt überschrieben), dann eigene. Gespeichert wird
+ * `{ templates: [{ id, name, rows }] }`; eine alte Zeilenliste gilt als geänderte Standardvorlage.
+ * `name(id)` übersetzt die Namen der mitgelieferten, `title(key)` die Punkte.
+ */
+export function checklistTemplates(stored: unknown, title: (key: string) => string, name: (id: string) => string): ChecklistTemplate[] {
+  const own = parseTemplates(stored) ?? [];
+  const presets = PRESETS.map((p) => {
+    const o = own.find((x) => x.id === p.id);
+    return o ? { ...o, name: o.name || name(p.id) } : { id: p.id, name: name(p.id), rows: presetRows(p.keys, title) };
+  });
+  return [...presets, ...own.filter((o) => !PRESETS.some((p) => p.id === o.id))];
+}
+
+/** Vorlage nach id; unbekannt oder leer → die erste (Standard). */
+export function pickTemplate(list: ChecklistTemplate[], id: string | null | undefined): ChecklistTemplate {
+  return list.find((x) => x.id === (id || DEFAULT_TEMPLATE)) ?? list[0];
+}
+
+/** Zeilen der Vorlage eines Objekts (Standard oder nach id). */
+export function checklistRows(stored: unknown, title: (key: string) => string, id?: string | null): TemplateRow[] {
+  return pickTemplate(checklistTemplates(stored, title, (x) => x), id).rows;
+}
+
+/** Gespeicherte Vorlagen lesen (neues Format oder alte Zeilenliste); null bei ungültigen Daten. */
+export function parseTemplates(v: unknown): ChecklistTemplate[] | null {
+  if (Array.isArray(v)) {
+    const rows = parseChecklistRows(v);
+    return rows && rows.length ? [{ id: DEFAULT_TEMPLATE, name: "", rows }] : null;
+  }
+  const list = (v as { templates?: unknown } | null)?.templates;
+  if (!Array.isArray(list)) return null;
+  const out: ChecklistTemplate[] = [];
+  for (const x of list) {
+    const id = String(x?.id ?? "").trim();
+    const rows = parseChecklistRows(x?.rows);
+    if (!id || !rows || out.some((o) => o.id === id)) continue;
+    out.push({ id, name: String(x?.name ?? "").trim().slice(0, 100), rows });
+  }
+  return out;
 }
 
 /** Gespeicherte oder übermittelte Vorlage prüfen; null bei ungültigen Daten. */
@@ -173,7 +243,7 @@ export function rowsForChange<T extends { key: string }>(rows: T[], hasMandate: 
 export function taskLabel(x: { itemKey: string | null; title: string }, unitLabel: string, t: (key: string) => string): string {
   const suffix = ` (${unitLabel})`;
   const plain = x.title.endsWith(suffix) ? x.title.slice(0, -suffix.length) : x.title;
-  if (x.itemKey && CHECKLIST.some((i) => i.key === x.itemKey) && plain === t(x.itemKey)) return t(x.itemKey);
+  if (x.itemKey && ALL_ITEMS.some((i) => i.key === x.itemKey) && plain === t(x.itemKey)) return t(x.itemKey);
   return plain;
 }
 

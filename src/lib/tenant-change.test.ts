@@ -209,3 +209,25 @@ describe("Checkliste je Mieterwechsel", () => {
     expect(CHECKLIST.map((c) => c.key)).not.toContain("statementNote");
   });
 });
+
+describe("Checklisten-Vorlagen", () => {
+  it("liefert mitgelieferte und eigene Vorlagen, alte Zeilenliste = Standard", async () => {
+    const { checklistTemplates, pickTemplate, parseTemplates, PRESETS, CHECKLIST } = await import("./tenant-change");
+    const tr = (k: string) => `T:${k}`;
+    const nm = (id: string) => `N:${id}`;
+    const none = checklistTemplates(null, tr, nm);
+    expect(none.map((x) => x.id)).toEqual(PRESETS.map((p) => p.id));
+    expect(none[0].rows).toHaveLength(CHECKLIST.length);
+    expect(none.find((x) => x.id === "renovation")!.rows.map((r) => r.key)).toContain("renovationAccept");
+    expect(none.find((x) => x.id === "successor")!.rows.map((r) => r.key)).not.toContain("listing");
+    const row = { key: "a", phase: "AUSZUG", title: "Eigen", anchor: "moveOut", days: 1 };
+    const legacy = checklistTemplates([row], tr, nm);
+    expect(legacy[0]).toMatchObject({ id: "standard", name: "N:standard", rows: [row] });
+    const own = checklistTemplates({ templates: [{ id: "t1", name: "Meine", rows: [row] }, { id: "x", name: "kaputt", rows: [{}] }] }, tr, nm);
+    expect(own.map((x) => x.id)).toEqual([...PRESETS.map((p) => p.id), "t1"]);
+    expect(pickTemplate(own, "t1").name).toBe("Meine");
+    expect(pickTemplate(own, "weg").id).toBe("standard");
+    expect(pickTemplate(own, null).id).toBe("standard");
+    expect(parseTemplates("x")).toBeNull();
+  });
+});

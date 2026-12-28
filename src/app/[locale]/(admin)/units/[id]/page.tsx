@@ -31,6 +31,7 @@ import { DocumentList } from "@/components/document-list";
 import { DocumentDialog } from "@/components/document-dialog";
 import { rentColdAt } from "@/lib/rent-components";
 import { UnitFile } from "@/components/unit-file";
+import { RentHistoryChart } from "@/components/unit-charts";
 
 const UNIT_TABS = ["overview", "file", "meters", "documents", "notes"] as const;
 
@@ -193,6 +194,25 @@ export default async function UnitDetailPage({
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
+            {(() => {
+              // Stufenlinie: je Stand bis zum nächsten bzw. Vertragsende (offen = heute); Kaltmiete je m², ohne Fläche absolut
+              const area = Number(unit.area);
+              const today = new Date();
+              const series = [...unit.leases]
+                .sort((a, b) => a.startDate.getTime() - b.startDate.getTime())
+                .map((l) => {
+                  const st = rentHistory(l);
+                  const end = l.endDate && l.endDate < today ? l.endDate : today;
+                  return {
+                    label: l.renters.map((r) => [r.person.lastName, r.person.firstName].filter(Boolean).join(", ")).join("; ") || t("common.none"),
+                    stages: st
+                      .filter((x) => x.from <= end)
+                      .map((x, i) => ({ from: x.from.toISOString(), to: (st[i + 1] && st[i + 1].from < end ? st[i + 1].from : end).toISOString(), value: area > 0 ? x.cold / area : x.cold, cold: x.cold })),
+                  };
+                })
+                .filter((s) => s.stages.length);
+              return <RentHistoryChart series={series} perSqm={area > 0} fmt={{ locale, currency }} labels={{ cold: t("unitDetail.rhCold") }} />;
+            })()}
             <Table>
               <TableHeader>
                 <TableRow>

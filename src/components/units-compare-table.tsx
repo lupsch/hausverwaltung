@@ -5,6 +5,7 @@ import { BarChart3 } from "lucide-react";
 import { money } from "@/lib/format";
 import { sqm, type UnitYear } from "@/lib/unit-years";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CompareBars, type CompareMetric } from "@/components/unit-charts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const COLS = ["rentPaid", "coldSqm", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const;
@@ -20,6 +21,7 @@ export function UnitsCompareTable({
   fmt: { locale: string; currency: string };
 }) {
   const [year, setYear] = useState(initial);
+  const [metric, setMetric] = useState<CompareMetric>("result");
   const cell = (k: (typeof COLS)[number], v: number | null) => {
     if (v == null) return "–";
     if (k === "vacancyMonths") return String(v).replace(".", ",");
@@ -47,6 +49,16 @@ export function UnitsCompareTable({
         </select>
       </CardHeader>
       <CardContent className="overflow-x-auto p-0">
+        <CompareBars
+          rows={rows.map((r) => {
+            const y = r.years.find((x) => x.year === year);
+            return { label: r.label, values: y ? { result: y.result, rentPaid: y.rentPaid, coldSqm: y.coldSqm, yieldPct: y.yieldPct, vacancyMonths: y.vacancyMonths } : {} };
+          })}
+          fmt={fmt}
+          labels={labels}
+          metric={metric}
+          onMetric={setMetric}
+        />
         <Table>
           <TableHeader>
             <TableRow>

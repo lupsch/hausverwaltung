@@ -7,6 +7,7 @@ import { compareLabels } from "@/lib/data-table";
 import type { UnitYear } from "@/lib/unit-years";
 import { loadUnitYears } from "@/server/unit-years";
 import { UnitsCompareTable } from "@/components/units-compare-table";
+import { YearResultChart } from "@/components/unit-charts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -48,6 +49,7 @@ export async function UnitYearsCard({ tenantId, propertyId, unitId, fmt }: { ten
         </CardTitle>
       </CardHeader>
       <CardContent className="overflow-x-auto p-0">
+        {years.length > 1 && <YearResultChart years={years.map((y) => ({ year: y.year, result: y.result }))} fmt={fmt} label={t("result")} />}
         <Table>
           <TableHeader>
             <TableRow>
@@ -89,6 +91,6 @@ export async function UnitsCompareCard({ tenantId, propertyId, fmt }: { tenantId
   if (!years.length) return null;
   const current = new Date().getUTCFullYear();
   const initial = years.includes(current - 1) ? current - 1 : years[0];
-  const labels = Object.fromEntries((["unit", "rentPaid", "coldSqm", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const).map((k) => [k, t(k)]));
+  const labels = Object.fromEntries((["unit", "metric", "rentPaid", "coldSqm", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const).map((k) => [k, t(k)]));
   return <UnitsCompareTable title={t("compareTitle")} labels={labels} rows={rows} years={years} initial={initial} fmt={fmt} />;
 }

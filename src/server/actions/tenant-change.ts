@@ -11,8 +11,11 @@ import { getDateLocale } from "@/lib/date-locale";
 import type { ActionState } from "@/lib/schemas";
 import {
   checklistRows,
+  checklistTemplates,
   rowsForChange,
   parseChecklistRows,
+  parseTemplates,
+  PRESETS,
   PHASES,
   type Phase,
   dueFor,
@@ -75,8 +78,9 @@ export async function startTenantChange(
     include: { unit: { include: { building: { select: { property: { select: { changeChecklist: true } } } } } } },
   });
   if (!lease) return { error: "Mietvertrag nicht gefunden" };
+  const template = str(fd.get("template")) || null;
   const rows = rowsForChange(
-    checklistRows(lease.unit.building.property.changeChecklist, (k) => t(`item.${k}`)),
+    checklistRows(lease.unit.building.property.changeChecklist, (k) => t(`item.${k}`), template),
     await leaseHasMandate(user.tenantId, lease.id),
   );
   const received = str(fd.get("noticeReceived"))
@@ -101,6 +105,7 @@ export async function startTenantChange(
         noticeEnd: end,
         moveOut,
         note: str(fd.get("note")) || null,
+        checklistTemplate: template,
       },
     });
     // Vorlage des Objekts; createdAt je Zeile um 1 ms versetzt = feste Reihenfolge
@@ -139,7 +144,7 @@ export async function updateTenantChange(
   });
   if (!c) return { error: "Nicht gefunden" };
   const tc = await getTranslations("tenantChange");
-  const rows = checklistRows(c.unit.building.property.changeChecklist, (k) => tc(`item.${k}`));
+  const rows = checklistRows(c.unit.building.property.changeChecklist, (k) => tc(`item.${k}`), c.checklistTemplate);
   const opt = (k: string) => (str(fd.get(k)) ? day(fd.get(k)) : null);
   const newLeaseId = str(fd.get("newLeaseId")) || null;
   if (
@@ -196,21 +201,50 @@ export async function toggleChangeTask(fd: FormData): Promise<void> {
 }
 
 /**
- * Checklisten-Vorlage eines Objekts speichern. apply=1: auch laufende Mieterwechsel anpassen – offene Punkte
- * der Vorlage bekommen Text, Phase und Fälligkeit neu, fehlende kommen dazu, gestrichene offene entfallen.
- * Erledigte und eigene Punkte bleiben.
+ * Checklisten-Vorlage eines Objekts speichern (id = gewählte Vorlage). asNew=1: als neue Vorlage, remove=1: eigene
+ * Vorlage löschen. apply=1: auch laufende Mieterwechsel mit dieser Vorlage anpassen – offene Punkte der Vorlage
+ * bekommen Text, Phase und Fälligkeit neu, fehlende kommen dazu, gestrichene offene entfallen. Erledigte und eigene
+ * Punkte bleiben.
  */
 export async function saveChecklistTemplate(_p: ActionState, fd: FormData): Promise<ActionState> {
   const user = await requireWriter();
-  const property = await prisma.property.findFirst({ where: { id: str(fd.get("propertyId")), tenantId: user.tenantId }, select: { id: true } });
+  const t = await getTranslations("tenantChange");
+  const property = await prisma.property.findFirst({ where: { id: str(fd.get("propertyId")), tenantId: user.tenantId }, select: { id: true, changeChecklist: true } });
   if (!property) return { error: "Objekt nicht gefunden" };
+  const own = parseTemplates(property.changeChecklist) ?? [];
+  let id = str(fd.get("templateId")) || "standard";
+  const isPreset = PRESETS.some((p) => p.id === id);
+  const save = async (list: typeof own) =>
+    prisma.property.update({ where: { id: property.id }, data: { changeChecklist: { templates: list } as Prisma.InputJsonValue } });
+  if (fd.get("remove") === "1") {
+    if (isPreset) return { error: "Mitgelieferte Vorlagen lassen sich nicht löschen" };
+    await save(own.filter((x) => x.id !== id));
+    revalidate();
+    return { ok: true };
+  }
   const all = parseChecklistRows(str(fd.get("rows")));
   if (!all) return { error: "Bitte jede Zeile mit Text ausfüllen" };
-  await prisma.property.update({ where: { id: property.id }, data: { changeChecklist: all as Prisma.InputJsonValue } });
+  const name = str(fd.get("name")).slice(0, 100);
+  if (!name) return { error: "Bitte einen Namen angeben" };
+  const asNew = fd.get("asNew") === "1";
+  if (asNew) {
+    const known = checklistTemplates(property.changeChecklist, (k) => t(`item.${k}`), (x) => t(`tplName.${x}`));
+    if (known.some((x) => x.name.toLowerCase() === name.toLowerCase())) return { error: "Eine Vorlage mit diesem Namen gibt es schon" };
+    id = `t${Date.now().toString(36)}`;
+    await save([...own, { id, name, rows: all }]);
+  } else {
+    const entry = { id, name, rows: all };
+    await save(own.some((x) => x.id === id) ? own.map((x) => (x.id === id ? entry : x)) : [...own, entry]);
+  }
   let changed = 0;
-  if (fd.get("apply") === "1") {
+  if (fd.get("apply") === "1" && !asNew) {
     const changes = await prisma.tenantChange.findMany({
-      where: { tenantId: user.tenantId, closedAt: null, unit: { building: { propertyId: property.id } } },
+      where: {
+        tenantId: user.tenantId,
+        closedAt: null,
+        unit: { building: { propertyId: property.id } },
+        ...(id === "standard" ? { OR: [{ checklistTemplate: null }, { checklistTemplate: id }] } : { checklistTemplate: id }),
+      },
       include: { tasks: true, unit: { select: { label: true } } },
     });
     for (const c of changes) {

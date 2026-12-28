@@ -137,8 +137,9 @@ export default async function TenantChangePage({
             {t("tenantChange.title")}
           </Button>
           <h1 className="text-2xl font-semibold tracking-tight">
-            {t("tenantChange.title")} · {c.unit.building.property.name} ·{" "}
-            {c.unit.label}
+            {t("tenantChange.title")} ·{" "}
+            <Link href={`/properties/${c.unit.building.propertyId}`} className="hover:underline">{c.unit.building.property.name}</Link> ·{" "}
+            <Link href={`/units/${c.unitId}`} className="hover:underline" data-testid="change-unit-link">{c.unit.label}</Link>
           </h1>
           {c.closedAt && (
             <Badge variant="outline">{t("tenantChange.closed")}</Badge>
@@ -322,7 +323,7 @@ export default async function TenantChangePage({
             <CardTitle className="text-base">
               {t("tenantChange.checklist")}
             </CardTitle>
-            {canWrite && <ChecklistTemplateDialog propertyId={c.unit.building.propertyId} tenantId={user.tenantId} />}
+            {canWrite && <ChecklistTemplateDialog propertyId={c.unit.building.propertyId} tenantId={user.tenantId} templateId={c.checklistTemplate} />}
           </CardHeader>
           <CardContent className="space-y-4">
             {PHASES.map((ph) => {

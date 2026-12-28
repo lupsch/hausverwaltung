@@ -50,7 +50,11 @@ export interface FilterDef {
   options: { value: string; label: string }[];
   /** Vorauswahl ohne URL-Parameter, z. B. nur aktive Verträge; „alle“ steht dann als f.<spalte>=* in der URL */
   defaultValue?: string;
+  /** feste Reihenfolge (Ablauf, Ja/Nein …) statt alphabetisch nach Beschriftung */
+  ordered?: boolean;
 }
+
+const byLabel = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: "base" });
 
 interface Ctx {
   /** wirksame Abfrage: ohne sort-Parameter gilt die Standardsortierung der Tabelle */
@@ -230,7 +234,7 @@ export function DataTable({
                 className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm dark:bg-input/30"
               >
                 <option value="">{t("filterAll", { label: f.label })}</option>
-                {f.options.map((o) => (
+                {(f.ordered ? f.options : [...f.options].sort(byLabel)).map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
                   </option>

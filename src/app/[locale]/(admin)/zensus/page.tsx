@@ -40,7 +40,7 @@ export default async function ZensusPage() {
           {units.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">{t("units.empty")}</p>
           ) : (
-            <DataTable csvName={t("zensus.title")} defaultSort="unit:asc" filters={[{ col: "status", label: t("units.status"), options: [{ value: "occupied", label: t("units.occupied") }, { value: "vacant", label: t("units.vacant") }] }]}>
+            <DataTable csvName={t("zensus.title")} defaultSort="unit:asc" filters={[{ col: "status", label: t("units.status"), ordered: true, options: [{ value: "occupied", label: t("units.occupied") }, { value: "vacant", label: t("units.vacant") }] }]}>
 <Table>
               <TableHeader>
                 <TableRow>

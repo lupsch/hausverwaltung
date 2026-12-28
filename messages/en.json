@@ -2339,7 +2339,13 @@
       "contract": "Lease, deposit, SEPA mandate of new tenant",
       "protocolIn": "Move-in handover report",
       "wohnungsgeber": "Landlord confirmation, name plates, portal invitation",
-      "depositSettlement": "Deposit settlement"
+      "depositSettlement": "Deposit settlement",
+      "successorData": "Record the new tenant's details (application, ID)",
+      "newRent": "Set the new rent",
+      "viewings": "Hold viewings",
+      "selectTenant": "Choose the new tenant (application, credit check)",
+      "orderCraftsmen": "Get quotes and hire tradespeople",
+      "renovationAccept": "Inspect the renovation and record invoices"
     },
     "close": "Close",
     "reopen": "Reopen",
@@ -2454,9 +2460,17 @@
     "down": "Move down",
     "removeRow": "Remove row",
     "addRow": "Add row",
-    "saveNewOnly": "Save for new only",
-    "saveApply": "Also apply to {count, plural, one {the running one} other {# running}}",
-    "runningWarning": "{count, plural, one {One tenant change is} other {# tenant changes are}} running in this property. Open template items can be updated as well; done and own items stay."
+    "templateSelect": "Template",
+    "templateName": "Name",
+    "saveAsNew": "Save as new template",
+    "deleteTemplate": "Delete template",
+    "applyRunning": "Also apply to {count, plural, one {the running tenant change} other {# running tenant changes}} using this template",
+    "tplName": {
+      "standard": "Standard",
+      "renovation": "With renovation",
+      "successor": "New tenant known",
+      "vacant": "No new tenant yet"
+    }
   },
   "unitFile": {
     "secLand": "Land register",
@@ -2560,7 +2574,7 @@
     "unlist": "Remove from listing",
     "plans": "Floor plans",
     "noPlans": "No floor plan stored.",
-    "toDocuments": "Documents.",
+    "toDocuments": "All documents",
     "documents": "Documents of the unit",
     "noDocuments": "No documents on the unit, its leases or measures.",
     "opt": {
@@ -2873,6 +2887,7 @@
     "coldSqm": "Avg. base rent per m²",
     "title": "Yearly evaluation",
     "compareTitle": "Units compared",
+    "metric": "Metric",
     "unit": "Unit",
     "rentDue": "Rent due",
     "rentPaid": "Rent paid",

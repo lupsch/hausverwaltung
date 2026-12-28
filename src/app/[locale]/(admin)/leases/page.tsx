@@ -93,6 +93,7 @@ export default async function LeasesPage() {
                 {
                   col: "status",
                   label: t("leases.status"),
+                  ordered: true,
                   options: ["active", "future", "ended"].map((k) => ({ value: k, label: t(`leases.${k}`) })),
                   defaultValue: "active", // standardmäßig nur laufende Verträge
                 },

@@ -2339,7 +2339,13 @@
       "contract": "Contrato, caução, mandato SEPA do novo inquilino",
       "protocolIn": "Vistoria de entrada",
       "wohnungsgeber": "Declaração do locador, placas, convite ao portal",
-      "depositSettlement": "Acerto da caução"
+      "depositSettlement": "Acerto da caução",
+      "successorData": "Registrar os dados do novo inquilino (ficha cadastral, documento)",
+      "newRent": "Definir o novo aluguel",
+      "viewings": "Realizar visitas",
+      "selectTenant": "Escolher o novo inquilino (ficha cadastral, análise de crédito)",
+      "orderCraftsmen": "Pedir orçamentos e contratar prestadores",
+      "renovationAccept": "Vistoriar a reforma e registrar as faturas"
     },
     "close": "Encerrar",
     "reopen": "Reabrir",
@@ -2454,9 +2460,17 @@
     "down": "Para baixo",
     "removeRow": "Remover linha",
     "addRow": "Adicionar linha",
-    "saveNewOnly": "Salvar só para novos",
-    "saveApply": "Aplicar também {count, plural, one {ao em andamento} other {aos # em andamento}}",
-    "runningWarning": "{count, plural, one {Uma troca de inquilino está} other {# trocas de inquilino estão}} em andamento neste imóvel. Itens abertos do modelo podem ser ajustados; itens concluídos e próprios permanecem."
+    "templateSelect": "Modelo",
+    "templateName": "Nome",
+    "saveAsNew": "Salvar como novo modelo",
+    "deleteTemplate": "Excluir modelo",
+    "applyRunning": "Aplicar também {count, plural, one {à troca de inquilino em andamento} other {às # trocas em andamento}} com este modelo",
+    "tplName": {
+      "standard": "Padrão",
+      "renovation": "Com reforma",
+      "successor": "Novo inquilino definido",
+      "vacant": "Sem novo inquilino"
+    }
   },
   "unitFile": {
     "secLand": "Registro de imóveis",
@@ -2560,7 +2574,7 @@
     "unlist": "Retirar do anúncio",
     "plans": "Plantas",
     "noPlans": "Nenhuma planta.",
-    "toDocuments": "Documentos.",
+    "toDocuments": "Todos os documentos",
     "documents": "Documentos da unidade",
     "noDocuments": "Nenhum documento na unidade, contratos ou obras.",
     "opt": {
@@ -2873,6 +2887,7 @@
     "coldSqm": "Aluguel base médio por m²",
     "title": "Avaliação anual",
     "compareTitle": "Unidades comparadas",
+    "metric": "Indicador",
     "unit": "Unidade",
     "rentDue": "Aluguel devido",
     "rentPaid": "Aluguel pago",

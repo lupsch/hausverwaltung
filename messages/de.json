@@ -2339,7 +2339,13 @@
       "contract": "Mietvertrag, Kaution, ggf. SEPA-Mandat des Nachmieters",
       "protocolIn": "Übergabeprotokoll Einzug",
       "wohnungsgeber": "Wohnungsgeberbestätigung, Namensschilder, Portal-Einladung",
-      "depositSettlement": "Kautionsabrechnung"
+      "depositSettlement": "Kautionsabrechnung",
+      "successorData": "Daten des Nachmieters erfassen (Selbstauskunft, Ausweis)",
+      "newRent": "Neue Miete festlegen",
+      "viewings": "Besichtigungen durchführen",
+      "selectTenant": "Nachmieter auswählen (Selbstauskunft, Bonität)",
+      "orderCraftsmen": "Angebote einholen und Handwerker beauftragen",
+      "renovationAccept": "Renovierung abnehmen und Rechnungen erfassen"
     },
     "close": "Abschließen",
     "reopen": "Wieder öffnen",
@@ -2454,9 +2460,17 @@
     "down": "Nach unten",
     "removeRow": "Zeile entfernen",
     "addRow": "Zeile hinzufügen",
-    "saveNewOnly": "Nur für neue speichern",
-    "saveApply": "Auch auf {count, plural, one {den laufenden} other {# laufende}} anwenden",
-    "runningWarning": "{count, plural, one {Ein Mieterwechsel läuft} other {# Mieterwechsel laufen}} in diesem Objekt. Offene Punkte aus der Vorlage lassen sich mit anpassen; erledigte und eigene Punkte bleiben."
+    "templateSelect": "Vorlage",
+    "templateName": "Name",
+    "saveAsNew": "Als neue Vorlage speichern",
+    "deleteTemplate": "Vorlage löschen",
+    "applyRunning": "Auch auf {count, plural, one {den laufenden Mieterwechsel} other {# laufende Mieterwechsel}} mit dieser Vorlage anwenden",
+    "tplName": {
+      "standard": "Standard",
+      "renovation": "Mit Renovierung",
+      "successor": "Nachmieter steht fest",
+      "vacant": "Ohne Nachmieter"
+    }
   },
   "unitFile": {
     "secLand": "Grundbuch",
@@ -2560,7 +2574,7 @@
     "unlist": "Aus Inserat",
     "plans": "Grundrisse",
     "noPlans": "Kein Grundriss hinterlegt.",
-    "toDocuments": "Dokumente zu finden.",
+    "toDocuments": "Zu allen Dokumenten",
     "documents": "Dokumente der Einheit",
     "noDocuments": "Keine Dokumente an der Einheit, ihren Mietverträgen oder Maßnahmen.",
     "opt": {
@@ -2873,6 +2887,7 @@
     "coldSqm": "Ø Kaltmiete je m²",
     "title": "Auswertung je Jahr",
     "compareTitle": "Einheiten im Vergleich",
+    "metric": "Kennzahl",
     "unit": "Einheit",
     "rentDue": "Miete Soll",
     "rentPaid": "Miete gezahlt",

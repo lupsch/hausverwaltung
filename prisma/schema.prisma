@@ -2161,6 +2161,7 @@ model TenantChange {
   // Neue Miete (Neuvermietung): Entscheidung im Assistenten, Mietpreisbremse und Ausnahme nach § 556f
   newRentCold    Decimal?           @db.Decimal(10, 2)
   newRentExempt  String? // MODERNISIERUNG | NEUBAU
+  checklistTemplate String? // id der Checklisten-Vorlage des Objekts (leer = Standard)
   closedAt       DateTime?
   tasks          Task[]
   protocols      HandoverProtocol[]

@@ -370,7 +370,7 @@ export default async function StatementsPage({
           {costRows.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">{t("statements.noCosts")}</p>
           ) : (
-            <DataTable id="costs" csvName={t("statements.costs")} defaultSort="type:asc" filters={[{ col: "umlage", label: t("statements.umlagefaehig"), options: [{ value: "yes", label: t("common.yes") }, { value: "no", label: t("common.no") }] }]}>
+            <DataTable id="costs" csvName={t("statements.costs")} defaultSort="type:asc" filters={[{ col: "umlage", label: t("statements.umlagefaehig"), ordered: true, options: [{ value: "yes", label: t("common.yes") }, { value: "no", label: t("common.no") }] }]}>
             <RowSelection name="ids" deleteAction={canWrite ? deleteCost : undefined}>
 <Table>
               <TableHeader>

@@ -19,19 +19,33 @@ import {
   updateTenantChange,
 } from "@/server/actions/tenant-change";
 import { NewRentPicker } from "@/components/new-rent-picker";
+import { StartChangeFields } from "@/components/start-change-fields";
+import { checklistTemplates } from "@/lib/tenant-change";
 
 const iso = (d: Date | null | undefined) =>
   d ? d.toISOString().slice(0, 10) : undefined;
 
 /** Mieterwechsel starten: laufender Vertrag, Kündigungseingang (Termin wird berechnet) oder Auszug. */
 export async function StartChangeDialog({
+  tenantId,
   leases,
   leaseId,
 }: {
-  leases: { value: string; label: string }[];
+  tenantId: string;
+  leases: { value: string; label: string; propertyId: string }[];
   leaseId?: string;
 }) {
   const t = await getTranslations();
+  const props = await prisma.property.findMany({
+    where: { tenantId, id: { in: [...new Set(leases.map((l) => l.propertyId))] } },
+    select: { id: true, changeChecklist: true },
+  });
+  const templates = Object.fromEntries(
+    props.map((p) => [
+      p.id,
+      checklistTemplates(p.changeChecklist, (k) => t(`tenantChange.item.${k}`), (x) => t(`tenantChange.tplName.${x}`)).map((x) => ({ value: x.id, label: x.name })),
+    ]),
+  );
   return (
     <CrudDialog
       trigger={
@@ -44,15 +58,7 @@ export async function StartChangeDialog({
       action={startTenantChange}
       submitLabel={t("tenantChange.startSubmit")}
     >
-      {leaseId ? (
-        <input type="hidden" name="leaseId" value={leaseId} />
-      ) : (
-        <SelectField
-          name="leaseId"
-          label={t("tenantChange.oldLease")}
-          options={leases}
-        />
-      )}
+      <StartChangeFields leases={leases} leaseId={leaseId} templates={templates} />
       <div className="grid grid-cols-2 gap-4">
         <TextField
           name="noticeReceived"

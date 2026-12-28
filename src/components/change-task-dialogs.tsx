@@ -1,7 +1,7 @@
 import { ListChecks, Pencil, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { checklistRows } from "@/lib/tenant-change";
-import { ChecklistEditor } from "@/components/checklist-editor";
+import { checklistTemplates, PRESETS } from "@/lib/tenant-change";
+import { ChecklistTemplateForm } from "@/components/checklist-templates";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { CrudDialog } from "@/components/crud-dialog";
@@ -54,15 +54,20 @@ export async function EditChangeTaskDialog({ task, label }: { task: { id: string
   );
 }
 
-/** Checklisten-Vorlage für Mieterwechsel eines Objekts; bei laufenden Mieterwechseln Warnung und Wahl. */
-export async function ChecklistTemplateDialog({ propertyId, tenantId }: { propertyId: string; tenantId: string }) {
+/** Checklisten-Vorlagen für Mieterwechsel eines Objekts; laufende Mieterwechsel der gewählten Vorlage lassen sich mit anpassen. */
+export async function ChecklistTemplateDialog({ propertyId, tenantId, templateId }: { propertyId: string; tenantId: string; templateId?: string | null }) {
   const t = await getTranslations();
   const [property, running] = await Promise.all([
     prisma.property.findFirst({ where: { id: propertyId, tenantId }, select: { name: true, changeChecklist: true } }),
-    prisma.tenantChange.count({ where: { tenantId, closedAt: null, unit: { building: { propertyId } } } }),
+    prisma.tenantChange.groupBy({ by: ["checklistTemplate"], where: { tenantId, closedAt: null, unit: { building: { propertyId } } }, _count: true }),
   ]);
   if (!property) return null;
-  const rows = checklistRows(property.changeChecklist, (k) => t(`tenantChange.item.${k}`));
+  const templates = checklistTemplates(property.changeChecklist, (k) => t(`tenantChange.item.${k}`), (x) => t(`tenantChange.tplName.${x}`));
+  const counts: Record<string, number> = {};
+  for (const r of running) {
+    const k = r.checklistTemplate && templates.some((x) => x.id === r.checklistTemplate) ? r.checklistTemplate : templates[0].id;
+    counts[k] = (counts[k] ?? 0) + r._count;
+  }
   return (
     <CrudDialog
       trigger={
@@ -73,23 +78,15 @@ export async function ChecklistTemplateDialog({ propertyId, tenantId }: { proper
       }
       title={`${t("tenantChange.template")}: ${property.name}`}
       action={saveChecklistTemplate}
-      submitLabel={running ? t("tenantChange.saveNewOnly") : t("common.save")}
       wide
       extraActions={
-        running ? (
-          <Button type="submit" variant="outline" name="apply" value="1" data-testid="checklist-apply">
-            {t("tenantChange.saveApply", { count: running })}
-          </Button>
-        ) : undefined
+        <Button type="submit" variant="outline" name="asNew" value="1" data-testid="template-save-new">
+          {t("tenantChange.saveAsNew")}
+        </Button>
       }
     >
       <input type="hidden" name="propertyId" value={propertyId} />
-      <ChecklistEditor initial={rows} />
-      {running > 0 && (
-        <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200" data-testid="checklist-running">
-          {t("tenantChange.runningWarning", { count: running })}
-        </p>
-      )}
+      <ChecklistTemplateForm templates={templates} presets={PRESETS.map((p) => p.id)} running={counts} initial={templateId} />
     </CrudDialog>
   );
 }

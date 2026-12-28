@@ -77,7 +77,7 @@ export default async function TenantChangesPage() {
         unit: {
           select: {
             label: true,
-            building: { select: { property: { select: { name: true } } } },
+            building: { select: { propertyId: true, property: { select: { name: true } } } },
           },
         },
         renters: {
@@ -89,6 +89,7 @@ export default async function TenantChangesPage() {
   const leaseOpts = leases
     .map((l) => ({
       value: l.id,
+      propertyId: l.unit.building.propertyId,
       label: `${l.unit.building.property.name} · ${l.unit.label} · ${l.renters.map((r) => fullName(r.person)).join(", ")}`,
     }))
     .sort((a, b) => a.label.localeCompare(b.label));
@@ -102,7 +103,7 @@ export default async function TenantChangesPage() {
           </h1>
         </div>
         {roleAllows(user.role, WRITE_ROLES) && (
-          <StartChangeDialog leases={leaseOpts} />
+          <StartChangeDialog tenantId={user.tenantId} leases={leaseOpts} />
         )}
       </div>
       <Card>
