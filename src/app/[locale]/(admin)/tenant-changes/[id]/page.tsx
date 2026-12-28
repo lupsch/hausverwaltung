@@ -57,7 +57,7 @@ export default async function TenantChangePage({
         select: {
           id: true,
           label: true,
-          building: { select: { propertyId: true, property: { select: { name: true } } } },
+          building: { select: { propertyId: true, property: { select: { name: true, rentBrake: true, rentBrakeUntil: true } } } },
         },
       },
       oldLease: {
@@ -91,13 +91,16 @@ export default async function TenantChangePage({
   const cmp = await unitComparative(user.tenantId, c.unitId, c.moveIn ?? now);
   const perM2 = cmp?.comp?.perM2 ?? null;
   const newRent = c.newRentCold != null ? Number(c.newRentCold) : null;
+  // Mietpreisbremse kommt allein vom Objekt; maßgeblich ist der Einzug (Vertragsschluss)
+  const prop = c.unit.building.property;
+  const brake = prop.rentBrake && (!prop.rentBrakeUntil || (c.moveIn ?? now) <= prop.rentBrakeUntil);
   const letting = cmp
     ? lettingOptions({
         area: cmp.area,
         prevRent,
         perM2,
-        brake: c.newRentBrake,
-        exemption: c.newRentBrake ? (c.newRentExempt as BrakeExemption | null) : null,
+        brake,
+        exemption: brake ? (c.newRentExempt as BrakeExemption | null) : null,
       })
     : null;
   const days =
@@ -239,7 +242,7 @@ export default async function TenantChangePage({
               area={cmp.area}
               prevRent={prevRent}
               perM2={perM2}
-              initial={{ rent: newRent, brake: c.newRentBrake, exempt: c.newRentExempt }}
+              initial={{ rent: newRent, brake, exempt: c.newRentExempt }}
               locale={locale}
               currency={currency}
             />
@@ -254,7 +257,7 @@ export default async function TenantChangePage({
             )}
             {dl(
               t("tenantChange.rent.cap"),
-              !c.newRentBrake
+              !brake
                 ? t("tenantChange.rent.noBrake")
                 : c.newRentExempt
                   ? t(`tenantChange.rent.exempt.${c.newRentExempt}`)

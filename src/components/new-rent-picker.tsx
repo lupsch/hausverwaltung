@@ -24,7 +24,7 @@ export function NewRentPicker({
   currency: string;
 }) {
   const t = useTranslations("tenantChange.rent");
-  const [brake, setBrake] = useState(initial.brake);
+  const brake = initial.brake; // vom Objekt
   const [exempt, setExempt] = useState(initial.exempt ?? "");
   const [rent, setRent] = useState(initial.rent != null ? String(initial.rent) : "");
   const m = (x: number) => x.toLocaleString(locale, { style: "currency", currency });
@@ -46,21 +46,11 @@ export function NewRentPicker({
 
   return (
     <div className="space-y-4">
-      <input type="hidden" name="newRentBrake" value={brake ? "1" : "0"} />
       <input type="hidden" name="newRentExempt" value={brake ? exempt : ""} />
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="nr-brake">{t("brake")}</Label>
-          <select
-            id="nr-brake"
-            data-testid="nr-brake"
-            className="h-9 w-full rounded-md border bg-transparent px-2 text-sm"
-            value={brake ? "1" : "0"}
-            onChange={(e) => setBrake(e.target.value === "1")}
-          >
-            <option value="1">{t("yes")}</option>
-            <option value="0">{t("no")}</option>
-          </select>
+          <span className="text-sm font-medium">{t("brake")}</span>
+          <p className="flex h-9 items-center text-sm" data-testid="nr-brake">{brake ? t("yes") : t("no")}</p>
         </div>
         {brake && (
           <div className="space-y-2">

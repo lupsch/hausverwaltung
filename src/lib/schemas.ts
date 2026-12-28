@@ -79,6 +79,9 @@ export const propertySchema = z.object({
     .transform((v) => v === "true"),
   // Kappungsgrenze § 558 Abs. 3 BGB (#155): 20 %, in Gebieten mit Verordnung 15 %
   rentCapPercent: z.union([z.literal("20"), z.literal("15"), z.literal(20), z.literal(15)]).optional().transform((v) => (v === undefined ? undefined : Number(v))),
+  // Mietpreisbremse (§ 556d BGB) am Objekt; „bis“ = Ablauf der Landesverordnung
+  rentBrake: z.union([z.enum(["true", "false"]), z.boolean()]).optional().transform((v) => (v === undefined ? undefined : v === true || v === "true")),
+  rentBrakeUntil: optionalDate.transform((v) => v ?? null),
 });
 
 export const buildingSchema = z.object({

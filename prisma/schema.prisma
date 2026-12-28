@@ -351,6 +351,9 @@ model Property {
   expenseRules      ExpenseRule[]
   // Kappungsgrenze § 558 Abs. 3 BGB in % (#155): 20, in Gebieten mit Verordnung 15
   rentCapPercent    Int                   @default(20)
+  // Mietpreisbremse § 556d BGB: gilt im Gebiet laut Landesverordnung, optional bis zu deren Ablauf
+  rentBrake         Boolean               @default(false)
+  rentBrakeUntil    DateTime?
   importRef         String? // Nummer/ID im Quellsystem (Datenübernahme): verknüpft Tabellen, verhindert Dubletten
   propertyTax       PropertyTax?
   noteEntries       Note[] // Notizen (#89)
@@ -2132,7 +2135,6 @@ model TenantChange {
   note           String?
   // Neue Miete (Neuvermietung): Entscheidung im Assistenten, Mietpreisbremse und Ausnahme nach § 556f
   newRentCold    Decimal?           @db.Decimal(10, 2)
-  newRentBrake   Boolean            @default(false)
   newRentExempt  String? // MODERNISIERUNG | NEUBAU
   closedAt       DateTime?
   tasks          Task[]

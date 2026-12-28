@@ -600,7 +600,6 @@ export async function saveNewRent(
     where: { id: c.id },
     data: {
       newRentCold: rent != null ? Math.round(rent * 100) / 100 : null,
-      newRentBrake: fd.get("newRentBrake") === "1",
       newRentExempt: exempt || null,
     },
   });

@@ -375,6 +375,7 @@
     "heatingArea": "Área aquecida (m²)"
   },
   "properties": {
+    "rentBrakeUntil": "Limite de aluguel vale até",
     "landlord": "Proprietário / locador",
     "landlordSelf": "— o próprio espaço —",
     "title": "Imóveis",

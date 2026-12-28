@@ -71,6 +71,8 @@ type PropertyData = {
   afaDegressive?: boolean;
   landlordId?: string | null;
   rentCapPercent?: number;
+  rentBrake?: boolean;
+  rentBrakeUntil?: Date | null;
 };
 
 // Personen als Eigentümer/Vermieter-Auswahl (#121); je Request einmal, auch wenn die Liste viele Dialoge rendert.
@@ -152,6 +154,24 @@ export async function PropertyDialog({
           { value: "15", label: t("rentIncrease.cap15") },
         ]}
       />
+      <div className="grid grid-cols-2 gap-4">
+        <SelectField
+          name="rentBrake"
+          label={t("tenantChange.rent.brake")}
+          defaultValue={property?.rentBrake ? "true" : "false"}
+          options={[
+            { value: "true", label: t("tenantChange.rent.yes") },
+            { value: "false", label: t("tenantChange.rent.no") },
+          ]}
+        />
+        <TextField
+          name="rentBrakeUntil"
+          label={t("properties.rentBrakeUntil")}
+          type="date"
+          required={false}
+          defaultValue={property?.rentBrakeUntil ? property.rentBrakeUntil.toISOString().slice(0, 10) : undefined}
+        />
+      </div>
       <TextField
         name="meaTotal"
         label={t("weg.meaTotalLabel")}

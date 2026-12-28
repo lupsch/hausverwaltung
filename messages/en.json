@@ -375,6 +375,7 @@
     "heatingArea": "Heated area (m²)"
   },
   "properties": {
+    "rentBrakeUntil": "Rent cap applies until",
     "landlord": "Owner / landlord",
     "landlordSelf": "— workspace itself —",
     "title": "Properties",

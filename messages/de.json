@@ -375,6 +375,7 @@
     "heatingArea": "Heizfläche (m²)"
   },
   "properties": {
+    "rentBrakeUntil": "Mietpreisbremse gilt bis",
     "landlord": "Eigentümer / Vermieter",
     "landlordSelf": "— Mandant selbst —",
     "title": "Objekte",
