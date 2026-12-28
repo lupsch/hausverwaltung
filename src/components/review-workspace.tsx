@@ -1,5 +1,6 @@
 "use client";
 
+import { DocumentPreview } from "@/components/document-preview";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { AlertTriangle, Check, CheckCheck, Circle, FileText, Flag, History, Paperclip, Pause, Plus, Sparkles, Undo2, UserCheck, X, Zap, type LucideIcon } from "lucide-react";
@@ -441,15 +442,15 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
         {(s.invoices.length > 0 || s.receipts.length > 0) && (
           <div className="space-y-1.5 rounded-lg border border-dashed p-3 text-sm" data-testid="review-invoices">
             {s.receipts.map((d) => (
-              <a key={d.id} href={`/api/documents/${d.id}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:underline">
+              <DocumentPreview key={d.id} id={d.id} name={d.name} label={<span className="flex items-center gap-2">
                 <Paperclip className="size-4 shrink-0 text-muted-foreground" />
                 {d.name}
-              </a>
+              </span>} />
             ))}
             {s.invoices.map((d) => (
               <div key={d.id} className="flex flex-wrap items-center gap-2">
                 <FileText className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                <a href={`/api/documents/${d.id}`} target="_blank" rel="noopener noreferrer" className="font-medium hover:underline">{d.name}</a>
+                <DocumentPreview id={d.id} name={d.name} label={<span className="font-medium">{d.name}</span>} />
                 <span className="text-xs text-muted-foreground">{d.text} · {t(`invoices.why.${d.why}`)}</span>
                 {(s.assigned || done) && (
                   <Button

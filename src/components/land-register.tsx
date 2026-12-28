@@ -1,3 +1,4 @@
+import { DocumentPreview } from "@/components/document-preview";
 import { getTranslations } from "next-intl/server";
 import { Landmark, Pencil, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -18,7 +19,6 @@ import {
 type Fmt = { locale: string; currency: string; df: string };
 const ACQ_TYPES = ["KAUF", "SCHENKUNG", "UEBERTRAGUNG", "ERBSCHAFT", "ZWANGSVERSTEIGERUNG", "SONSTIGES"] as const;
 const iso = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : undefined);
-const docHref = (id: string) => `/api/documents/${id}?inline=1`;
 
 /** Grundbuch der Hausakte: Erwerb, Flurstücke, Abteilung II und III. */
 export async function LandRegisterCard({ propertyId, tenantId, canWrite, fmt }: { propertyId: string; tenantId: string; canWrite: boolean; fmt: Fmt }) {
@@ -130,7 +130,7 @@ export async function LandRegisterCard({ propertyId, tenantId, canWrite, fmt }: 
                     {e.document && (
                       <>
                         {" · "}
-                        <a href={docHref(e.document.id)} target="_blank" rel="noopener noreferrer" className="hover:underline">{e.document.name}</a>
+                        <DocumentPreview id={e.document.id} name={e.document.name} label={<span className="">{e.document.name}</span>} />
                       </>
                     )}
                   </span>
@@ -190,7 +190,7 @@ export async function LandRegisterCard({ propertyId, tenantId, canWrite, fmt }: 
               )}
               {acq.possessionDate && (<><dt className="text-muted-foreground">{L("possessionDate")}</dt><dd>{day(acq.possessionDate)}</dd></>)}
               {acq.document && (
-                <><dt className="text-muted-foreground">{L("document")}</dt><dd><a href={docHref(acq.document.id)} target="_blank" rel="noopener noreferrer" className="hover:underline">{acq.document.name}</a></dd></>
+                <><dt className="text-muted-foreground">{L("document")}</dt><dd><DocumentPreview id={acq.document.id} name={acq.document.name} label={<span className="">{acq.document.name}</span>} /></dd></>
               )}
               {acq.note && (<><dt className="text-muted-foreground">{L("note")}</dt><dd className="whitespace-pre-line">{acq.note}</dd></>)}
             </dl>

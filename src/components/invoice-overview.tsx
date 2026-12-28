@@ -1,3 +1,4 @@
+import { DocumentPreview } from "@/components/document-preview";
 import QRCode from "qrcode";
 import { getTranslations } from "next-intl/server";
 import { Download, FileText, ListChecks } from "lucide-react";
@@ -130,10 +131,10 @@ export async function InvoiceOverview({ tenantId, filter: raw, locale, currency,
                     {payable && <input type="checkbox" name="id" value={d.id} form="inv-transfer" className="size-4 accent-primary" aria-label={t("invoices.select")} />}
                   </TableCell>
                   <TableCell className="max-w-72 whitespace-normal">
-                    <a href={`/api/documents/${d.id}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 font-medium hover:underline">
+                    <DocumentPreview id={d.id} name={d.name} label={<span className="flex items-center gap-1.5 font-medium">
                       <FileText className="size-4 shrink-0 text-muted-foreground" />
                       {d.invoiceSeller || d.name}
-                    </a>
+                    </span>} />
                     <span className="block text-xs text-muted-foreground">
                       {[d.invoiceNo && `Nr. ${d.invoiceNo}`, d.invoiceDate && day(d.invoiceDate), d.property?.name].filter(Boolean).join(" · ")}
                     </span>

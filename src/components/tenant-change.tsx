@@ -1,3 +1,4 @@
+import { DocumentPreview } from "@/components/document-preview";
 import { getTranslations } from "next-intl/server";
 import { ArrowLeftRight, Calculator, FileText, Pencil } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -234,14 +235,9 @@ export async function LeaseHandoversCard({
                   <Badge variant="secondary">{t("tenantChange.draft")}</Badge>
                 )}
                 {p.documentId && (
-                  <a
-                    href={`/api/documents/${p.documentId}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-muted-foreground hover:underline"
-                  >
+                  <DocumentPreview id={p.documentId} name={"Protokoll.pdf"} mime="application/pdf" label={<span className="inline-flex items-center gap-1 text-muted-foreground">
                     <FileText className="size-4" /> PDF
-                  </a>
+                  </span>} />
                 )}
               </li>
             ))}

@@ -76,7 +76,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
       occupancies: { orderBy: { validFrom: "asc" } },
       reductions: { orderBy: { from: "asc" } },
       residents: { include: { person: { select: { firstName: true, lastName: true } } }, orderBy: [{ moveIn: { sort: "asc", nulls: "first" } }] },
-      documents: { select: { id: true, name: true, category: true, createdAt: true }, orderBy: { createdAt: "desc" } },
+      documents: { select: { id: true, name: true, category: true, createdAt: true, mime: true }, orderBy: { createdAt: "desc" } },
       notes: { include: { _count: { select: { documents: true } } }, orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }] },
       adjustments: { orderBy: { effectiveDate: "asc" } },
       deposit: { include: { account: true, deductions: { orderBy: { createdAt: "asc" } } } },

@@ -1,3 +1,4 @@
+import { DocumentPreview } from "@/components/document-preview";
 import { supportsEuroExports } from "@/lib/currency";
 import { cookies } from "next/headers";
 import { PAYMENT_COLUMNS, PAYMENT_COLUMNS_COOKIE, paymentColumns, type PaymentColumn } from "@/lib/payment-columns";
@@ -701,10 +702,10 @@ export default async function FinancesPage({
                     {col("documents") && (
                       <TableCell className="max-w-56 whitespace-normal text-xs">
                         {p.documents.map((d) => (
-                          <a key={d.id} href={`/api/documents/${d.id}?inline=1`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:underline">
+                          <DocumentPreview key={d.id} id={d.id} name={d.name} label={<span className="flex items-center gap-1">
                             <Paperclip className="size-3 shrink-0" />
                             <span className="truncate">{d.name}</span>
-                          </a>
+                          </span>} />
                         ))}
                       </TableCell>
                     )}
@@ -788,10 +789,10 @@ export default async function FinancesPage({
             <section className="space-y-1">
               <h3 className="font-medium">{t("documents.title")}</h3>
               {sel.documents.map((d) => (
-                <a key={d.id} href={`/api/documents/${d.id}?inline=1`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:underline">
+                <DocumentPreview key={d.id} id={d.id} name={d.name} label={<span className="flex items-center gap-1.5">
                   <Paperclip className="size-3.5 shrink-0" />
                   <span className="truncate">{d.name}</span>
-                </a>
+                </span>} />
               ))}
             </section>
           )}

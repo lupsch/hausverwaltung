@@ -1,3 +1,4 @@
+import { DocumentPreview } from "@/components/document-preview";
 import { notFound } from "next/navigation";
 import { getTranslations, getLocale } from "next-intl/server";
 import { ArrowLeft, Check, Circle, FileText } from "lucide-react";
@@ -392,14 +393,9 @@ export default async function TenantChangePage({
                       </Badge>
                     )}
                     {p.documentId && (
-                      <a
-                        href={`/api/documents/${p.documentId}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-muted-foreground hover:underline"
-                      >
+                      <DocumentPreview id={p.documentId} name={"Protokoll.pdf"} mime="application/pdf" label={<span className="inline-flex items-center gap-1 text-muted-foreground">
                         <FileText className="size-4" /> PDF
-                      </a>
+                      </span>} />
                     )}
                     {canWrite && (
                       <DeleteButton

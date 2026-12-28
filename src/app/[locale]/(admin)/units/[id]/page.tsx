@@ -63,7 +63,7 @@ export default async function UnitDetailPage({
         orderBy: { startDate: "desc" },
         include: { renters: { include: { person: true } }, adjustments: { select: { type: true, effectiveDate: true, newRentCold: true, applied: true, status: true } } },
       },
-      documents: { select: { id: true, name: true, category: true, createdAt: true }, orderBy: { createdAt: "desc" } },
+      documents: { select: { id: true, name: true, category: true, createdAt: true, mime: true }, orderBy: { createdAt: "desc" } },
       meters: {
         orderBy: { createdAt: "asc" },
         include: { readings: { orderBy: { date: "desc" } }, replaces: { select: { serialNo: true } }, replacedBy: { select: { serialNo: true } } },

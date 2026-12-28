@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Eye, ExternalLink } from "lucide-react";
-import { nativePreview } from "@/lib/preview-mime";
+import { mimeOf, nativePreview } from "@/lib/preview-mime";
 import { PdfViewer } from "@/components/pdf-viewer";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -14,10 +14,44 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-// Vorschau über Mudex File-Display (PDF, Bilder, Office, Markdown, Audio).
-// Läuft in einem iframe auf eine echte same-origin URL (/viewer): isoliert die
-// globalen Mudex-Styles vom App-Layout und gibt der Blazor-WASM-Komponente eine
-// gültige Base-URI (srcdoc/about:srcdoc scheitert an Blazor).
+export type PreviewDoc = { id: string; name: string; mime?: string | null; attachment?: boolean };
+
+const fileUrl = (d: PreviewDoc) => `${d.attachment ? "/api/inbound-attachments" : "/api/documents"}/${d.id}?inline=1`;
+
+/** Kopfzeile der Vorschau: Name, bei Nicht-PDF „in neuem Tab öffnen“ (PDF hat das in der eigenen Leiste). */
+export function PreviewTitle({ doc }: { doc: PreviewDoc }) {
+  const t = useTranslations("documents");
+  const mime = mimeOf(doc.mime, doc.name);
+  return (
+    <DialogHeader className="min-w-0 flex-1 flex-row items-center gap-2 pr-8">
+      <DialogTitle className="min-w-0 truncate text-sm" title={doc.name}>{doc.name}</DialogTitle>
+      {mime !== "application/pdf" && (
+        <a href={fileUrl(doc)} target="_blank" rel="noopener noreferrer" className="shrink-0 text-muted-foreground hover:text-foreground" aria-label={t("openTab")} title={t("openTab")}>
+          <ExternalLink className="size-4" />
+        </a>
+      )}
+    </DialogHeader>
+  );
+}
+
+/**
+ * Inhalt der Vorschau: PDF im eigenen Betrachter (Seitenvorschau), Rasterbilder direkt, alles andere (Office,
+ * Markdown, Audio) über Mudex File-Display in einem iframe auf /viewer (same origin, isolierte Styles).
+ */
+export function PreviewBody({ doc }: { doc: PreviewDoc }) {
+  const mime = mimeOf(doc.mime, doc.name);
+  const file = fileUrl(doc);
+  const native = nativePreview(mime);
+  if (mime === "application/pdf") return <PdfViewer url={file} name={doc.name} downloadUrl={file.replace("?inline=1", "")} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  if (native) return <img src={file} alt={doc.name} className="min-h-0 flex-1 rounded-md bg-muted object-contain" />;
+  const src = `/api/documents/${doc.id}/viewer?mime=${encodeURIComponent(mime)}&name=${encodeURIComponent(doc.name)}${doc.attachment ? "&src=att" : ""}`;
+  return <iframe title={doc.name} src={src} sandbox="allow-scripts allow-same-origin allow-downloads" className="min-h-0 w-full flex-1 rounded-md border bg-muted" />;
+}
+
+export const PREVIEW_DIALOG = "flex h-[94dvh] w-[96vw] max-w-[1400px] flex-col gap-2 p-3 sm:max-w-[1400px]";
+
+/** Dokument in der Vorschau öffnen: als Auge oder, mit `label`, über den Namen. */
 export function DocumentPreview({
   id,
   name,
@@ -27,17 +61,14 @@ export function DocumentPreview({
 }: {
   id: string;
   name: string;
-  mime: string;
+  mime?: string | null;
   attachment?: boolean; // noch nicht übernommener Mail-Anhang (#52)
   /** statt des Auges: der Dokumentname als Link (gekürzt, voller Name im Tooltip) */
   label?: React.ReactNode;
 }) {
   const t = useTranslations("documents");
   const [open, setOpen] = useState(false);
-  const file = `${attachment ? "/api/inbound-attachments" : "/api/documents"}/${id}?inline=1`;
-  // PDF und Bilder: Anzeige des Browsers (kompakte Leiste, Seiten klar abgesetzt); sonst Mudex (Office, Markdown …)
-  const native = nativePreview(mime);
-  const src = native ? file : `/api/documents/${id}/viewer?mime=${encodeURIComponent(mime)}&name=${encodeURIComponent(name)}${attachment ? "&src=att" : ""}`;
+  const doc = { id, name, mime, attachment };
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
@@ -53,28 +84,9 @@ export function DocumentPreview({
           )
         }
       />
-      <DialogContent className="flex h-[94dvh] w-[96vw] max-w-[1400px] flex-col gap-2 p-3 sm:max-w-[1400px]">
-        <DialogHeader className="flex-row items-center gap-2 pr-8">
-          <DialogTitle className="min-w-0 truncate text-sm" title={name}>{name}</DialogTitle>
-          {mime !== "application/pdf" && <a href={file} target="_blank" rel="noopener noreferrer" className="shrink-0 text-muted-foreground hover:text-foreground" aria-label={t("openTab")} title={t("openTab")}>
-            <ExternalLink className="size-4" />
-          </a>}
-        </DialogHeader>
-        {open &&
-          (mime === "application/pdf" ? (
-            <PdfViewer url={file} name={name} downloadUrl={file.replace("?inline=1", "")} />
-          ) : native && mime.startsWith("image/") ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={file} alt={name} className="min-h-0 flex-1 rounded-md bg-muted object-contain" />
-          ) : (
-            <iframe
-              title={name}
-              src={src}
-              // eigener Betrachter des Browsers braucht keine Sandbox; die Mudex-Seite schon
-              {...(native ? {} : { sandbox: "allow-scripts allow-same-origin allow-downloads" })}
-              className="min-h-0 w-full flex-1 rounded-md border bg-muted"
-            />
-          ))}
+      <DialogContent className={PREVIEW_DIALOG}>
+        <PreviewTitle doc={doc} />
+        {open && <PreviewBody doc={doc} />}
       </DialogContent>
     </Dialog>
   );

@@ -1,3 +1,4 @@
+import { DocumentPreview } from "@/components/document-preview";
 import { getTranslations, getLocale } from "next-intl/server";
 import { ChevronLeft, ChevronRight, CalendarDays, FileText, User } from "lucide-react";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
@@ -258,9 +259,9 @@ export default async function CalendarPage({
                           </Link>
                         ))}
                         {a.documents.map((d) => (
-                          <a key={d.id} href={`/api/documents/${d.id}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:underline">
+                          <DocumentPreview key={d.id} id={d.id} name={d.name} label={<span className="flex items-center gap-1">
                             <FileText className="size-3" />{d.name}
-                          </a>
+                          </span>} />
                         ))}
                       </div>
                     )}

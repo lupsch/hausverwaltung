@@ -1,5 +1,5 @@
-import { Upload, Pencil, Paperclip, FileText } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { LinkedDocsButton } from "@/components/linked-docs-button";
+import { Upload, Pencil, Paperclip } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { CrudDialog } from "@/components/crud-dialog";
@@ -140,21 +140,9 @@ export async function LinkedDocs({
   count: number;
   preset?: { propertyId?: string | null; unitId?: string | null; personId?: string | null; category?: string };
 }) {
-  const t = await getTranslations();
   return (
     <span className="inline-flex items-center">
-      {count > 0 && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 gap-1 px-2"
-          title={t("documents.linkedCount", { count })}
-          render={<Link href={`/documents?link=${encodeURIComponent(link)}`} />}
-        >
-          <FileText className="size-4" />
-          {count}
-        </Button>
-      )}
+      {count > 0 && <LinkedDocsButton link={link} count={count} />}
       <DocumentDialog properties={[]} units={[]} persons={[]} preset={{ link, ...preset }} />
     </span>
   );

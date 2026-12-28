@@ -62,7 +62,7 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
   const linkedDocs = await prisma.document.findMany({
     where: { tenantId: user.tenantId, OR: [{ personId: id }, { leaseId: { in: person.renters.map((r) => r.leaseId) } }] },
     orderBy: { createdAt: "desc" },
-    select: { id: true, name: true, category: true, createdAt: true },
+    select: { id: true, name: true, category: true, createdAt: true, mime: true },
   });
 
   const customValues = (person.custom as Record<string, string>) ?? {};

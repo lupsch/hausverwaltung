@@ -1,3 +1,4 @@
+import { DocumentPreview } from "@/components/document-preview";
 import { notFound } from "next/navigation";
 import { getTranslations, getLocale } from "next-intl/server";
 import { ArrowLeft, FileText } from "lucide-react";
@@ -93,14 +94,9 @@ export default async function ProtocolPage({
               {t("tenantChange.finalizedOn", { date: date(p.finalizedAt, df) })}
             </span>
             {p.documentId && (
-              <a
-                href={`/api/documents/${p.documentId}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 hover:underline"
-              >
+              <DocumentPreview id={p.documentId} name={"Protokoll.pdf"} mime="application/pdf" label={<span className="inline-flex items-center gap-1">
                 <FileText className="size-4" /> {t("tenantChange.openPdf")}
-              </a>
+              </span>} />
             )}
           </CardContent>
         </Card>

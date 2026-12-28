@@ -1,3 +1,4 @@
+import { DocumentPreview } from "@/components/document-preview";
 import { getTranslations } from "next-intl/server";
 import { Camera, Download, FileText, Hammer, Megaphone, MessageSquare, Paperclip, Pencil, Plus, Star, TrendingUp } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -267,14 +268,9 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
                           <span className="w-12 shrink-0 text-muted-foreground">
                             {d.createdAt.getUTCFullYear()}
                           </span>
-                          <a
-                            href={`/api/documents/${d.id}?inline=1`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="truncate hover:underline"
-                          >
+                          <DocumentPreview id={d.id} name={d.name} label={<span className="truncate">
                             {d.name}
-                          </a>
+                          </span>} />
                         </li>
                       ))}
                   </ul>
@@ -591,14 +587,7 @@ async function MeasuresCard({
                     {x.documents.length > 0 && (
                       <div className="flex flex-wrap items-center gap-2 py-1 text-xs" data-testid={`files-${x.id}`}>
                         {x.documents.map((d) => (
-                          <a
-                            key={d.id}
-                            href={`/api/documents/${d.id}?inline=1`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title={d.name}
-                            className="flex items-center gap-1 hover:underline"
-                          >
+                          <DocumentPreview key={d.id} id={d.id} name={d.name} label={<span className="flex items-center gap-1">
                             {d.category === "FOTO" ? (
                               // eslint-disable-next-line @next/next/no-img-element -- geschützte Dokument-Route, keine Bildoptimierung
                               <img src={`/api/documents/${d.id}?inline=1`} alt={d.name} loading="lazy" className="h-16 w-20 rounded border object-cover" />
@@ -608,7 +597,7 @@ async function MeasuresCard({
                                 {t(`documentCategory.${d.category}`)}: {d.name}
                               </>
                             )}
-                          </a>
+                          </span>} />
                         ))}
                       </div>
                     )}
@@ -1001,12 +990,7 @@ async function PhotosCard({
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {photos.map((p) => (
               <figure key={p.id} className="space-y-1">
-                <a
-                  href={`/api/documents/${p.id}?inline=1`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block"
-                >
+                <DocumentPreview id={p.id} name={p.name} label={<span className="block">
                   {/* eslint-disable-next-line @next/next/no-img-element -- geschützte Dokument-Route, keine Bildoptimierung */}
                   <img
                     src={`/api/documents/${p.id}?inline=1`}
@@ -1014,7 +998,7 @@ async function PhotosCard({
                     loading="lazy"
                     className={`aspect-[4/3] w-full rounded-lg border object-cover ${p.coverPhoto ? "ring-2 ring-primary" : ""}`}
                   />
-                </a>
+                </span>} />
                 <figcaption className="flex flex-wrap items-center gap-1 text-xs">
                   {p.coverPhoto && <Badge>{t("unitFile.cover")}</Badge>}
                   {p.forListing && (
@@ -1081,12 +1065,7 @@ async function PhotosCard({
             <div className="flex flex-wrap gap-3">
               {plans.map((p) => (
                 <div key={p.id} className="w-48 space-y-1">
-                  <a
-                    href={`/api/documents/${p.id}?inline=1`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block"
-                  >
+                  <DocumentPreview id={p.id} name={p.name} label={<span className="block">
                     {p.mime.startsWith("image/") ? (
                       // eslint-disable-next-line @next/next/no-img-element -- geschützte Dokument-Route
                       <img
@@ -1100,7 +1079,7 @@ async function PhotosCard({
                         <FileText className="size-8" />
                       </span>
                     )}
-                  </a>
+                  </span>} />
                   <div className="flex items-center gap-1 text-xs">
                     <span className="flex-1 truncate">{p.name}</span>
                     {canWrite && (
