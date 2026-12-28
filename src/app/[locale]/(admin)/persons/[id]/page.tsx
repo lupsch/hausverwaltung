@@ -107,6 +107,15 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
               </span>
             )}
           </div>
+          {(person.birthDate || person.birthPlace || person.occupation || person.idNumber) && (
+            <p className="pt-1 text-sm text-muted-foreground" data-testid="person-details">
+              {[
+                [person.birthDate && t("persons.born", { date: date(person.birthDate, df) }), person.birthPlace && t("persons.bornIn", { place: person.birthPlace })].filter(Boolean).join(" "),
+                person.occupation,
+                person.idNumber && [t("persons.idCard", { number: person.idNumber }), person.idIssuedBy].filter(Boolean).join(", "),
+              ].filter(Boolean).join(" · ")}
+            </p>
+          )}
           {person.note && <p className="max-w-xl pt-2 text-sm">{person.note}</p>}
         </div>
         <PersonDialog
@@ -123,6 +132,11 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
             iban: person.iban,
             accountHolder: person.accountHolder,
             address: person.address,
+            birthDate: person.birthDate,
+            birthPlace: person.birthPlace,
+            occupation: person.occupation,
+            idNumber: person.idNumber,
+            idIssuedBy: person.idIssuedBy,
             custom: customValues,
           }}
         />

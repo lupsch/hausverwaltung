@@ -6,9 +6,13 @@ import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+
+const selectCls = "flex h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm dark:bg-input/30";
 
 /**
- * Neue Mieter direkt im Vertragsdialog anlegen (#156): je Zeile Vor-/Nachname, E-Mail, Telefon.
+ * Neue Mieter direkt im Vertragsdialog anlegen (#156): je Zeile Anrede, Name, Kontakt, Angaben aus dem
+ * Mietvertrag (Geburt, Beruf, Ausweis) und bisherige Anschrift.
  * Felder newPerson.* als Mehrfachfelder; der Server legt die Personen an und hängt sie an den Vertrag.
  */
 /** open: so viele Zeilen gleich offen (Vertrag anlegen: neue Mieter sind der Normalfall) */
@@ -27,10 +31,35 @@ export function NewPersonRows({ open = 0 }: { open?: number }) {
             </Button>
           </div>
           <div className="grid grid-cols-2 gap-2">
+            <select name="newPerson.salutation" aria-label={t("persons.salutation")} defaultValue="" className={selectCls}>
+              <option value="">{t("persons.salutation")}</option>
+              {(["FRAU", "HERR", "DIVERS", "FIRMA"] as const).map((s) => (
+                <option key={s} value={s}>{t(`salutation.${s}`)}</option>
+              ))}
+            </select>
+            <span />
             <Input name="newPerson.firstName" placeholder={t("fields.firstName")} aria-label={t("fields.firstName")} />
             <Input name="newPerson.lastName" placeholder={t("fields.lastName")} aria-label={t("fields.lastName")} required />
             <Input name="newPerson.email" type="email" placeholder={t("fields.email")} aria-label={t("fields.email")} />
             <Input name="newPerson.phone" placeholder={t("fields.phone")} aria-label={t("fields.phone")} />
+            <label className="space-y-0.5 text-xs text-muted-foreground">
+              {t("persons.birthDate")}
+              <Input name="newPerson.birthDate" type="date" aria-label={t("persons.birthDate")} />
+            </label>
+            <label className="space-y-0.5 text-xs text-muted-foreground">
+              {t("persons.birthPlace")}
+              <Input name="newPerson.birthPlace" aria-label={t("persons.birthPlace")} />
+            </label>
+            <Input name="newPerson.occupation" placeholder={t("persons.occupation")} aria-label={t("persons.occupation")} className="col-span-2" />
+            <Input name="newPerson.idNumber" placeholder={t("persons.idNumber")} aria-label={t("persons.idNumber")} />
+            <Input name="newPerson.idIssuedBy" placeholder={t("persons.idIssuedBy")} aria-label={t("persons.idIssuedBy")} />
+            <textarea
+              name="newPerson.address"
+              rows={2}
+              placeholder={t("persons.previousAddress")}
+              aria-label={t("persons.previousAddress")}
+              className={cn(selectCls, "col-span-2 h-auto py-1.5")}
+            />
           </div>
         </div>
       ))}

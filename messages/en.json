@@ -459,7 +459,17 @@
     "noCommunication": "No emails with this contact yet.",
     "newMessage": "New message",
     "received": "Received",
-    "salutation": "Salutation"
+    "salutation": "Salutation",
+    "birthDate": "Date of birth",
+    "birthPlace": "Place of birth",
+    "occupation": "Occupation",
+    "idNumber": "ID number",
+    "idIssuedBy": "Issued by",
+    "previousAddress": "Previous address",
+    "born": "born {date}",
+    "bornIn": "in {place}",
+    "idCard": "ID {number}",
+    "more": "More details"
   },
   "personType": {
     "MIETER": "Tenant",

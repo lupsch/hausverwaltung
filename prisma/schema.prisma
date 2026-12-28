@@ -545,6 +545,12 @@ model Person {
   iban            String? // Bankverbindung (#45)
   accountHolder   String? // Kontoinhaber, kann vom Kontaktnamen abweichen
   address         String? // Postanschrift ohne Namen, zeilenweise (Briefe, #58)
+  // Angaben aus dem Mietvertrag bzw. der Selbstauskunft
+  birthDate       DateTime?
+  birthPlace      String?
+  occupation      String?
+  idNumber        String? // Ausweisnummer
+  idIssuedBy      String? // ausstellende Behörde
   importRef       String? // Nummer/ID im Quellsystem (Datenübernahme)
   owners          Owner[]
   partnerships    PropertyPartner[]

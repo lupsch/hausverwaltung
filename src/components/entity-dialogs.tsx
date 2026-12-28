@@ -400,6 +400,11 @@ type PersonData = {
   iban?: string | null;
   accountHolder?: string | null;
   address?: string | null;
+  birthDate?: Date | null;
+  birthPlace?: string | null;
+  occupation?: string | null;
+  idNumber?: string | null;
+  idIssuedBy?: string | null;
   custom?: Record<string, string>;
 };
 
@@ -477,6 +482,13 @@ export async function PersonDialog({
           required={false}
           defaultValue={person?.accountHolder ?? undefined}
         />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <TextField name="birthDate" label={t("persons.birthDate")} type="date" required={false} defaultValue={person?.birthDate?.toISOString().slice(0, 10)} />
+        <TextField name="birthPlace" label={t("persons.birthPlace")} required={false} defaultValue={person?.birthPlace ?? undefined} />
+        <TextField name="occupation" label={t("persons.occupation")} required={false} defaultValue={person?.occupation ?? undefined} />
+        <TextField name="idNumber" label={t("persons.idNumber")} required={false} defaultValue={person?.idNumber ?? undefined} />
+        <TextField name="idIssuedBy" label={t("persons.idIssuedBy")} required={false} defaultValue={person?.idIssuedBy ?? undefined} />
       </div>
       <CustomFields defs={customDefs} values={person?.custom} />
     </CrudDialog>

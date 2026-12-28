@@ -92,3 +92,17 @@ describe("personSchema IBAN (#45)", () => {
     expect(personSchema.parse({ ...base, iban: "" }).iban).toBeUndefined();
   });
 });
+
+describe("personSchema Angaben aus dem Mietvertrag", () => {
+  const base = { lastName: "Muster", type: "MIETER" };
+  it("übernimmt Geburtsdatum, Beruf und Ausweis", () => {
+    const p = personSchema.parse({ ...base, birthDate: "1990-03-12", birthPlace: "Musterstadt", occupation: "Lehrerin", idNumber: "L01X00T47", idIssuedBy: "Stadt Musterstadt" });
+    expect(p.birthDate?.toISOString().slice(0, 10)).toBe("1990-03-12");
+    expect([p.birthPlace, p.occupation, p.idNumber, p.idIssuedBy]).toEqual(["Musterstadt", "Lehrerin", "L01X00T47", "Stadt Musterstadt"]);
+  });
+  it("leer bleibt leer, Datum in der Zukunft oder ungültig wird abgelehnt", () => {
+    expect(personSchema.parse({ ...base, birthDate: "" }).birthDate).toBeUndefined();
+    expect(personSchema.safeParse({ ...base, birthDate: "2999-01-01" }).success).toBe(false);
+    expect(personSchema.safeParse({ ...base, birthDate: "kein Datum" }).success).toBe(false);
+  });
+});

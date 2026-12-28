@@ -459,7 +459,17 @@
     "noCommunication": "Noch keine E-Mails mit diesem Kontakt.",
     "newMessage": "Neue Nachricht",
     "received": "Empfangen",
-    "salutation": "Anrede"
+    "salutation": "Anrede",
+    "birthDate": "Geburtsdatum",
+    "birthPlace": "Geburtsort",
+    "occupation": "Beruf",
+    "idNumber": "Ausweisnummer",
+    "idIssuedBy": "Ausgestellt von",
+    "previousAddress": "Bisherige Anschrift",
+    "born": "geb. {date}",
+    "bornIn": "in {place}",
+    "idCard": "Ausweis {number}",
+    "more": "Weitere Angaben"
   },
   "personType": {
     "MIETER": "Mieter",

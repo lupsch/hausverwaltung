@@ -121,6 +121,13 @@ export async function listPersons(tenantId: string, filter: { phone?: string; em
     email: p.email,
     phone: p.phone,
     type: p.type,
+    salutation: p.salutation,
+    address: p.address,
+    birthDate: day(p.birthDate),
+    birthPlace: p.birthPlace,
+    occupation: p.occupation,
+    idNumber: p.idNumber,
+    idIssuedBy: p.idIssuedBy,
   }));
 }
 

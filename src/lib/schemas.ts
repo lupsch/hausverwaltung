@@ -157,6 +157,12 @@ export const personSchema = z.object({
       const err = v === undefined ? null : postalAddressError(v.split("\n"));
       if (err) ctx.addIssue({ code: "custom", message: err });
     }),
+  // Angaben aus dem Mietvertrag bzw. der Selbstauskunft
+  birthDate: optionalDate.refine((d) => d === undefined || (!Number.isNaN(+d) && d <= new Date()), "Ungültiges Geburtsdatum"),
+  birthPlace: optionalStr,
+  occupation: optionalStr,
+  idNumber: optionalStr,
+  idIssuedBy: optionalStr,
 });
 
 // IBAN-Prüfsumme (ISO 13616, mod 97).

@@ -55,7 +55,12 @@ export async function createLease(_p: ActionState, fd: FormData): Promise<Action
   const col = (k: string) => fd.getAll(`newPerson.${k}`).map(String);
   const newPersons: z.infer<typeof personSchema>[] = [];
   for (const [i, firstName] of col("firstName").entries()) {
-    const p = personSchema.safeParse({ firstName, lastName: col("lastName")[i] ?? "", email: col("email")[i], phone: col("phone")[i], type: "MIETER" });
+    const v = (k: string) => col(k)[i];
+    const p = personSchema.safeParse({
+      firstName, lastName: v("lastName") ?? "", salutation: v("salutation"), email: v("email"), phone: v("phone"), type: "MIETER",
+      birthDate: v("birthDate"), birthPlace: v("birthPlace"), occupation: v("occupation"),
+      idNumber: v("idNumber"), idIssuedBy: v("idIssuedBy"), address: v("address"),
+    });
     if (!p.success) return fail(p.error.issues[0]?.message);
     newPersons.push(p.data);
   }
