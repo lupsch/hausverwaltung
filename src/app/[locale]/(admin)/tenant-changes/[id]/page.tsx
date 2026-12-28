@@ -18,6 +18,7 @@ import { LeaseDialog } from "@/components/lease-dialogs";
 import { DeleteButton } from "@/components/delete-button";
 import { EditChangeDialog, NewRentDialog } from "@/components/tenant-change";
 import { componentActive, rentColdAt } from "@/lib/rent-components";
+import { rentChange } from "@/lib/rent-change";
 import { exceedsCap, lettingOptions, type BrakeExemption } from "@/lib/new-letting";
 import { unitComparative } from "@/server/rent-index";
 import {
@@ -280,6 +281,11 @@ export default async function TenantChangePage({
                 <span className="font-medium">
                   {m(newRent)}
                   {cmp ? ` · ${m(newRent / cmp.area)}/m²` : ""}
+                  {rentChange(prevRent, newRent, cmp?.area ?? 0, locale) && (
+                    <span className="block font-normal text-muted-foreground" data-testid="new-rent-change">
+                      {rentChange(prevRent, newRent, cmp?.area ?? 0, locale)}
+                    </span>
+                  )}
                 </span>
               ) : (
                 t("tenantChange.rent.open")

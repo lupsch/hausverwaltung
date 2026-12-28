@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { BRAKE_EXEMPTIONS, exceedsCap, lettingOptions } from "@/lib/new-letting";
+import { rentChange } from "@/lib/rent-change";
 
 /** Assistent Neuvermietung: Mietpreisbremse und Ausnahme wählen, Vorschlag übernehmen oder eigenen Betrag eingeben. */
 export function NewRentPicker({
@@ -112,7 +113,11 @@ export function NewRentPicker({
           value={rent}
           onChange={(e) => setRent(e.target.value)}
         />
-        {valid && <p className="text-sm text-muted-foreground">{m(value / area)}/m²</p>}
+        {valid && (
+          <p className="text-sm text-muted-foreground" data-testid="nr-change">
+            {m(value / area)}/m²{rentChange(prevRent, value, area, locale) ? ` · ${rentChange(prevRent, value, area, locale)}` : ""}
+          </p>
+        )}
         {valid && exceedsCap(value, o) && (
           <p className="text-sm text-destructive" data-testid="nr-over">
             {t("overCap", { cap: m(o.cap!) })}
