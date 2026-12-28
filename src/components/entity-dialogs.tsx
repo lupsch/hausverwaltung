@@ -289,6 +289,9 @@ type UnitData = {
   wohnlage?: string | null;
   rentIndexAdjust?: string;
   rentIndexNote?: string | null;
+  compRentSqm?: string;
+  compRentSource?: string | null;
+  compRentDate?: Date | null;
   custom?: Record<string, string>;
 };
 
@@ -369,6 +372,17 @@ export async function UnitDialog({
         <TextField name="rentIndexAdjust" label={t("rentIndex.adjust")} type="number" step="0.01" required={false} defaultValue={unit?.rentIndexAdjust} />
       </div>
       <TextAreaField name="rentIndexNote" label={t("rentIndex.features")} rows={2} defaultValue={unit?.rentIndexNote ?? ""} />
+      {/* eigene Vergleichsmiete statt Mietspiegel (Gutachten, Vergleichswohnungen, Mietdatenbank) */}
+      <div className="grid grid-cols-3 gap-4">
+        <TextField name="compRentSqm" label={t("rentIndex.compOwnSqm")} type="number" step="0.01" required={false} defaultValue={unit?.compRentSqm} />
+        <SelectField
+          name="compRentSource"
+          label={t("rentIndex.compSourceLabel")}
+          defaultValue={unit?.compRentSource ?? ""}
+          options={[{ value: "", label: t("common.none") }, ...["GUTACHTEN", "VERGLEICHSWOHNUNGEN", "MIETDATENBANK", "SONSTIGES"].map((s) => ({ value: s, label: t(`rentIndex.compSource.${s}`) }))]}
+        />
+        <TextField name="compRentDate" label={t("rentIndex.compDate")} type="date" required={false} defaultValue={unit?.compRentDate ? unit.compRentDate.toISOString().slice(0, 10) : undefined} />
+      </div>
       <CustomFields defs={customDefs} values={unit?.custom} />
     </CrudDialog>
   );

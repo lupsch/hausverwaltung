@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { money, date } from "@/lib/format";
-import { rentIndexReason } from "@/lib/rent-index";
+import { manualReason, rentIndexReason } from "@/lib/rent-index";
 import type { RentCheck } from "@/server/rent-index";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RentIncreaseDialog } from "@/components/lease-dialogs";
@@ -14,6 +14,14 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Begründungstext für den Vorschlag; null ohne Mietspiegelfeld oder ohne Vorschlag. */
 export function reasonFor(c: RentCheck, locale: string, currency: string) {
+  if (c.manual && c.suggestion != null && c.area > 0)
+    return manualReason({
+      manual: c.manual,
+      area: c.area,
+      newPerM2: Math.round((c.suggestion / c.area) * 100) / 100,
+      fmt: (x) => money(x, locale, currency),
+      df: (d) => d.toLocaleDateString("de-DE", { timeZone: "UTC" }),
+    });
   if (!c.index || !c.field || !c.comp || c.suggestion == null || c.area <= 0)
     return undefined;
   return rentIndexReason({
@@ -34,7 +42,7 @@ export async function LimitText({ check: c, df, now }: { check: RentCheck; df: s
   const cap = c.lease.unit.building.property.rentCapPercent;
   return (
     <>
-      {c.limit ? (c.limit.by === "KAPPUNG" ? t("cap", { cap }) : t("limitIndex")) : "–"}
+      {c.limit ? (c.limit.by === "KAPPUNG" ? t("cap", { cap }) : c.manual ? t("limitOwn") : t("limitIndex")) : "–"}
       {c.limit?.reached && ` · ${t("limitReached")}`}
       {c.requestFrom > now && <div className="text-xs text-muted-foreground">{t("limitLock", { date: date(c.requestFrom, df) })}</div>}
     </>
@@ -59,7 +67,7 @@ export async function RentIndexCard({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">{t("rentIndex.cardTitle")}</CardTitle>
+        <CardTitle className="text-base">{c.manual ? t("rentIndex.cardTitleOwn") : t("rentIndex.cardTitle")}</CardTitle>
         {c.suggestion != null && !c.pending && (
           <RentIncreaseDialog
             leaseId={c.lease.id}
@@ -73,13 +81,13 @@ export async function RentIndexCard({
         )}
       </CardHeader>
       <CardContent className="space-y-2 text-sm">
-        {!c.index ? (
+        {!c.index && !c.manual ? (
           <p className="text-muted-foreground">
             {t("rentIndex.noIndex", { city: p.city })}
           </p>
         ) : !c.comp ? (
           <p className="text-muted-foreground">
-            {t("rentIndex.noField", { name: c.index.name })}
+            {t("rentIndex.noField", { name: c.index?.name ?? "" })}
           </p>
         ) : (
           <dl className="grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-4">
@@ -93,12 +101,23 @@ export async function RentIndexCard({
                 </span>
               )}
             </dd>
-            <dt className="text-muted-foreground">{t("rentIndex.span")}</dt>
-            <dd>
-              {m(c.comp.perM2.low)} – {m(c.comp.perM2.high)}/m²{" "}
-              <span className="text-muted-foreground">
-                (Ø {m(c.comp.perM2.mid)})
-              </span>
+            <dt className="text-muted-foreground">{c.manual ? t("rentIndex.compOwn") : t("rentIndex.span")}</dt>
+            <dd data-testid="rent-comp-span">
+              {c.manual ? (
+                <>
+                  {m(c.manual.sqm)}/m²{" "}
+                  <span className="text-muted-foreground">
+                    ({t(`rentIndex.compSource.${c.manual.source}`)}{c.manual.date ? `, ${date(c.manual.date, df)}` : ""})
+                  </span>
+                </>
+              ) : (
+                <>
+                  {m(c.comp.perM2.low)} – {m(c.comp.perM2.high)}/m²{" "}
+                  <span className="text-muted-foreground">
+                    (Ø {m(c.comp.perM2.mid)})
+                  </span>
+                </>
+              )}
             </dd>
             {!!c.adjust && (
               <>
@@ -113,7 +132,7 @@ export async function RentIndexCard({
               {t("rentIndex.comparative")}
             </dt>
             <dd>
-              {m(c.comp.monthly.low)} – {m(c.comp.monthly.high)}
+              {c.manual ? m(c.comp.monthly.mid) : `${m(c.comp.monthly.low)} – ${m(c.comp.monthly.high)}`}
             </dd>
             <dt className="text-muted-foreground">
               {t("rentIndex.cap", { cap: p.rentCapPercent })}

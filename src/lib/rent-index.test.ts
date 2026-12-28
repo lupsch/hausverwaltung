@@ -65,3 +65,18 @@ describe("parseRentIndexCsv", () => {
     expect(parseRentIndexCsv("baujahr_von;baujahr_bis;flaeche_von;flaeche_bis;lage;min;mittel;max\n;;;;;8;6;7")).toEqual({ error: "Zeile 2: min ≤ mittel ≤ max" });
   });
 });
+
+describe("eigene Vergleichsmiete", () => {
+  it("nur mit Wert über 0, unbekannte Quelle wird Sonstiges", async () => {
+    const { manualComp } = await import("./rent-index");
+    expect(manualComp({ compRentSqm: null, compRentSource: "GUTACHTEN", compRentDate: null })).toBeNull();
+    expect(manualComp({ compRentSqm: "9.5", compRentSource: "X", compRentDate: null })).toEqual({ sqm: 9.5, source: "SONSTIGES", date: null });
+  });
+  it("Begründung nennt Quelle, Stichtag und Wert", async () => {
+    const { manualReason } = await import("./rent-index");
+    const s = manualReason({ manual: { sqm: 10, source: "VERGLEICHSWOHNUNGEN", date: new Date("2026-06-01T00:00:00Z") }, area: 50, newPerM2: 9.8, fmt: (x) => x.toFixed(2) + " €", df: () => "1.6.2026" });
+    expect(s).toContain("drei vergleichbare Wohnungen");
+    expect(s).toContain("1.6.2026");
+    expect(s).toContain("10.00 €");
+  });
+});

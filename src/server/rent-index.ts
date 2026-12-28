@@ -5,6 +5,7 @@ import { capBaseFor, initialRent } from "@/lib/rent-increase-db";
 import {
   comparativeRent,
   findRentIndexField,
+  manualComp,
   increasePct,
   rentLimit,
   suggestRent,
@@ -53,6 +54,9 @@ const leaseSelect = {
       area: true,
       wohnlage: true,
       rentIndexAdjust: true,
+      compRentSqm: true,
+      compRentSource: true,
+      compRentDate: true,
       building: {
         select: {
           property: {
@@ -124,10 +128,14 @@ function evaluate(
       (a.status === "ENTWURF" || a.status === "ANGEFRAGT"),
   );
   const traits = { buildYear: p.buildYear, area, location: l.unit.wohnlage ?? p.wohnlage };
+  // eigene Vergleichsmiete der Einheit nur, wenn kein Mietspiegel bzw. kein passendes Feld da ist
   const field = index ? findRentIndexField(index.fields, traits) : null;
+  const manual = field ? null : manualComp(l.unit);
   const adjust =
-    l.unit.rentIndexAdjust != null ? Number(l.unit.rentIndexAdjust) : null;
-  const comp = field ? comparativeRent(field, area, adjust) : null;
+    !manual && l.unit.rentIndexAdjust != null ? Number(l.unit.rentIndexAdjust) : null;
+  const comp = field
+    ? comparativeRent(field, area, adjust)
+    : manual ? comparativeRent({ low: manual.sqm, mid: manual.sqm, high: manual.sqm }, area, null) : null;
   const suggestion = comp ? suggestRent(current, comp.monthly.mid, capMax) : null;
   return {
     lease: l,
@@ -144,6 +152,7 @@ function evaluate(
     field,
     adjust,
     traits,
+    manual,
     comp,
     suggestion,
     increasePct: suggestion != null ? increasePct(current, suggestion) : null,
@@ -223,6 +232,9 @@ export async function unitComparative(tenantId: string, unitId: string, at = new
       area: true,
       wohnlage: true,
       rentIndexAdjust: true,
+      compRentSqm: true,
+      compRentSource: true,
+      compRentDate: true,
       building: { select: { property: { select: { city: true, buildYear: true, wohnlage: true } } } },
     },
   });
@@ -231,6 +243,9 @@ export async function unitComparative(tenantId: string, unitId: string, at = new
   const p = u.building.property;
   const index = await rentIndexFor(tenantId, p.city, at);
   const field = index ? findRentIndexField(index.fields, { buildYear: p.buildYear, area, location: u.wohnlage ?? p.wohnlage }) : null;
+  // ohne Mietspiegel bzw. passendes Feld: eigene Vergleichsmiete der Einheit
+  const manual = field ? null : manualComp(u);
+  if (manual) return { area, index: index ? { name: index.name } : null, manual, comp: comparativeRent({ low: manual.sqm, mid: manual.sqm, high: manual.sqm }, area, null) };
   if (!index || !field) return { area, index: index ? { name: index.name } : null, comp: null };
   const adjust = u.rentIndexAdjust != null ? Number(u.rentIndexAdjust) : null;
   return { area, index: { name: index.name }, comp: comparativeRent(field, area, adjust) };

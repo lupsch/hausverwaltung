@@ -438,6 +438,10 @@ model Unit {
   wohnlage             String? // EINFACH | MITTEL | GUT
   rentIndexAdjust      Decimal?             @db.Decimal(5, 2) // Zu-/Abschläge laut Mietspiegel in %
   rentIndexNote        String? // Ausstattung, Begründung der Zu-/Abschläge
+  // eigene ortsübliche Vergleichsmiete (€/m²) statt Mietspiegel, Begründungsmittel nach § 558a BGB
+  compRentSqm          Decimal?          @db.Decimal(8, 2)
+  compRentSource       String? // GUTACHTEN | VERGLEICHSWOHNUNGEN | MIETDATENBANK | SONSTIGES
+  compRentDate         DateTime? // Stichtag
   leases               Lease[]
   owners               Owner[]
   meters               Meter[]

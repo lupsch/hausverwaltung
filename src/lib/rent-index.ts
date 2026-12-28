@@ -38,7 +38,7 @@ export function findRentIndexField<F extends RentIndexFieldLike>(fields: F[], u:
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
 /** Vergleichsmiete der Einheit: Spanne je m² mit Zu-/Abschlag in Prozent, und als Monatsbetrag. */
-export function comparativeRent(f: RentIndexFieldLike, area: number, adjustPct: number | null) {
+export function comparativeRent(f: Pick<RentIndexFieldLike, "low" | "mid" | "high">, area: number, adjustPct: number | null) {
   const k = 1 + (adjustPct ?? 0) / 100;
   const perM2 = { low: r2(Number(f.low) * k), mid: r2(Number(f.mid) * k), high: r2(Number(f.high) * k) };
   return { perM2, monthly: { low: r2(perM2.low * area), mid: r2(perM2.mid * area), high: r2(perM2.high * area) } };
@@ -65,6 +65,34 @@ export function rentLimit(current: number, compMid: number, capMax: number | nul
 export const increasePct = (current: number, next: number): number | null => (current > 0 ? Math.round((next / current - 1) * 1000) / 10 : null);
 
 /** Begründungstext für das Erhöhungsverlangen (Bezug auf das Mietspiegelfeld). */
+export const COMP_SOURCES = ["GUTACHTEN", "VERGLEICHSWOHNUNGEN", "MIETDATENBANK", "SONSTIGES"] as const;
+export type CompSource = (typeof COMP_SOURCES)[number];
+export type ManualComp = { sqm: number; source: CompSource; date: Date | null };
+
+/** Eigene Vergleichsmiete der Einheit, falls eingetragen; sie ersetzt den Mietspiegel. */
+export function manualComp(u: { compRentSqm: unknown; compRentSource: string | null; compRentDate: Date | null }): ManualComp | null {
+  const sqm = u.compRentSqm == null ? NaN : Number(u.compRentSqm);
+  if (!(sqm > 0)) return null;
+  const source = (COMP_SOURCES as readonly string[]).includes(u.compRentSource ?? "") ? (u.compRentSource as CompSource) : "SONSTIGES";
+  return { sqm, source, date: u.compRentDate };
+}
+
+const SOURCE_TEXT: Record<CompSource, string> = {
+  GUTACHTEN: "das Gutachten eines öffentlich bestellten und vereidigten Sachverständigen (§ 558a Abs. 2 Nr. 3 BGB)",
+  VERGLEICHSWOHNUNGEN: "die Entgelte für drei vergleichbare Wohnungen (§ 558a Abs. 2 Nr. 4 BGB)",
+  MIETDATENBANK: "die Auskunft aus einer Mietdatenbank (§ 558a Abs. 2 Nr. 2 BGB)",
+  SONSTIGES: "die ortsübliche Vergleichsmiete (§ 558a Abs. 1 BGB)",
+};
+
+/** Begründung ohne Mietspiegel: Quelle der eigenen Vergleichsmiete. */
+export function manualReason(o: { manual: ManualComp; area: number; newPerM2: number; fmt: (x: number) => string; df: (d: Date) => string }): string {
+  return [
+    `Zur Begründung beziehe ich mich auf ${SOURCE_TEXT[o.manual.source]}${o.manual.date ? ` mit Stand ${o.df(o.manual.date)}` : ""}.`,
+    `Danach beträgt die ortsübliche Vergleichsmiete für die Wohnung (${de(o.area)} m²) ${o.fmt(o.manual.sqm)} je m².`,
+    `Die verlangte Miete von ${o.fmt(o.newPerM2)} je m² übersteigt diesen Wert nicht.`,
+  ].join(" ");
+}
+
 export function rentIndexReason(o: {
   indexName: string;
   qualified: boolean;

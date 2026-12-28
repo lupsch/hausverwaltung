@@ -117,6 +117,15 @@ export const unitSchema = z.object({
     .transform((v) => (v === undefined ? undefined : v ? parseDecimal(v) : null))
     .refine((v) => v == null || (Number.isFinite(v) && Math.abs(v) <= 100), "Zu-/Abschlag: -100 bis 100 %"),
   rentIndexNote: clearableStr,
+  // eigene Vergleichsmiete €/m² (ersetzt den Mietspiegel); leer löscht, fehlend lässt unverändert
+  compRentSqm: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v ? parseDecimal(v) : null))
+    .refine((v) => v == null || (Number.isFinite(v) && v > 0 && v < 1000), "Vergleichsmiete je m² ungültig"),
+  compRentSource: z.enum(["", "GUTACHTEN", "VERGLEICHSWOHNUNGEN", "MIETDATENBANK", "SONSTIGES"]).optional().transform((v) => (v === undefined ? undefined : v || null)),
+  compRentDate: z.string().trim().optional().transform((v) => (v === undefined ? undefined : v ? new Date(`${v}T00:00:00Z`) : null)),
 });
 
 // Beim Bearbeiten ändert sich die Gebäude-Zuordnung nicht → buildingId nicht

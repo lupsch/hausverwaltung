@@ -2123,6 +2123,13 @@
     "tolerancePct": "Tolerância (%)"
   },
   "rentIndex": {
+    "cardTitleOwn": "Aluguel comparativo local",
+    "limitOwn": "Aluguel comparativo",
+    "compOwn": "Aluguel comparativo próprio",
+    "compOwnSqm": "Aluguel comparativo €/m² (sem índice)",
+    "compSourceLabel": "Fonte",
+    "compDate": "Data de referência",
+    "compSource": {"GUTACHTEN": "Laudo pericial", "VERGLEICHSWOHNUNGEN": "Três imóveis comparáveis", "MIETDATENBANK": "Banco de dados de aluguéis", "SONSTIGES": "Outra fonte"},
     "title": "Reajuste pelo índice de aluguéis",
     "new": "Cadastrar índice",
     "name": "Nome",

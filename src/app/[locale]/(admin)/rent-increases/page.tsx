@@ -175,7 +175,12 @@ export default async function RentIncreasesPage() {
                         {c.perM2 != null ? m(c.perM2) : "–"}
                       </TableCell>
                       <TableCell>
-                        {c.comp ? (
+                        {c.manual ? (
+                          <>
+                            {m(c.manual.sqm)}
+                            <div className="text-xs text-muted-foreground">{t(`rentIndex.compSource.${c.manual.source}`)}</div>
+                          </>
+                        ) : c.comp ? (
                           `${m(c.comp.perM2.low)} – ${m(c.comp.perM2.high)}`
                         ) : (
                           <span className="text-muted-foreground">

@@ -2123,6 +2123,13 @@
     "tolerancePct": "Tolerance (%)"
   },
   "rentIndex": {
+    "cardTitleOwn": "Local comparative rent",
+    "limitOwn": "Comparative rent",
+    "compOwn": "Own comparative rent",
+    "compOwnSqm": "Comparative rent €/m² (without rent index)",
+    "compSourceLabel": "Source",
+    "compDate": "Reference date",
+    "compSource": {"GUTACHTEN": "Expert opinion", "VERGLEICHSWOHNUNGEN": "Three comparable flats", "MIETDATENBANK": "Rent database", "SONSTIGES": "Other source"},
     "title": "Rent increase by rent index",
     "new": "Add rent index",
     "name": "Name",

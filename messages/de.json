@@ -2123,6 +2123,13 @@
     "tolerancePct": "Toleranz (%)"
   },
   "rentIndex": {
+    "cardTitleOwn": "Ortsübliche Vergleichsmiete",
+    "limitOwn": "Vergleichsmiete",
+    "compOwn": "Eigene Vergleichsmiete",
+    "compOwnSqm": "Vergleichsmiete €/m² (ohne Mietspiegel)",
+    "compSourceLabel": "Quelle",
+    "compDate": "Stichtag",
+    "compSource": {"GUTACHTEN": "Gutachten", "VERGLEICHSWOHNUNGEN": "Drei Vergleichswohnungen", "MIETDATENBANK": "Mietdatenbank", "SONSTIGES": "Sonstige Quelle"},
     "title": "Mieterhöhung nach Mietspiegel",
     "new": "Mietspiegel anlegen",
     "name": "Bezeichnung",
