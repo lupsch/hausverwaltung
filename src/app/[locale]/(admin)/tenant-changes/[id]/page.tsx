@@ -9,11 +9,11 @@ import { money, date } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { depositInterest } from "@/lib/deposit";
-import { PHASES, lostRent, sortChecklist, vacancyDays } from "@/lib/tenant-change";
+import { PHASES, lostRent, sortChecklist, taskLabel, vacancyDays } from "@/lib/tenant-change";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AddChangeTaskDialog, EditChangeTaskDialog } from "@/components/change-task-dialogs";
+import { AddChangeTaskDialog, ChecklistTemplateDialog, EditChangeTaskDialog } from "@/components/change-task-dialogs";
 import { LeaseDialog } from "@/components/lease-dialogs";
 import { DeleteButton } from "@/components/delete-button";
 import { EditChangeDialog, NewRentDialog } from "@/components/tenant-change";
@@ -57,7 +57,7 @@ export default async function TenantChangePage({
         select: {
           id: true,
           label: true,
-          building: { select: { property: { select: { name: true } } } },
+          building: { select: { propertyId: true, property: { select: { name: true } } } },
         },
       },
       oldLease: {
@@ -300,10 +300,11 @@ export default async function TenantChangePage({
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         {/* Checkliste */}
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base">
               {t("tenantChange.checklist")}
             </CardTitle>
+            {canWrite && <ChecklistTemplateDialog propertyId={c.unit.building.propertyId} tenantId={user.tenantId} />}
           </CardHeader>
           <CardContent className="space-y-4">
             {PHASES.map((ph) => {
@@ -359,9 +360,7 @@ export default async function TenantChangePage({
                         <span
                           className={`flex-1 ${x.done ? "text-muted-foreground line-through" : ""}`}
                         >
-                          {x.itemKey
-                            ? t(`tenantChange.item.${x.itemKey}`)
-                            : x.title}
+                          {taskLabel(x, c.unit.label, (k) => t(`tenantChange.item.${k}`))}
                         </span>
                         {x.dueDate && (
                           <span
@@ -372,7 +371,7 @@ export default async function TenantChangePage({
                         )}
                         {canWrite && (
                           <span className="flex shrink-0 items-center">
-                            <EditChangeTaskDialog task={x} label={x.itemKey ? t(`tenantChange.item.${x.itemKey}`) : x.title} />
+                            <EditChangeTaskDialog task={x} label={taskLabel(x, c.unit.label, (k) => t(`tenantChange.item.${k}`))} />
                             <DeleteButton action={deleteChangeTask} id={x.id} />
                           </span>
                         )}

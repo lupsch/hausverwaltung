@@ -11,7 +11,8 @@ import { date as fmtDate } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import type { ActionState } from "@/lib/schemas";
 import {
-  CHECKLIST,
+  checklistRows,
+  parseChecklistRows,
   PHASES,
   type Phase,
   dueFor,
@@ -62,9 +63,10 @@ export async function startTenantChange(
   const t = await getTranslations("tenantChange");
   const lease = await prisma.lease.findFirst({
     where: { id: str(fd.get("leaseId")), tenantId: user.tenantId },
-    include: { unit: true },
+    include: { unit: { include: { building: { select: { property: { select: { changeChecklist: true } } } } } } },
   });
   if (!lease) return { error: "Mietvertrag nicht gefunden" };
+  const rows = checklistRows(lease.unit.building.property.changeChecklist, (k) => t(`item.${k}`));
   const received = str(fd.get("noticeReceived"))
     ? day(fd.get("noticeReceived"))
     : null;
@@ -89,14 +91,17 @@ export async function startTenantChange(
         note: str(fd.get("note")) || null,
       },
     });
+    // Vorlage des Objekts; createdAt je Zeile um 1 ms versetzt = feste Reihenfolge
+    const base = Date.now();
     await tx.task.createMany({
-      data: CHECKLIST.map((i) => ({
+      data: rows.map((i, n) => ({
         tenantId: user.tenantId,
         changeId: c.id,
         phase: i.phase,
         itemKey: i.key,
-        title: `${t(`item.${i.key}`)} (${lease.unit.label})`,
+        title: `${i.title} (${lease.unit.label})`,
         dueDate: dueFor(i, dates),
+        createdAt: new Date(base + n),
       })),
     });
     if (fd.get("setEnd") === "1" && end && !lease.endDate)
@@ -118,9 +123,11 @@ export async function updateTenantChange(
   const user = await requireWriter();
   const c = await prisma.tenantChange.findFirst({
     where: { id: str(fd.get("id")), tenantId: user.tenantId },
-    include: { tasks: true },
+    include: { tasks: true, unit: { select: { building: { select: { property: { select: { changeChecklist: true } } } } } } },
   });
   if (!c) return { error: "Nicht gefunden" };
+  const tc = await getTranslations("tenantChange");
+  const rows = checklistRows(c.unit.building.property.changeChecklist, (k) => tc(`item.${k}`));
   const opt = (k: string) => (str(fd.get(k)) ? day(fd.get(k)) : null);
   const newLeaseId = str(fd.get("newLeaseId")) || null;
   if (
@@ -148,7 +155,7 @@ export async function updateTenantChange(
     ...c.tasks
       .filter((tk) => !tk.done && tk.itemKey)
       .flatMap((tk) => {
-        const item = CHECKLIST.find((i) => i.key === tk.itemKey);
+        const item = rows.find((i) => i.key === tk.itemKey);
         return item
           ? [
               prisma.task.update({
@@ -174,6 +181,48 @@ export async function toggleChangeTask(fd: FormData): Promise<void> {
     data: { done: fd.get("done") === "1" },
   });
   revalidate();
+}
+
+/**
+ * Checklisten-Vorlage eines Objekts speichern. apply=1: auch laufende Mieterwechsel anpassen – offene Punkte
+ * der Vorlage bekommen Text, Phase und Fälligkeit neu, fehlende kommen dazu, gestrichene offene entfallen.
+ * Erledigte und eigene Punkte bleiben.
+ */
+export async function saveChecklistTemplate(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireWriter();
+  const property = await prisma.property.findFirst({ where: { id: str(fd.get("propertyId")), tenantId: user.tenantId }, select: { id: true } });
+  if (!property) return { error: "Objekt nicht gefunden" };
+  const rows = parseChecklistRows(str(fd.get("rows")));
+  if (!rows) return { error: "Bitte jede Zeile mit Text ausfüllen" };
+  await prisma.property.update({ where: { id: property.id }, data: { changeChecklist: rows as Prisma.InputJsonValue } });
+  let changed = 0;
+  if (fd.get("apply") === "1") {
+    const changes = await prisma.tenantChange.findMany({
+      where: { tenantId: user.tenantId, closedAt: null, unit: { building: { propertyId: property.id } } },
+      include: { tasks: true, unit: { select: { label: true } } },
+    });
+    for (const c of changes) {
+      const dates = { received: c.noticeReceived, moveOut: c.moveOut, moveIn: c.moveIn };
+      const base = c.createdAt.getTime();
+      const ops: Prisma.PrismaPromise<unknown>[] = [];
+      for (const tk of c.tasks) {
+        if (!tk.itemKey || tk.done) continue;
+        if (!rows.some((r) => r.key === tk.itemKey)) ops.push(prisma.task.delete({ where: { id: tk.id } }));
+      }
+      rows.forEach((r, n) => {
+        const tk = c.tasks.find((x) => x.itemKey === r.key);
+        const createdAt = new Date(base + n);
+        const data = { phase: r.phase, title: `${r.title} (${c.unit.label})`, dueDate: dueFor(r, dates), createdAt };
+        if (!tk) ops.push(prisma.task.create({ data: { tenantId: user.tenantId, changeId: c.id, itemKey: r.key, ...data } }));
+        else ops.push(prisma.task.update({ where: { id: tk.id }, data: tk.done ? { createdAt } : data }));
+      });
+      await prisma.$transaction(ops);
+      changed++;
+    }
+  }
+  revalidate();
+  // ok + error = Zusammenfassung im Toast (wie Import)
+  return { ok: true, error: changed ? `${changed} laufende Mieterwechsel angepasst` : undefined };
 }
 
 /** Eigener Punkt in der Checkliste eines Mieterwechsels */

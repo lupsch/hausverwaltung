@@ -2361,7 +2361,17 @@
     "editTask": "Edit item",
     "taskTitle": "Text",
     "taskDue": "Due on",
-    "createNewLease": "Add new tenant"
+    "createNewLease": "Add new tenant",
+    "template": "Checklist template",
+    "anchor": "Relative to",
+    "anchorName": {"received": "Notice received", "moveOut": "Move-out", "moveIn": "Move-in"},
+    "up": "Move up",
+    "down": "Move down",
+    "removeRow": "Remove row",
+    "addRow": "Add row",
+    "saveNewOnly": "Save for new only",
+    "saveApply": "Also apply to {count, plural, one {the running one} other {# running}}",
+    "runningWarning": "{count, plural, one {One tenant change is} other {# tenant changes are}} running in this property. Open template items can be updated as well; done and own items stay."
   },
   "unitFile": {
     "title": "Unit file",

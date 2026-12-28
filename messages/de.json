@@ -2361,7 +2361,17 @@
     "editTask": "Punkt bearbeiten",
     "taskTitle": "Text",
     "taskDue": "Fällig am",
-    "createNewLease": "Nachmieter anlegen"
+    "createNewLease": "Nachmieter anlegen",
+    "template": "Checklisten-Vorlage",
+    "anchor": "Bezug",
+    "anchorName": {"received": "Kündigungseingang", "moveOut": "Auszug", "moveIn": "Einzug"},
+    "up": "Nach oben",
+    "down": "Nach unten",
+    "removeRow": "Zeile entfernen",
+    "addRow": "Zeile hinzufügen",
+    "saveNewOnly": "Nur für neue speichern",
+    "saveApply": "Auch auf {count, plural, one {den laufenden} other {# laufende}} anwenden",
+    "runningWarning": "{count, plural, one {Ein Mieterwechsel läuft} other {# Mieterwechsel laufen}} in diesem Objekt. Offene Punkte aus der Vorlage lassen sich mit anpassen; erledigte und eigene Punkte bleiben."
   },
   "unitFile": {
     "title": "Akte der Einheit",

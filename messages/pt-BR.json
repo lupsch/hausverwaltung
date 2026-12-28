@@ -2361,7 +2361,17 @@
     "editTask": "Editar item",
     "taskTitle": "Texto",
     "taskDue": "Vence em",
-    "createNewLease": "Cadastrar novo inquilino"
+    "createNewLease": "Cadastrar novo inquilino",
+    "template": "Modelo de checklist",
+    "anchor": "Referência",
+    "anchorName": {"received": "Aviso recebido", "moveOut": "Saída", "moveIn": "Entrada"},
+    "up": "Para cima",
+    "down": "Para baixo",
+    "removeRow": "Remover linha",
+    "addRow": "Adicionar linha",
+    "saveNewOnly": "Salvar só para novos",
+    "saveApply": "Aplicar também {count, plural, one {ao em andamento} other {aos # em andamento}}",
+    "runningWarning": "{count, plural, one {Uma troca de inquilino está} other {# trocas de inquilino estão}} em andamento neste imóvel. Itens abertos do modelo podem ser ajustados; itens concluídos e próprios permanecem."
   },
   "unitFile": {
     "title": "Pasta da unidade",

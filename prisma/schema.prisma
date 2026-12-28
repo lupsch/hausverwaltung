@@ -357,6 +357,8 @@ model Property {
   accounts          Account[]             @relation("AccountProperties") // Bankkonten des Objekts (#322)
 
   @@index([tenantId])
+  // Checkliste für Mieterwechsel in diesem Objekt: [{ key, phase, title, anchor, days }]; leer = Standard
+  changeChecklist Json?
 }
 
 // Untergemeinschaft einer WEG (#42), z. B. Vorderhaus/Hinterhaus. Kosten,

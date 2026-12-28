@@ -37,6 +37,7 @@ import {
   BuildingDialog,
   UnitDialog,
 } from "@/components/entity-dialogs";
+import { ChecklistTemplateDialog } from "@/components/change-task-dialogs";
 import { DeleteButton } from "@/components/delete-button";
 import { PropertyYieldCard } from "@/components/property-yield";
 import { deleteProperty, deleteBuilding, deleteUnit } from "@/server/actions/objects";
@@ -192,6 +193,7 @@ export default async function PropertyDetailPage({
           </div>
         </div>
         <div className="flex flex-wrap gap-1">
+          <ChecklistTemplateDialog propertyId={property.id} tenantId={user.tenantId} />
           <PropertyDialog
             customDefs={customDefs}
             property={{

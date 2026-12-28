@@ -174,3 +174,23 @@ describe("sortChecklist", () => {
     expect(sortChecklist(tasks).map((x) => x.id)).toEqual(["c1", "c2", "a9"]);
   });
 });
+
+describe("Checklisten-Vorlage je Objekt", () => {
+  it("ohne Vorlage Standard, ungültige Zeilen abgelehnt", async () => {
+    const { checklistRows, parseChecklistRows, CHECKLIST } = await import("./tenant-change");
+    expect(checklistRows(null, (k) => `T:${k}`)).toHaveLength(CHECKLIST.length);
+    expect(checklistRows(null, (k) => `T:${k}`)[0].title).toBe(`T:${CHECKLIST[0].key}`);
+    const ok = [{ key: "a", phase: "AUSZUG", title: "Schild", anchor: "moveOut", days: 3 }];
+    expect(parseChecklistRows(JSON.stringify(ok))).toEqual(ok);
+    expect(parseChecklistRows([{ ...ok[0], title: " " }])).toBeNull();
+    expect(parseChecklistRows([ok[0], ok[0]])).toBeNull();
+    expect(parseChecklistRows([{ ...ok[0], phase: "X" }])).toBeNull();
+  });
+  it("Text: unveränderter Standardpunkt übersetzt, sonst gespeichert ohne Einheit", async () => {
+    const { taskLabel } = await import("./tenant-change");
+    const t = (k: string) => (k === "listing" ? "Inserat" : k);
+    expect(taskLabel({ itemKey: "listing", title: "Inserat (EG)" }, "EG", t)).toBe("Inserat");
+    expect(taskLabel({ itemKey: "listing", title: "Inserat online (EG)" }, "EG", t)).toBe("Inserat online");
+    expect(taskLabel({ itemKey: null, title: "Eigenes" }, "EG", t)).toBe("Eigenes");
+  });
+});

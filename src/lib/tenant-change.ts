@@ -84,7 +84,7 @@ export const PHASES = [
 export type Phase = (typeof PHASES)[number];
 
 /** Bezugstermin für die Fälligkeit eines Checklistenpunkts. */
-type Anchor = "received" | "moveOut" | "moveIn";
+export type Anchor = "received" | "moveOut" | "moveIn";
 export type ChecklistItem = {
   phase: Phase;
   key: string;
@@ -124,6 +124,49 @@ export function dueFor(item: ChecklistItem, d: ChangeDates): Date | null {
         ? d.moveOut
         : (d.moveIn ?? (d.moveOut ? new Date(+d.moveOut + 86_400_000) : null));
   return base ? new Date(+base + item.days * 86_400_000) : null;
+}
+
+export const ANCHORS = ["received", "moveOut", "moveIn"] as const;
+
+/** Zeile der Checklisten-Vorlage eines Objekts; key bleibt beim Bearbeiten gleich (Zuordnung zu den Punkten). */
+export type TemplateRow = { key: string; phase: Phase; title: string; anchor: Anchor; days: number };
+
+/** Vorlage des Objekts, ohne eigene der Standard mit übersetzten Texten. */
+export function checklistRows(stored: unknown, title: (key: string) => string): TemplateRow[] {
+  const rows = parseChecklistRows(stored);
+  return rows && rows.length ? rows : CHECKLIST.map((i) => ({ key: i.key, phase: i.phase, title: title(i.key), anchor: i.anchor, days: i.days }));
+}
+
+/** Gespeicherte oder übermittelte Vorlage prüfen; null bei ungültigen Daten. */
+export function parseChecklistRows(v: unknown): TemplateRow[] | null {
+  let raw = v;
+  if (typeof v === "string") {
+    try {
+      raw = JSON.parse(v);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(raw)) return null;
+  const seen = new Set<string>();
+  const out: TemplateRow[] = [];
+  for (const r of raw) {
+    const key = String(r?.key ?? "").trim();
+    const title = String(r?.title ?? "").trim();
+    const days = Math.round(Number(r?.days ?? 0));
+    if (!key || seen.has(key) || !title || !PHASES.includes(r?.phase) || !ANCHORS.includes(r?.anchor) || !Number.isFinite(days) || Math.abs(days) > 3650) return null;
+    seen.add(key);
+    out.push({ key, phase: r.phase, title, anchor: r.anchor, days });
+  }
+  return out;
+}
+
+/** Text eines Punkts: Standardpunkt unverändert → übersetzt, sonst der gespeicherte Text ohne „(Einheit)“. */
+export function taskLabel(x: { itemKey: string | null; title: string }, unitLabel: string, t: (key: string) => string): string {
+  const suffix = ` (${unitLabel})`;
+  const plain = x.title.endsWith(suffix) ? x.title.slice(0, -suffix.length) : x.title;
+  if (x.itemKey && CHECKLIST.some((i) => i.key === x.itemKey) && plain === t(x.itemKey)) return t(x.itemKey);
+  return plain;
 }
 
 /** Feste Reihenfolge in der Checkliste: nach Anlage; die Vorlage entsteht in einem Rutsch (gleiche Zeit),
