@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Eye, ExternalLink } from "lucide-react";
 import { nativePreview } from "@/lib/preview-mime";
+import { PdfViewer } from "@/components/pdf-viewer";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -55,12 +56,14 @@ export function DocumentPreview({
       <DialogContent className="flex h-[94dvh] w-[96vw] max-w-[1400px] flex-col gap-2 p-3 sm:max-w-[1400px]">
         <DialogHeader className="flex-row items-center gap-2 pr-8">
           <DialogTitle className="min-w-0 truncate text-sm" title={name}>{name}</DialogTitle>
-          <a href={file} target="_blank" rel="noopener noreferrer" className="shrink-0 text-muted-foreground hover:text-foreground" aria-label={t("openTab")} title={t("openTab")}>
+          {mime !== "application/pdf" && <a href={file} target="_blank" rel="noopener noreferrer" className="shrink-0 text-muted-foreground hover:text-foreground" aria-label={t("openTab")} title={t("openTab")}>
             <ExternalLink className="size-4" />
-          </a>
+          </a>}
         </DialogHeader>
         {open &&
-          (native && mime.startsWith("image/") ? (
+          (mime === "application/pdf" ? (
+            <PdfViewer url={file} name={name} downloadUrl={file.replace("?inline=1", "")} />
+          ) : native && mime.startsWith("image/") ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={file} alt={name} className="min-h-0 flex-1 rounded-md bg-muted object-contain" />
           ) : (

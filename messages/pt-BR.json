@@ -1229,6 +1229,12 @@
     "HOCH": "Alta"
   },
   "documents": {
+    "pdfPages": "Miniaturas",
+    "pdfPrev": "Página anterior",
+    "pdfNext": "Próxima página",
+    "pdfZoomOut": "Diminuir",
+    "pdfZoomIn": "Aumentar",
+    "pdfFit": "Largura",
     "openTab": "Abrir em nova aba",
     "title": "Documentos",
     "subtitle": "Arquivo auditável, contratos, faturas e faturas eletrônicas",

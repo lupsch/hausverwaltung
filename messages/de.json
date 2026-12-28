@@ -1229,6 +1229,12 @@
     "HOCH": "Hoch"
   },
   "documents": {
+    "pdfPages": "Seitenvorschau",
+    "pdfPrev": "Vorherige Seite",
+    "pdfNext": "Nächste Seite",
+    "pdfZoomOut": "Verkleinern",
+    "pdfZoomIn": "Vergrößern",
+    "pdfFit": "Breite",
     "openTab": "In neuem Tab öffnen",
     "title": "Dokumente",
     "subtitle": "Revisionssichere Ablage, Verträge, Rechnungen, E-Rechnungen",

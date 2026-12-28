@@ -1229,6 +1229,12 @@
     "HOCH": "High"
   },
   "documents": {
+    "pdfPages": "Page thumbnails",
+    "pdfPrev": "Previous page",
+    "pdfNext": "Next page",
+    "pdfZoomOut": "Zoom out",
+    "pdfZoomIn": "Zoom in",
+    "pdfFit": "Width",
     "openTab": "Open in new tab",
     "title": "Documents",
     "subtitle": "Audit-proof archive, contracts, invoices, e-invoices",
