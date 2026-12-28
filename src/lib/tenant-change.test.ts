@@ -165,3 +165,12 @@ describe("Protokoll", () => {
     expect(defects(rooms)).toHaveLength(1);
   });
 });
+
+describe("sortChecklist", () => {
+  it("bleibt nach Anlage sortiert, unabhängig von der Lieferreihenfolge", async () => {
+    const { sortChecklist } = await import("./tenant-change");
+    const d = new Date("2026-01-01");
+    const tasks = [{ id: "c2", createdAt: d }, { id: "c1", createdAt: d }, { id: "a9", createdAt: new Date("2026-02-01") }];
+    expect(sortChecklist(tasks).map((x) => x.id)).toEqual(["c1", "c2", "a9"]);
+  });
+});

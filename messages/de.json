@@ -546,7 +546,9 @@
     "persons": "{count, plural, =1 {1 Person} other {# Personen}}",
     "newPerson": "Neue Person anlegen",
     "extras": "Nebenkosten u. a.",
-    "endsSoon": "In 90 Tagen"
+    "endsSoon": "In 90 Tagen",
+    "contractScan": "Vertrag (Scan)",
+    "existingPersons": "Vorhandene Kontakte"
   },
   "rentComponent": {
     "title": "Miet-Bestandteile",
@@ -1308,7 +1310,8 @@
     "replaceFile": "Datei ersetzen",
     "replaceFileHint": "Neue Fassung, z. B. nach Texterkennung (OCR). Verknüpfungen bleiben erhalten, die alte Datei wird gelöscht.",
     "assignAlso": "Zusätzlich zuordnen",
-    "linkContract": "Vertrag"
+    "linkContract": "Vertrag",
+    "dropHere": "Zum Hochladen ablegen"
   },
   "documentCategory": {
     "VERTRAG": "Vertrag",
@@ -2353,7 +2356,12 @@
       "overCap": "Über der Obergrenze der Mietpreisbremse von {cap}",
       "inLease": "Im neuen Vertrag: {amount}",
       "apply": "In Vertrag übernehmen"
-    }
+    },
+    "addTask": "Punkt hinzufügen",
+    "editTask": "Punkt bearbeiten",
+    "taskTitle": "Text",
+    "taskDue": "Fällig am",
+    "createNewLease": "Nachmieter anlegen"
   },
   "unitFile": {
     "title": "Akte der Einheit",

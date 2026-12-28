@@ -546,7 +546,9 @@
     "persons": "{count, plural, =1 {1 pessoa} other {# pessoas}}",
     "newPerson": "Criar nova pessoa",
     "extras": "Encargos etc.",
-    "endsSoon": "Em 90 dias"
+    "endsSoon": "Em 90 dias",
+    "contractScan": "Contrato (digitalizado)",
+    "existingPersons": "Contatos existentes"
   },
   "rentComponent": {
     "title": "Componentes do aluguel",
@@ -1308,7 +1310,8 @@
     "replaceFile": "Substituir arquivo",
     "replaceFileHint": "Nova versão, por exemplo após reconhecimento de texto (OCR). Os vínculos são mantidos, o arquivo antigo é excluído.",
     "assignAlso": "Atribuir também",
-    "linkContract": "Contrato"
+    "linkContract": "Contrato",
+    "dropHere": "Solte para enviar"
   },
   "documentCategory": {
     "VERTRAG": "Contrato",
@@ -2353,7 +2356,12 @@
       "overCap": "Acima do limite de {cap}",
       "inLease": "No novo contrato: {amount}",
       "apply": "Aplicar ao contrato"
-    }
+    },
+    "addTask": "Adicionar item",
+    "editTask": "Editar item",
+    "taskTitle": "Texto",
+    "taskDue": "Vence em",
+    "createNewLease": "Cadastrar novo inquilino"
   },
   "unitFile": {
     "title": "Pasta da unidade",

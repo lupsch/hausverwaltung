@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Upload } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 /**
  * Drag & Drop für alle Uploads (#337), einmal im Layout eingehängt:
@@ -41,14 +43,28 @@ function put(input: HTMLInputElement, files: FileList) {
   input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
+const AREA = ["outline-2", "outline-dashed", "outline-primary", "outline-offset-4"];
+
 export function FileDrop() {
+  const t = useTranslations("documents");
+  // sichtbare Rückmeldung beim Ziehen: ganze Seite (öffnet den Upload) oder das Formular mit dem Datei-Feld
+  const [page, setPage] = useState(false);
   useEffect(() => {
     let lit: HTMLElement | null = null;
+    let area: HTMLElement | null = null;
+    let quiet: ReturnType<typeof setTimeout> | undefined;
     const light = (el: HTMLElement | null) => {
       if (lit === el) return;
       lit?.classList.remove(...HL);
+      area?.classList.remove(...AREA);
       lit = el;
+      area = el?.closest<HTMLElement>(SCOPE) ?? null;
       lit?.classList.add(...HL);
+      area?.classList.add(...AREA);
+    };
+    const clear = () => {
+      light(null);
+      setPage(false);
     };
     const target = (e: DragEvent) => inputFor(e.target) ?? (document.querySelector<HTMLElement>("[data-drop-open]") && !document.querySelector("[role=dialog]") ? "open" : null);
 
@@ -58,14 +74,19 @@ export function FileDrop() {
       const t = target(e);
       e.dataTransfer!.dropEffect = t ? "copy" : "none";
       light(t instanceof HTMLInputElement ? t : null);
+      setPage(t === "open");
+      // dragleave ist unzuverlässig (Kindelemente): ohne weiteres dragover kurz danach zurücksetzen
+      clearTimeout(quiet);
+      quiet = setTimeout(clear, 200);
     };
     const leave = (e: DragEvent) => {
-      if (!e.relatedTarget) light(null);
+      if (!e.relatedTarget) clear();
     };
     const drop = (e: DragEvent) => {
       if (!isFiles(e)) return;
       e.preventDefault();
-      light(null);
+      clearTimeout(quiet);
+      clear();
       const files = e.dataTransfer!.files;
       if (!files.length) return;
       const t = target(e);
@@ -90,5 +111,13 @@ export function FileDrop() {
       document.removeEventListener("drop", drop);
     };
   }, []);
-  return null;
+  if (!page) return null;
+  return (
+    <div className="pointer-events-none fixed inset-2 z-[60] flex items-center justify-center rounded-xl border-4 border-dashed border-primary bg-primary/5" data-testid="drop-overlay">
+      <span className="flex items-center gap-2 rounded-lg bg-background px-4 py-2 text-sm font-medium shadow">
+        <Upload className="size-4" />
+        {t("dropHere")}
+      </span>
+    </div>
+  );
 }

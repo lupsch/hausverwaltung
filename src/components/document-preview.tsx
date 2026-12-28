@@ -85,7 +85,10 @@ export function DocumentPreview({
         }
       />
       <DialogContent className={PREVIEW_DIALOG}>
-        <PreviewTitle doc={doc} />
+        {/* in einer Zeile: sonst wächst die Kopfzeile (flex-1) in der senkrechten Box in die Höhe */}
+        <div className="flex items-center">
+          <PreviewTitle doc={doc} />
+        </div>
         {open && <PreviewBody doc={doc} />}
       </DialogContent>
     </Dialog>

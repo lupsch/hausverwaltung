@@ -12,6 +12,8 @@ import { getDateLocale } from "@/lib/date-locale";
 import type { ActionState } from "@/lib/schemas";
 import {
   CHECKLIST,
+  PHASES,
+  type Phase,
   dueFor,
   noticeEnd,
   parseKeys,
@@ -171,6 +173,39 @@ export async function toggleChangeTask(fd: FormData): Promise<void> {
     },
     data: { done: fd.get("done") === "1" },
   });
+  revalidate();
+}
+
+/** Eigener Punkt in der Checkliste eines Mieterwechsels */
+export async function addChangeTask(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireWriter();
+  const c = await prisma.tenantChange.findFirst({ where: { id: str(fd.get("changeId")), tenantId: user.tenantId }, select: { id: true } });
+  const phase = str(fd.get("phase"));
+  const title = str(fd.get("title"));
+  if (!c || !PHASES.includes(phase as Phase)) return { error: "Nicht gefunden" };
+  if (!title) return { error: "Bitte einen Text angeben" };
+  await prisma.task.create({ data: { tenantId: user.tenantId, changeId: c.id, phase, title, dueDate: day(fd.get("dueDate")) } });
+  revalidate();
+  return { ok: true };
+}
+
+/** Punkt ändern: geänderter Text macht ihn zum eigenen Punkt (Fälligkeit folgt dann nicht mehr den Terminen) */
+export async function updateChangeTask(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireWriter();
+  const task = await prisma.task.findFirst({ where: { id: str(fd.get("id")), tenantId: user.tenantId, changeId: { not: null } } });
+  if (!task) return { error: "Nicht gefunden" };
+  const title = str(fd.get("title"));
+  if (!title) return { error: "Bitte einen Text angeben" };
+  const dueDate = day(fd.get("dueDate"));
+  const own = title !== str(fd.get("origTitle")) || +(dueDate ?? 0) !== +(task.dueDate ?? 0);
+  await prisma.task.update({ where: { id: task.id }, data: { title, dueDate, ...(own ? { itemKey: null } : {}) } });
+  revalidate();
+  return { ok: true };
+}
+
+export async function deleteChangeTask(fd: FormData): Promise<void> {
+  const user = await requireWriter();
+  await prisma.task.deleteMany({ where: { id: str(fd.get("id")), tenantId: user.tenantId, changeId: { not: null } } });
   revalidate();
 }
 

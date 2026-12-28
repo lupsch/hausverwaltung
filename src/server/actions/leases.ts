@@ -5,6 +5,9 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { keepStartRent } from "@/lib/rent-history";
 import { requireWriter } from "@/lib/rbac";
+import { saveFile } from "@/lib/storage";
+import { queueOcr } from "@/lib/ocr";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/lib/upload-limit";
 import { pickCustom } from "@/lib/custom";
 import { answerRentIncrease, createRentIncrease } from "@/lib/rent-increase-db";
 import { depositInstallments } from "@/lib/deposit";
@@ -54,21 +57,27 @@ export async function createLease(_p: ActionState, fd: FormData): Promise<Action
   if (personIds.length + newPersons.length === 0) return fail("Mindestens eine Person wählen");
 
   const [unit, persons] = await Promise.all([
-    prisma.unit.findFirst({ where: { id: r.data.unitId, tenantId: user.tenantId }, select: { id: true } }),
+    prisma.unit.findFirst({ where: { id: r.data.unitId, tenantId: user.tenantId }, select: { id: true, building: { select: { propertyId: true } } } }),
     prisma.person.findMany({ where: { id: { in: personIds }, tenantId: user.tenantId }, select: { id: true } }),
   ]);
   if (!unit) return fail("Einheit nicht gefunden");
   if (persons.length !== personIds.length) return fail("Person nicht gefunden");
+  // Vertragsscan direkt beim Anlegen: als Dokument „Vertrag“ am Mietvertrag
+  const scan = fd.get("contractFile");
+  const file = scan instanceof File && scan.size > 0 ? scan : null;
+  if (file && file.size > MAX_UPLOAD_BYTES) return fail(`Datei zu groß (max. ${MAX_UPLOAD_MB} MB)`);
+  const storageKey = file ? await saveFile(Buffer.from(await file.arrayBuffer()), file.name) : null;
 
   // personId (API-Feld) hier verwerfen — das Web-Formular nutzt personIds.
   const { unitId, personId: _ignored, ...data } = r.data;
   void _ignored;
+  let scanId: string | null = null;
   await prisma.$transaction(async (tx) => {
     for (const p of newPersons) {
       const created = await tx.person.create({ data: { ...p, tenantId: user.tenantId }, select: { id: true } });
       personIds.push(created.id);
     }
-    await tx.lease.create({
+    const lease = await tx.lease.create({
       data: {
         ...data,
         custom: pickCustom(entries),
@@ -76,8 +85,26 @@ export async function createLease(_p: ActionState, fd: FormData): Promise<Action
         unitId,
         renters: { create: personIds.map((personId) => ({ tenantId: user.tenantId, personId })) },
       },
+      select: { id: true, startDate: true },
     });
+    if (file && storageKey) {
+      const doc = await tx.document.create({
+        data: {
+          tenantId: user.tenantId, propertyId: unit.building.propertyId, unitId, leaseId: lease.id,
+          name: file.name, category: "VERTRAG", mime: file.type || "application/octet-stream", size: file.size, storageKey,
+        },
+        select: { id: true },
+      });
+      scanId = doc.id;
+    }
+    // aus dem Mieterwechsel angelegt: als Nachmieter-Vertrag verknüpfen, Einzug = Vertragsbeginn, falls offen
+    const changeId = String(fd.get("changeId") ?? "");
+    if (changeId) {
+      const change = await tx.tenantChange.findFirst({ where: { id: changeId, tenantId: user.tenantId, unitId }, select: { id: true, moveIn: true } });
+      if (change) await tx.tenantChange.update({ where: { id: change.id }, data: { newLeaseId: lease.id, moveIn: change.moveIn ?? lease.startDate } });
+    }
   });
+  if (scanId) queueOcr(user.tenantId, scanId); // gescannte PDF erkennen (#148)
   return done();
 }
 

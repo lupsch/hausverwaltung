@@ -546,7 +546,9 @@
     "persons": "{count, plural, =1 {1 person} other {# persons}}",
     "newPerson": "Create new person",
     "extras": "Service charges etc.",
-    "endsSoon": "Within 90 days"
+    "endsSoon": "Within 90 days",
+    "contractScan": "Contract (scan)",
+    "existingPersons": "Existing contacts"
   },
   "rentComponent": {
     "title": "Rent components",
@@ -1308,7 +1310,8 @@
     "replaceFile": "Replace file",
     "replaceFileHint": "New version, e.g. after text recognition (OCR). Links are kept, the old file is deleted.",
     "assignAlso": "Also assign",
-    "linkContract": "Contract"
+    "linkContract": "Contract",
+    "dropHere": "Drop to upload"
   },
   "documentCategory": {
     "VERTRAG": "Contract",
@@ -2353,7 +2356,12 @@
       "overCap": "Above the rent cap limit of {cap}",
       "inLease": "In new lease: {amount}",
       "apply": "Apply to lease"
-    }
+    },
+    "addTask": "Add item",
+    "editTask": "Edit item",
+    "taskTitle": "Text",
+    "taskDue": "Due on",
+    "createNewLease": "Add new tenant"
   },
   "unitFile": {
     "title": "Unit file",

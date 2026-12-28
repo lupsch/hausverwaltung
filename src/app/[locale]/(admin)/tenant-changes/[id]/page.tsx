@@ -9,10 +9,12 @@ import { money, date } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { depositInterest } from "@/lib/deposit";
-import { PHASES, lostRent, vacancyDays } from "@/lib/tenant-change";
+import { PHASES, lostRent, sortChecklist, vacancyDays } from "@/lib/tenant-change";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AddChangeTaskDialog, EditChangeTaskDialog } from "@/components/change-task-dialogs";
+import { LeaseDialog } from "@/components/lease-dialogs";
 import { DeleteButton } from "@/components/delete-button";
 import { EditChangeDialog, NewRentDialog } from "@/components/tenant-change";
 import { rentColdAt } from "@/lib/rent-components";
@@ -25,6 +27,7 @@ import {
   deleteProtocol,
   deleteTenantChange,
   toggleChangeTask,
+  deleteChangeTask,
 } from "@/server/actions/tenant-change";
 
 const fullName = (p: { firstName: string; lastName: string }) =>
@@ -65,11 +68,13 @@ export default async function TenantChangePage({
         },
       },
       newLease: { include: { renters: { include: { person: true } }, adjustments: { select: { id: true } } } },
-      tasks: { orderBy: [{ dueDate: "asc" }, { createdAt: "asc" }] },
+      tasks: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
       protocols: { orderBy: { date: "asc" } },
     },
   });
   if (!c) notFound();
+  const personOpts = (await prisma.person.findMany({ where: { tenantId: user.tenantId }, select: { id: true, firstName: true, lastName: true } }))
+    .map((p) => ({ value: p.id, label: `${p.lastName}${p.firstName ? `, ${p.firstName}` : ""}` }));
   const newLeases = await prisma.lease.findMany({
     where: {
       tenantId: user.tenantId,
@@ -180,6 +185,19 @@ export default async function TenantChangePage({
                 >
                   {c.newLease.renters.map((r) => fullName(r.person)).join(", ")}
                 </Link>
+              ) : canWrite && !c.closedAt ? (
+                <span className="flex flex-wrap items-center gap-2">
+                  {t("tenantChange.searching")}
+                  {/* Nachmieter direkt hier anlegen: Vertrag mit neuen oder vorhandenen Personen, wird verknüpft */}
+                  <LeaseDialog
+                    presetUnitId={c.unitId}
+                    persons={personOpts}
+                    changeId={c.id}
+                    presetRent={newRent}
+                    presetStart={c.moveIn ?? (c.moveOut ? new Date(+c.moveOut + 86_400_000) : null)}
+                    triggerLabel={t("tenantChange.createNewLease")}
+                  />
+                </span>
               ) : (
                 t("tenantChange.searching")
               ),
@@ -289,12 +307,13 @@ export default async function TenantChangePage({
           </CardHeader>
           <CardContent className="space-y-4">
             {PHASES.map((ph) => {
-              const items = c.tasks.filter((x) => x.phase === ph);
-              if (!items.length) return null;
+              const items = sortChecklist(c.tasks.filter((x) => x.phase === ph));
+              if (!items.length && !canWrite) return null;
               return (
                 <div key={ph} className="space-y-1">
-                  <h3 className="text-sm font-medium">
+                  <h3 className="flex items-center gap-1 text-sm font-medium">
                     {t(`tenantChange.phaseName.${ph}`)}
+                    {canWrite && <AddChangeTaskDialog changeId={c.id} phase={ph} />}
                   </h3>
                   <ul className="space-y-1">
                     {items.map((x) => (
@@ -349,6 +368,12 @@ export default async function TenantChangePage({
                             className={`text-xs ${!x.done && x.dueDate < now ? "text-destructive" : "text-muted-foreground"}`}
                           >
                             {date(x.dueDate, df)}
+                          </span>
+                        )}
+                        {canWrite && (
+                          <span className="flex shrink-0 items-center">
+                            <EditChangeTaskDialog task={x} label={x.itemKey ? t(`tenantChange.item.${x.itemKey}`) : x.title} />
+                            <DeleteButton action={deleteChangeTask} id={x.id} />
                           </span>
                         )}
                       </li>

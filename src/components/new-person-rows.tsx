@@ -11,10 +11,11 @@ import { Label } from "@/components/ui/label";
  * Neue Mieter direkt im Vertragsdialog anlegen (#156): je Zeile Vor-/Nachname, E-Mail, Telefon.
  * Felder newPerson.* als Mehrfachfelder; der Server legt die Personen an und hängt sie an den Vertrag.
  */
-export function NewPersonRows() {
+/** open: so viele Zeilen gleich offen (Vertrag anlegen: neue Mieter sind der Normalfall) */
+export function NewPersonRows({ open = 0 }: { open?: number }) {
   const t = useTranslations();
-  const [rows, setRows] = useState<number[]>([]);
-  const [next, setNext] = useState(0);
+  const [rows, setRows] = useState<number[]>(() => Array.from({ length: open }, (_, i) => i));
+  const [next, setNext] = useState(open);
   return (
     <div className="space-y-2">
       {rows.map((id) => (

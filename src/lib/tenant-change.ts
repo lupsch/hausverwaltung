@@ -126,6 +126,12 @@ export function dueFor(item: ChecklistItem, d: ChangeDates): Date | null {
   return base ? new Date(+base + item.days * 86_400_000) : null;
 }
 
+/** Feste Reihenfolge in der Checkliste: nach Anlage; die Vorlage entsteht in einem Rutsch (gleiche Zeit),
+ *  dort entscheidet die aufsteigende cuid. Ändern oder Abhaken verschiebt nichts. */
+export function sortChecklist<T extends { id: string; createdAt: Date }>(tasks: T[]): T[] {
+  return [...tasks].sort((a, b) => +a.createdAt - +b.createdAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
 /** Aktuelle Phase: erste mit offenen Punkten, sonst abgeschlossen (null). */
 export function currentPhase(
   tasks: { phase: string | null; done: boolean }[],

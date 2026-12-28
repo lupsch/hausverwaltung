@@ -207,3 +207,9 @@
     & td[data-empty] { display: none !important; }
   }
 }
+
+/* Datei-Felder gestrichelt: zeigt, dass man Dateien hierher ziehen kann (#337); außerhalb der Layer, damit es die Utility „border“ schlägt */
+input[type="file"] {
+  border-style: dashed;
+  cursor: pointer;
+}

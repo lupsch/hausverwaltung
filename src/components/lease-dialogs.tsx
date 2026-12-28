@@ -62,6 +62,9 @@ export async function LeaseDialog({
   presetPersonId,
   triggerLabel,
   customDefs = [],
+  presetStart,
+  presetRent,
+  changeId,
 }: {
   units?: Opt[];
   persons?: Opt[];
@@ -70,6 +73,12 @@ export async function LeaseDialog({
   presetPersonId?: string; // Person vorbelegt+gesperrt (von Person-Detail)
   triggerLabel?: string;
   customDefs?: { key: string; label: string }[];
+  /** Vorschlag für den Beginn (Mieterwechsel: Einzug) */
+  presetStart?: Date | null;
+  /** Vorschlag Kaltmiete (Mieterwechsel: festgelegte neue Miete) */
+  presetRent?: number | null;
+  /** aus dem Mieterwechsel: neuer Vertrag wird dort als Nachmieter-Vertrag verknüpft */
+  changeId?: string;
 }) {
   const t = await getTranslations();
   const edit = !!lease;
@@ -89,6 +98,8 @@ export async function LeaseDialog({
       submitLabel={edit ? t("common.save") : t("common.create")}
     >
       {edit && <input type="hidden" name="id" value={lease!.id} />}
+      {changeId && <input type="hidden" name="changeId" value={changeId} />}
+      {!edit && <TextField name="contractFile" label={t("leases.contractScan")} type="file" required={false} />}
 
       {/* Einheit: im Create + Edit wählbar; per Preset gesperrt */}
       {presetUnitId ? (
@@ -109,12 +120,20 @@ export async function LeaseDialog({
           <input type="hidden" name="personIds" value={presetPersonId} />
         ) : (
           <>
-            <MultiSelectField name="personIds" label={t("leases.selectPersons")} options={persons ?? []} />
-            <NewPersonRows />
+            <NewPersonRows open={1} />
+            {/* vorhandene Personen als Mieter sind selten: eingeklappt */}
+            {(persons?.length ?? 0) > 0 && (
+              <details className="rounded-lg border p-2" data-testid="lease-existing-persons">
+                <summary className="cursor-pointer text-sm font-medium">{t("leases.existingPersons")}</summary>
+                <div className="mt-2">
+                  <MultiSelectField name="personIds" label={t("leases.selectPersons")} options={persons ?? []} />
+                </div>
+              </details>
+            )}
           </>
         ))}
       <div className="grid grid-cols-2 gap-4">
-        <TextField name="startDate" label={t("leases.start")} type="date" defaultValue={iso(lease?.startDate)} />
+        <TextField name="startDate" label={t("leases.start")} type="date" defaultValue={iso(lease?.startDate ?? presetStart ?? undefined)} />
         <TextField
           name="endDate"
           label={t("leases.end")}
@@ -128,7 +147,7 @@ export async function LeaseDialog({
         label={t("leases.coldRent")}
         type="number"
         step="0.01"
-        defaultValue={lease?.rentCold}
+        defaultValue={lease?.rentCold ?? (presetRent != null ? String(presetRent) : undefined)}
       />
       {lease && (
         <TextField
