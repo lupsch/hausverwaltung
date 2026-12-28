@@ -1,5 +1,5 @@
 import { getTenantCurrency } from "@/lib/tenant-currency";
-import { ArrowLeft, Gauge, FileSignature } from "lucide-react";
+import { ArrowLeft, Gauge, FileSignature, TrendingUp } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { NoteCards, NoteDialog } from "@/components/notes";
 import { Link } from "@/i18n/navigation";
 import { money, date, decimal } from "@/lib/format";
+import { rentHistory } from "@/lib/rent-stages";
 import { getDateLocale } from "@/lib/date-locale";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -62,7 +63,11 @@ export default async function UnitDetailPage({
       building: { include: { property: true } },
       leases: {
         orderBy: { startDate: "desc" },
-        include: { renters: { include: { person: true } }, adjustments: { select: { type: true, effectiveDate: true, newRentCold: true, applied: true, status: true } } },
+        include: {
+          renters: { include: { person: true } },
+          adjustments: { select: { type: true, effectiveDate: true, newRentCold: true, applied: true, status: true } },
+          components: { select: { type: true, amount: true, effectiveDate: true, endDate: true } },
+        },
       },
       documents: { select: { id: true, name: true, category: true, createdAt: true, mime: true }, orderBy: { createdAt: "desc" } },
       meters: {
@@ -177,6 +182,62 @@ export default async function UnitDetailPage({
           )}
         </CardContent>
       </Card>}
+
+      {/* Mietverlauf der Einheit über alle Verträge: Kaltmiete, €/m², Vorauszahlung, Warmmiete je Stand */}
+      {tab === "overview" && unit.leases.length > 0 && (
+        <Card data-testid="unit-rent-history">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <TrendingUp className="size-4" />
+              {t("unitDetail.rentHistory")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("unitDetail.rhFrom")}</TableHead>
+                  <TableHead>{t("unitDetail.rhReason")}</TableHead>
+                  <TableHead className="text-right">{t("unitDetail.rhCold")}</TableHead>
+                  <TableHead className="text-right">€/m²</TableHead>
+                  <TableHead className="text-right">{t("unitDetail.rhPrepayment")}</TableHead>
+                  <TableHead className="text-right">{t("unitDetail.rhWarm")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {unit.leases.map((l) => {
+                  const stages = rentHistory(l);
+                  const area = Number(unit.area);
+                  return [
+                    <TableRow key={l.id} className="bg-muted/40 hover:bg-muted/40">
+                      <TableCell colSpan={6} className="font-medium">
+                        <Link href={`/leases/${l.id}`} className="hover:underline">
+                          {l.renters.map((r) => [r.person.lastName, r.person.firstName].filter(Boolean).join(", ")).join("; ") || t("common.none")}
+                        </Link>
+                        <span className="ml-2 font-normal text-muted-foreground">
+                          {date(l.startDate, df)} – {l.endDate ? date(l.endDate, df) : t("leases.unlimited")}
+                        </span>
+                      </TableCell>
+                    </TableRow>,
+                    ...stages.map((st) => (
+                      <TableRow key={`${l.id}-${st.from.toISOString()}`}>
+                        <TableCell className="tabular-nums">{date(st.from, df)}</TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {st.reason === "START" ? t("leases.start") : st.reason === "COMPONENTS" ? t("unitDetail.rhComponents") : t(`adjustmentType.${st.reason}`)}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">{money(st.cold, locale, currency)}</TableCell>
+                        <TableCell className="text-right tabular-nums text-muted-foreground">{area > 0 ? decimal(st.cold / area, locale) : "–"}</TableCell>
+                        <TableCell className="text-right tabular-nums">{money(st.prepayment, locale, currency)}</TableCell>
+                        <TableCell className="text-right font-medium tabular-nums">{money(st.warm, locale, currency)}</TableCell>
+                      </TableRow>
+                    )),
+                  ];
+                })}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
 
       {tab === "meters" && <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">

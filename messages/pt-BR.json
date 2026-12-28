@@ -323,6 +323,7 @@
     "lastUsed": "último uso"
   },
   "login": {
+    "forgot": "Esqueceu a senha?",
     "title": "Entrar",
     "subtitle": "Entre para continuar.",
     "welcomeTo": "Boas-vindas a",
@@ -413,6 +414,13 @@
     "currentTenant": "Inquilino atual"
   },
   "unitDetail": {
+    "rentHistory": "Histórico do aluguel",
+    "rhFrom": "A partir de",
+    "rhReason": "Motivo",
+    "rhCold": "Aluguel líquido",
+    "rhPrepayment": "Adiantamento",
+    "rhWarm": "Aluguel total",
+    "rhComponents": "Componentes alterados",
     "meters": "Medidores",
     "newMeter": "Novo medidor",
     "noMeters": "Nenhum medidor registrado.",
@@ -495,6 +503,7 @@
     "WAERME": "Aquecimento"
   },
   "leases": {
+    "portalInvite": "Criar acesso ao portal",
     "coldRentStart": "Aluguel inicial",
     "title": "Contratos de locação",
     "subtitle": "Contratos, aluguel, reajustes e caução",
@@ -2755,6 +2764,45 @@
     "autoImport": "Importar anexos automaticamente",
     "empty": "Nenhuma regra ainda.",
     "off": "desligada"
+  },
+  "invite": {
+    "email": "E-mail",
+    "sendReset": "Enviar link de redefinição",
+    "resetRequested": "Se existir uma conta com este endereço, um link de redefinição foi enviado. Ele vale por duas horas.",
+    "backToLogin": "Voltar ao login",
+    "passwordSet": "Senha salva.",
+    "toLogin": "Ir para o login",
+    "newPassword": "Nova senha",
+    "repeatPassword": "Repetir senha",
+    "savePassword": "Salvar senha",
+    "sent": "Enviado",
+    "copyLink": "Copiar link",
+    "resend": "Enviar convite",
+    "forgotTitle": "Esqueci a senha",
+    "inviteTitle": "Bem-vindo(a), {name}",
+    "resetTitle": "Nova senha",
+    "invalid": "Este link é inválido ou expirou.",
+    "requestNew": "Solicitar novo link",
+    "mailInviteSubject": "Seu acesso em {tenant}",
+    "mailInviteBody": "Olá {name},\n\n{tenant} criou um acesso ao portal do inquilino para você. Defina sua senha por este link:\n\n{link}\n\nO link vale por {days} dias.",
+    "mailResetSubject": "Redefinir senha – {tenant}",
+    "mailResetBody": "Olá {name},\n\nuse este link para definir uma nova senha:\n\n{link}\n\nO link vale por duas horas. Se você não solicitou isso, ignore este e-mail."
+  },
+  "unitYears": {
+    "title": "Avaliação anual",
+    "compare": "Unidades comparadas {year}",
+    "unit": "Unidade",
+    "rentDue": "Aluguel devido",
+    "rentPaid": "Aluguel pago",
+    "prepayDue": "Adiantamento devido",
+    "prepayPaid": "Adiantamento pago",
+    "vacancyMonths": "Vacância (meses)",
+    "costsTenants": "Custos operacionais repassados",
+    "costsVacancy": "Custos operacionais vacância",
+    "costsOther": "Custos não repassáveis",
+    "measures": "Medidas",
+    "result": "Resultado",
+    "yieldPct": "Rendimento"
   },
   "portalConfig": {
     "title": "Portal do inquilino",

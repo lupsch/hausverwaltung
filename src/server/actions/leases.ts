@@ -7,6 +7,7 @@ import { keepStartRent } from "@/lib/rent-history";
 import { requireWriter } from "@/lib/rbac";
 import { saveFile } from "@/lib/storage";
 import { queueOcr } from "@/lib/ocr";
+import { invitePersons } from "@/server/invites";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/lib/upload-limit";
 import { pickCustom } from "@/lib/custom";
 import { answerRentIncrease, createRentIncrease } from "@/lib/rent-increase-db";
@@ -105,6 +106,7 @@ export async function createLease(_p: ActionState, fd: FormData): Promise<Action
     }
   });
   if (scanId) queueOcr(user.tenantId, scanId); // gescannte PDF erkennen (#148)
+  if (fd.get("portalInvite")) await invitePersons(user.tenantId, personIds);
   return done();
 }
 

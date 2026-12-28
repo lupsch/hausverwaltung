@@ -323,6 +323,7 @@
     "lastUsed": "last used"
   },
   "login": {
+    "forgot": "Forgot password?",
     "title": "Sign in",
     "subtitle": "Please sign in to continue.",
     "welcomeTo": "Welcome to",
@@ -413,6 +414,13 @@
     "currentTenant": "Current tenant"
   },
   "unitDetail": {
+    "rentHistory": "Rent history",
+    "rhFrom": "From",
+    "rhReason": "Reason",
+    "rhCold": "Cold rent",
+    "rhPrepayment": "Prepayment",
+    "rhWarm": "Total rent",
+    "rhComponents": "Components changed",
     "meters": "Meters",
     "newMeter": "New meter",
     "noMeters": "No meters recorded.",
@@ -495,6 +503,7 @@
     "WAERME": "Heat"
   },
   "leases": {
+    "portalInvite": "Create portal access",
     "coldRentStart": "Cold rent at lease start",
     "title": "Leases",
     "subtitle": "Contracts, rent, adjustments and deposit",
@@ -2755,6 +2764,45 @@
     "autoImport": "Import attachments automatically",
     "empty": "No rules yet.",
     "off": "off"
+  },
+  "invite": {
+    "email": "Email",
+    "sendReset": "Send reset link",
+    "resetRequested": "If an account exists for this address, a reset link is on its way. It is valid for two hours.",
+    "backToLogin": "Back to sign-in",
+    "passwordSet": "Password saved.",
+    "toLogin": "Go to sign-in",
+    "newPassword": "New password",
+    "repeatPassword": "Repeat password",
+    "savePassword": "Save password",
+    "sent": "Sent",
+    "copyLink": "Copy link",
+    "resend": "Send invitation",
+    "forgotTitle": "Forgot password",
+    "inviteTitle": "Welcome, {name}",
+    "resetTitle": "New password",
+    "invalid": "This link is invalid or has expired.",
+    "requestNew": "Request a new link",
+    "mailInviteSubject": "Your access at {tenant}",
+    "mailInviteBody": "Hello {name},\n\n{tenant} has set up access to the tenant portal for you. Use this link to set your password:\n\n{link}\n\nThe link is valid for {days} days.",
+    "mailResetSubject": "Reset password – {tenant}",
+    "mailResetBody": "Hello {name},\n\nuse this link to set a new password:\n\n{link}\n\nThe link is valid for two hours. If you did not request this, you can ignore this email."
+  },
+  "unitYears": {
+    "title": "Yearly evaluation",
+    "compare": "Units compared {year}",
+    "unit": "Unit",
+    "rentDue": "Rent due",
+    "rentPaid": "Rent paid",
+    "prepayDue": "Prepayment due",
+    "prepayPaid": "Prepayment paid",
+    "vacancyMonths": "Vacancy (months)",
+    "costsTenants": "Operating costs allocated",
+    "costsVacancy": "Operating costs vacancy",
+    "costsOther": "Non-allocable costs",
+    "measures": "Measures",
+    "result": "Result",
+    "yieldPct": "Yield"
   },
   "portalConfig": {
     "title": "Tenant portal",

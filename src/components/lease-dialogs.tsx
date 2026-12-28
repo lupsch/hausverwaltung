@@ -183,6 +183,12 @@ export async function LeaseDialog({
       />
       <TextAreaField name="note" label={t("fields.note")} rows={3} defaultValue={lease?.note ?? ""} />
       <CustomFields defs={customDefs} values={lease?.custom} />
+      {!edit && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="portalInvite" value="1" className="size-4" data-testid="lease-portal-invite" />
+          {t("leases.portalInvite")}
+        </label>
+      )}
     </CrudDialog>
   );
 }

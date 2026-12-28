@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { History } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { prisma } from "@/lib/prisma";
 import { date, money } from "@/lib/format";
@@ -21,7 +22,10 @@ export async function HouseStatusCard({ measures, house, df }: { measures: Measu
   return (
     <Card data-testid="house-status">
       <CardHeader>
-        <CardTitle className="text-base">{t(house ? "houseStatus.house" : "houseStatus.unit")}</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <History className="size-4" />
+          {t(house ? "houseStatus.house" : "houseStatus.unit")}
+        </CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         <Table>

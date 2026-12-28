@@ -14,6 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { UserDialog, EditUserDialog, ResetPasswordDialog } from "@/components/user-dialogs";
+import { InviteButton } from "@/components/password-forms";
 import { SettingsConfig } from "@/components/settings-config";
 import { InboundRulesCard } from "@/components/inbound-rules";
 import { OutboxConfig } from "@/components/outbox-config";
@@ -106,7 +107,7 @@ export default async function SettingsPage() {
               <TableHead>{t("fields.name")}</TableHead>
               <TableHead>{t("fields.email")}</TableHead>
               <TableHead>{t("settings.role")}</TableHead>
-              {canManage && <TableHead className="w-16 text-right">{t("common.actions")}</TableHead>}
+              {canManage && <TableHead className="w-28 text-right">{t("common.actions")}</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -137,6 +138,7 @@ export default async function SettingsPage() {
                             persons={personOptions}
                           />
                           <ResetPasswordDialog id={u.id} />
+                          {u.id !== user.id && <InviteButton id={u.id} />}
                         </>
                       )}
                       {canDeleteUser(user, u.role, u.id) && <DeleteButton action={deleteUser} id={u.id} />}

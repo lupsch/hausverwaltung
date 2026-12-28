@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Loader2, Check, Eye, EyeOff } from "lucide-react";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +17,7 @@ export function LoginForm({
   ssoName = "SSO",
   passwordLogin = true,
   autoSso = false,
+  forgotLink = false,
 }: {
   initialEmail?: string;
   tenantName?: string;
@@ -28,6 +29,8 @@ export function LoginForm({
   passwordLogin?: boolean;
   /** sofort zum Identity Provider weiterleiten (OIDC_AUTO_LOGIN, #101) */
   autoSso?: boolean;
+  /** Link „Passwort vergessen?“ (nur mit Mailversand) */
+  forgotLink?: boolean;
 }) {
   const t = useTranslations("login");
   const router = useRouter();
@@ -95,6 +98,11 @@ export function LoginForm({
               {loading && <Loader2 className="size-4 animate-spin" />}
               {t("submit")}
             </Button>
+            {forgotLink && (
+              <p className="text-center text-sm">
+                <Link href="/password" className="text-muted-foreground underline-offset-4 hover:underline" data-testid="forgot-link">{t("forgot")}</Link>
+              </p>
+            )}
           </>
         )}
         {ssoEnabled && (

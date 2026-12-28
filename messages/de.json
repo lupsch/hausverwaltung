@@ -323,6 +323,7 @@
     "lastUsed": "zuletzt genutzt"
   },
   "login": {
+    "forgot": "Passwort vergessen?",
     "title": "Anmelden",
     "subtitle": "Bitte melden Sie sich an, um fortzufahren.",
     "welcomeTo": "Willkommen bei",
@@ -413,6 +414,13 @@
     "currentTenant": "Mieter aktuell"
   },
   "unitDetail": {
+    "rentHistory": "Mietverlauf",
+    "rhFrom": "Ab",
+    "rhReason": "Anlass",
+    "rhCold": "Kaltmiete",
+    "rhPrepayment": "Vorauszahlung",
+    "rhWarm": "Warmmiete",
+    "rhComponents": "Bestandteile geändert",
     "meters": "Zähler",
     "newMeter": "Neuer Zähler",
     "noMeters": "Keine Zähler erfasst.",
@@ -495,6 +503,7 @@
     "WAERME": "Wärme"
   },
   "leases": {
+    "portalInvite": "Portal-Zugang anlegen",
     "coldRentStart": "Kaltmiete bei Vertragsbeginn",
     "title": "Mietverträge",
     "subtitle": "Verträge, Miete, Anpassungen und Kaution",
@@ -2755,6 +2764,45 @@
     "autoImport": "Anhänge automatisch übernehmen",
     "empty": "Noch keine Regeln.",
     "off": "aus"
+  },
+  "invite": {
+    "email": "E-Mail",
+    "sendReset": "Link zum Zurücksetzen senden",
+    "resetRequested": "Falls es ein Konto mit dieser Adresse gibt, ist ein Link zum Zurücksetzen unterwegs. Er gilt zwei Stunden.",
+    "backToLogin": "Zurück zur Anmeldung",
+    "passwordSet": "Passwort gespeichert.",
+    "toLogin": "Zur Anmeldung",
+    "newPassword": "Neues Passwort",
+    "repeatPassword": "Passwort wiederholen",
+    "savePassword": "Passwort speichern",
+    "sent": "Gesendet",
+    "copyLink": "Link kopieren",
+    "resend": "Einladung senden",
+    "forgotTitle": "Passwort vergessen",
+    "inviteTitle": "Willkommen, {name}",
+    "resetTitle": "Neues Passwort",
+    "invalid": "Dieser Link ist ungültig oder abgelaufen.",
+    "requestNew": "Neuen Link anfordern",
+    "mailInviteSubject": "Ihr Zugang bei {tenant}",
+    "mailInviteBody": "Hallo {name},\n\n{tenant} hat für Sie einen Zugang zum Mieterportal eingerichtet. Über diesen Link legen Sie Ihr Passwort fest:\n\n{link}\n\nDer Link gilt {days} Tage.",
+    "mailResetSubject": "Passwort zurücksetzen – {tenant}",
+    "mailResetBody": "Hallo {name},\n\nüber diesen Link setzen Sie ein neues Passwort:\n\n{link}\n\nDer Link gilt zwei Stunden. Falls Sie das nicht angefordert haben, können Sie diese Mail ignorieren."
+  },
+  "unitYears": {
+    "title": "Auswertung je Jahr",
+    "compare": "Einheiten im Vergleich {year}",
+    "unit": "Einheit",
+    "rentDue": "Miete Soll",
+    "rentPaid": "Miete gezahlt",
+    "prepayDue": "Vorauszahlung Soll",
+    "prepayPaid": "Vorauszahlung gezahlt",
+    "vacancyMonths": "Leerstand (Monate)",
+    "costsTenants": "Betriebskosten umgelegt",
+    "costsVacancy": "Betriebskosten Leerstand",
+    "costsOther": "nicht umlegbare Kosten",
+    "measures": "Maßnahmen",
+    "result": "Ergebnis",
+    "yieldPct": "Rendite"
   },
   "portalConfig": {
     "title": "Mieterportal",

@@ -240,6 +240,7 @@ model User {
   assignedTickets   Ticket[]       @relation("TicketAssignee")
   reportedTickets   Ticket[]       @relation("TicketReporter")
   apiTokens         ApiToken[]
+  loginTokens       UserToken[]
   notifications     Notification[]
   sentEmails        EmailMessage[]
   // Single Logout (#149): Kennung beim IdP (sub, letzte Sitzung sid); Back-Channel-Logout beendet
@@ -2340,4 +2341,23 @@ model LeaseResident {
 
   @@index([tenantId])
   @@index([leaseId])
+}
+
+enum UserTokenPurpose {
+  INVITE // Einladung: Passwort zum ersten Mal setzen
+  RESET // Passwort vergessen
+}
+
+// Einmal-Link zum Setzen des Passworts; gespeichert wird nur der Hash.
+model UserToken {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   UserTokenPurpose
+  tokenHash String           @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, purpose])
 }

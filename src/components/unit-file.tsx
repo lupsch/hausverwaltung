@@ -1,7 +1,10 @@
+import { Fold } from "@/components/fold";
+import { UnitYearsCard, UnitsCompareCard } from "@/components/unit-years";
+import { MeasureYearFilter } from "@/components/measure-year-filter";
 import { DocumentPreview } from "@/components/document-preview";
 import { DocumentDialog } from "@/components/document-dialog";
 import { getTranslations } from "next-intl/server";
-import { Camera, Download, FileText, Hammer, Megaphone, MessageSquare, Paperclip, Pencil, Plus, Star, TrendingUp } from "lucide-react";
+import { Camera, ListChecks, Download, FileText, Hammer, Megaphone, MessageSquare, Paperclip, Pencil, Plus, Receipt, Star, TrendingUp } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { Link } from "@/i18n/navigation";
 import { money, date } from "@/lib/format";
@@ -202,6 +205,7 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
           )}
         </div>
       )}
+      <Fold id={`${isUnit ? "unit" : "house"}-features`}>
       {isUnit ? (
         <FeaturesCard
           scope={scope}
@@ -224,12 +228,18 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
           df={fmt.df}
         />
       )}
-      {!isUnit && <LandRegisterCard propertyId={scope.propertyId} tenantId={tenantId} canWrite={canWrite} fmt={fmt} />}
-      {dossier && <EconomicsCard e={dossier.economics} m={m} />}
-      {dossier && listing && (
-        <ListingCard unitId={dossier.unit.id} text={listing.text} edited={dossier.listingText != null} />
+      </Fold>
+      {!isUnit && <Fold id="house-land-register" defaultOpen={false}><LandRegisterCard propertyId={scope.propertyId} tenantId={tenantId} canWrite={canWrite} fmt={fmt} /></Fold>}
+      {dossier && <Fold id="unit-economics"><EconomicsCard e={dossier.economics} m={m} /></Fold>}
+      {dossier && unit && (
+        <Fold id="unit-years"><UnitYearsCard tenantId={tenantId} propertyId={unit.building.propertyId} unitId={dossier.unit.id} fmt={fmt} /></Fold>
       )}
-      <HouseStatusCard measures={measures} house={!isUnit} df={fmt.df} />
+      {!isUnit && canWrite && <Fold id="house-units-compare"><UnitsCompareCard tenantId={tenantId} propertyId={scope.propertyId} fmt={fmt} /></Fold>}
+      {dossier && listing && (
+        <Fold id="unit-listing" defaultOpen={false}><ListingCard unitId={dossier.unit.id} text={listing.text} edited={dossier.listingText != null} /></Fold>
+      )}
+      <Fold id={`${isUnit ? "unit" : "house"}-status`}><HouseStatusCard measures={measures} house={!isUnit} df={fmt.df} /></Fold>
+      <Fold id={`${isUnit ? "unit" : "house"}-measures`}>
       <MeasuresCard
         scope={scope}
         measures={measures}
@@ -238,6 +248,8 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
         payOpts={payOpts}
         ctx={ctx}
       />
+      </Fold>
+      <Fold id={`${isUnit ? "unit" : "house"}-photos`}>
       <PhotosCard
         scope={scope}
         photos={photos}
@@ -246,6 +258,8 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
         canWrite={canWrite}
         df={fmt.df}
       />
+      </Fold>
+      <Fold id={`${isUnit ? "unit" : "house"}-documents`}>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="flex items-center gap-2 text-base">
@@ -293,6 +307,7 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
           )}
         </CardContent>
       </Card>
+      </Fold>
     </div>
   );
 }
@@ -337,7 +352,10 @@ async function FeaturesCard({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">{t("unitFile.features")}</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <ListChecks className="size-4" />
+          {t("unitFile.features")}
+        </CardTitle>
         {canWrite && (
           <CrudDialog
             trigger={
@@ -521,25 +539,18 @@ async function MeasuresCard({
           <p className="text-muted-foreground">{t("unitFile.noMeasures")}</p>
         ) : (
           <>
-            {/* Zeitleiste: Summe je Jahr und Art */}
-            <div className="flex flex-wrap gap-2">
-              {tl.map((y) => (
-                <div
-                  key={y.year}
-                  className="rounded-lg border px-3 py-2"
-                  title={Object.entries(y.byKind)
-                    .map(([k, v]) => `${t(`unitFile.kind.${k}`)}: ${m(v)}`)
-                    .join("\n")}
-                >
-                  <div className="text-xs text-muted-foreground">{y.year}</div>
-                  <div className="font-medium">{m(y.total)}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {t("unitFile.measureCount", { n: y.count })}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <ul className="divide-y">
+            {/* Zeitleiste: Summe je Jahr und Art; Klick filtert die Liste */}
+            <MeasureYearFilter
+              years={tl.map((y) => ({
+                year: y.year,
+                total: m(y.total),
+                count: t("unitFile.measureCount", { n: y.count }),
+                title: Object.entries(y.byKind)
+                  .map(([k, v]) => `${t(`unitFile.kind.${k}`)}: ${m(v)}`)
+                  .join("\n"),
+              }))}
+            >
+            <ul className="space-y-3">
               {measures.map((x) => {
                 const total = measureTotal(x);
                 const spread =
@@ -547,7 +558,7 @@ async function MeasuresCard({
                     ? spreadPerYear(total, x.spreadYears)
                     : null;
                 return (
-                  <li key={x.id} id={`measure-${x.id}`} className="scroll-mt-20 space-y-1 py-3">
+                  <li key={x.id} id={`measure-${x.id}`} data-measure-year={x.startDate.getUTCFullYear()} className="scroll-mt-20 space-y-2 rounded-lg border bg-muted/20 p-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{x.title}</span>
                       {"propertyId" in scope && (
@@ -566,103 +577,14 @@ async function MeasuresCard({
                           {t("unitFile.modernizationBadge")}
                         </Badge>
                       )}
-                      <span className="ml-auto font-medium">{m(total)}</span>
+                      <span className="ml-auto font-medium tabular-nums">{m(total)}</span>
                       {canWrite && (
-                        <>
-                          <MeasureDialog
-                            scope={x.unitId ? { unitId: x.unitId } : scope}
-                            ctx={ctx}
-                            measure={x}
-                          />
-                          <DeleteButton
-                            action={deleteMeasure}
-                            id={x.id}
-                            description={t("unitFile.deleteMeasureDesc")}
-                          />
-                        </>
-                      )}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {date(x.startDate, fmt.df)}
-                      {x.endDate ? ` – ${date(x.endDate, fmt.df)}` : ""}
-                      {x.contractor && (
-                        <>
-                          {" · "}
-                          <Link href={`/contractors/${x.contractorId}`} className="hover:underline">{x.contractor.name}</Link>
-                        </>
-                      )}
-                      {x.ticket
-                        ? ` · ${t("unitFile.ticket")}: ${x.ticket.title}`
-                        : ""}
-                      {` · ${t(`unitFile.tax.${x.tax}`)}`}
-                      {spread != null
-                        ? ` (${t("unitFile.spreadInfo", { years: x.spreadYears ?? 0, amount: m(spread) })})`
-                        : ""}
-                    </div>
-                    {x.note && <p className="text-xs">{x.note}</p>}
-                    {x.documents.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-2 py-1 text-xs" data-testid={`files-${x.id}`}>
-                        {x.documents.map((d) => (
-                          <DocumentPreview key={d.id} id={d.id} name={d.name} label={<span className="flex items-center gap-1">
-                            {d.category === "FOTO" ? (
-                              // eslint-disable-next-line @next/next/no-img-element -- geschützte Dokument-Route, keine Bildoptimierung
-                              <img src={`/api/documents/${d.id}?inline=1`} alt={d.name} loading="lazy" className="h-16 w-20 rounded border object-cover" />
-                            ) : (
-                              <>
-                                <FileText className="size-4" />
-                                {t(`documentCategory.${d.category}`)}: {d.name}
-                              </>
-                            )}
-                          </span>} />
-                        ))}
-                      </div>
-                    )}
-                    {x.comments.length > 0 && (
-                      <ul className="ml-4 space-y-1 text-xs" data-testid={`comments-${x.id}`}>
-                        {x.comments.map((c) => (
-                          <li key={c.id} className="flex items-start gap-2">
-                            <span className="w-20 shrink-0 text-muted-foreground">{date(c.date, fmt.df)}</span>
-                            <span className="flex-1 whitespace-pre-line">
-                              {c.text}
-                              {c.authorName && <span className="text-muted-foreground"> · {c.authorName}</span>}
-                            </span>
-                            {canWrite && <DeleteButton action={deleteMeasureComment} id={c.id} />}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {x.costs.length > 0 && (
-                      <ul className="ml-4 text-xs">
-                        {x.costs.map((c) => (
-                          <li key={c.id} className="flex items-center gap-2">
-                            <span className="w-20 text-muted-foreground">
-                              {date(c.date, fmt.df)}
-                            </span>
-                            <span className="flex-1">
-                              {c.note}
-                              {c.paymentId && (
-                                <Badge variant="outline" className="ml-1">
-                                  {t("unitFile.bank")}
-                                </Badge>
-                              )}
-                            </span>
-                            <span>{m(Number(c.amount))}</span>
-                            {canWrite && (
-                              <DeleteButton
-                                action={deleteMeasureCost}
-                                id={c.id}
-                              />
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                        <div className="flex items-center" data-testid={`measure-actions-${x.id}`}>
                     {canWrite && (
                       <CrudDialog
                         trigger={
-                          <Button size="sm" variant="ghost" data-testid={`file-add-${x.id}`}>
+                          <Button size="icon" variant="ghost" data-testid={`file-add-${x.id}`} aria-label={t("unitFile.addFile")} title={t("unitFile.addFile")}>
                             <Paperclip className="size-4" />
-                            {t("unitFile.addFile")}
                           </Button>
                         }
                         title={`${t("unitFile.addFile")}: ${x.title}`}
@@ -697,9 +619,8 @@ async function MeasuresCard({
                     {canWrite && (
                       <CrudDialog
                         trigger={
-                          <Button size="sm" variant="ghost" data-testid={`comment-add-${x.id}`}>
+                          <Button size="icon" variant="ghost" data-testid={`comment-add-${x.id}`} aria-label={t("unitFile.addComment")} title={t("unitFile.addComment")}>
                             <MessageSquare className="size-4" />
-                            {t("unitFile.addComment")}
                           </Button>
                         }
                         title={`${t("unitFile.addComment")}: ${x.title}`}
@@ -714,9 +635,8 @@ async function MeasuresCard({
                     {canWrite && (
                       <CrudDialog
                         trigger={
-                          <Button size="sm" variant="ghost">
-                            <Plus className="size-4" />
-                            {t("unitFile.addCost")}
+                          <Button size="icon" variant="ghost" data-testid={`cost-add-${x.id}`} aria-label={t("unitFile.addCost")} title={t("unitFile.addCost")}>
+                            <Receipt className="size-4" />
                           </Button>
                         }
                         title={`${t("unitFile.addCost")}: ${x.title}`}
@@ -755,10 +675,99 @@ async function MeasuresCard({
                         />
                       </CrudDialog>
                     )}
+                          <MeasureDialog
+                            scope={x.unitId ? { unitId: x.unitId } : scope}
+                            ctx={ctx}
+                            measure={x}
+                          />
+                          <DeleteButton
+                            action={deleteMeasure}
+                            id={x.id}
+                            description={t("unitFile.deleteMeasureDesc")}
+                          />
+                        </div>
+                      )}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {date(x.startDate, fmt.df)}
+                      {x.endDate ? ` – ${date(x.endDate, fmt.df)}` : ""}
+                      {x.contractor && (
+                        <>
+                          {" · "}
+                          <Link href={`/contractors/${x.contractorId}`} className="hover:underline">{x.contractor.name}</Link>
+                        </>
+                      )}
+                      {x.ticket
+                        ? ` · ${t("unitFile.ticket")}: ${x.ticket.title}`
+                        : ""}
+                      {` · ${t(`unitFile.tax.${x.tax}`)}`}
+                      {spread != null
+                        ? ` (${t("unitFile.spreadInfo", { years: x.spreadYears ?? 0, amount: m(spread) })})`
+                        : ""}
+                    </div>
+                    {x.note && <p className="text-xs">{x.note}</p>}
+                    {x.documents.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 py-1 text-xs" data-testid={`files-${x.id}`}>
+                        {x.documents.map((d) => (
+                          <DocumentPreview key={d.id} id={d.id} name={d.name} label={<span className="flex items-center gap-1">
+                            {d.category === "FOTO" ? (
+                              // eslint-disable-next-line @next/next/no-img-element -- geschützte Dokument-Route, keine Bildoptimierung
+                              <img src={`/api/documents/${d.id}?inline=1`} alt={d.name} loading="lazy" className="h-16 w-20 rounded border object-cover" />
+                            ) : (
+                              <>
+                                <FileText className="size-4" />
+                                {t(`documentCategory.${d.category}`)}: {d.name}
+                              </>
+                            )}
+                          </span>} />
+                        ))}
+                      </div>
+                    )}
+                    {x.comments.length > 0 && (
+                      <ul className="space-y-1 border-l-2 pl-3 text-xs" data-testid={`comments-${x.id}`}>
+                        {x.comments.map((c) => (
+                          <li key={c.id} className="flex items-start gap-2">
+                            <span className="w-20 shrink-0 text-muted-foreground">{date(c.date, fmt.df)}</span>
+                            <span className="flex-1 whitespace-pre-line">
+                              {c.text}
+                              {c.authorName && <span className="text-muted-foreground"> · {c.authorName}</span>}
+                            </span>
+                            {canWrite && <DeleteButton action={deleteMeasureComment} id={c.id} />}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {x.costs.length > 0 && (
+                      <ul className="space-y-0.5 border-l-2 pl-3 text-xs">
+                        {x.costs.map((c) => (
+                          <li key={c.id} className="flex items-center gap-2">
+                            <span className="w-20 text-muted-foreground">
+                              {date(c.date, fmt.df)}
+                            </span>
+                            <span className="flex-1">
+                              {c.note}
+                              {c.paymentId && (
+                                <Badge variant="outline" className="ml-1">
+                                  {t("unitFile.bank")}
+                                </Badge>
+                              )}
+                            </span>
+                            <span>{m(Number(c.amount))}</span>
+                            {canWrite && (
+                              <DeleteButton
+                                action={deleteMeasureCost}
+                                id={c.id}
+                              />
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 );
               })}
             </ul>
+            </MeasureYearFilter>
           </>
         )}
       </CardContent>

@@ -9,6 +9,7 @@ import { BackgroundVideo } from "@/components/background-video";
 import { LoginForm } from "@/components/login-form";
 import { oidcConfigFromEnv, passwordLoginEnabled, ssoAutoLogin } from "@/lib/sso";
 import { APP_VERSION_LABEL, APP_VERSION_FULL } from "@/lib/version";
+import { isMailerConfigured } from "@/lib/adapters/mailer";
 
 export default async function LoginPage({
   searchParams,
@@ -25,7 +26,7 @@ export default async function LoginPage({
 
   const tenant = await prisma.tenant.findFirst({
     orderBy: { createdAt: "asc" },
-    select: { name: true, isDemo: true, logoKey: true },
+    select: { name: true, isDemo: true, logoKey: true, smtpHost: true },
   });
   const tenantName = tenant?.name ?? t("app.name");
   const isDemo = tenant?.isDemo ?? false;
@@ -121,6 +122,7 @@ export default async function LoginPage({
             ssoEnabled={!!sso}
             ssoName={sso?.name ?? "SSO"}
             passwordLogin={passwordLoginEnabled()}
+            forgotLink={!isDemo && isMailerConfigured({ host: tenant?.smtpHost })}
             // Direkt zum IdP (#101); nicht nach einem Fehler (sonst Schleife) und nicht mit ?local
             autoSso={ssoAutoLogin() && !sp.error && sp.local === undefined}
           />
