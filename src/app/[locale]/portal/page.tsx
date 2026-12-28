@@ -1,7 +1,8 @@
 import { NOT_PENDING_STATEMENT } from "@/server/statement-docs";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { getTranslations, getLocale } from "next-intl/server";
-import { Plus } from "lucide-react";
+import { Plus, Download } from "lucide-react";
+import { DocumentPreview } from "@/components/document-preview";
 import { requireUser } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { chargeOpen } from "@/lib/charge-open";
@@ -297,14 +298,13 @@ export default async function PortalPage() {
             <p className="text-sm text-muted-foreground">{t("portal.noDocuments")}</p>
           ) : (
             documents.map((d) => (
-              <a
-                key={d.id}
-                href={`/api/documents/${d.id}`}
-                className="flex justify-between rounded-md border px-3 py-2 text-sm hover:bg-muted"
-              >
-                <span>{d.name}</span>
-                <span className="text-muted-foreground">{t(`documentCategory.${d.category}`)}</span>
-              </a>
+              <div key={d.id} className="flex items-center gap-2 rounded-md border px-3 py-1 text-sm hover:bg-muted" data-testid="portal-doc">
+                <DocumentPreview id={d.id} name={d.name} mime={d.mime} label={d.name} />
+                <span className="ml-auto shrink-0 text-muted-foreground">{t(`documentCategory.${d.category}`)}</span>
+                <a href={`/api/documents/${d.id}`} className="shrink-0 p-1 text-muted-foreground hover:text-foreground" aria-label={t("documents.download")} title={t("documents.download")}>
+                  <Download className="size-4" />
+                </a>
+              </div>
             ))
           )}
         </CardContent>

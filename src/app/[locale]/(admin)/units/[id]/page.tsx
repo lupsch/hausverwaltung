@@ -22,9 +22,10 @@ import {
 import { MeterDialog, MeterExchangeDialog, ReadingDialog } from "@/components/entity-dialogs";
 import { LeaseDialog } from "@/components/lease-dialogs";
 import { DeleteButton } from "@/components/delete-button";
-import { CalibrationBadge } from "@/components/meter-badges";
+import { CalibrationBadge, MeterTypeBadge, ConsumptionCell } from "@/components/meter-badges";
 import { deleteMeter, deleteReading } from "@/server/actions/objects";
 import { TabNav } from "@/components/tab-nav";
+import { consumptions } from "@/lib/meter-consumption";
 import { DocumentList } from "@/components/document-list";
 import { DocumentDialog } from "@/components/document-dialog";
 import { rentColdAt } from "@/lib/rent-components";
@@ -196,11 +197,13 @@ export default async function UnitDetailPage({
           {meters.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t(unit.meters.length ? "meters.empty" : "unitDetail.noMeters")}</p>
           ) : (
-            meters.map((m) => (
+            meters.map((m) => {
+              const cons = consumptions(m.readings.map((r) => ({ id: r.id, date: r.date, value: Number(r.value) })));
+              return (
               <div key={m.id} className="rounded-lg border">
                 <div className="flex items-center justify-between gap-2 border-b px-4 py-2">
                   <div className="flex items-center gap-2">
-                    <Badge variant="secondary">{t(`meterType.${m.type}`)}</Badge>
+                    <MeterTypeBadge type={m.type} />
                     <span className="text-sm font-medium">{m.serialNo}</span>
                     {m.location && <span className="text-sm text-muted-foreground">{m.location}</span>}
                     {m.tags.map((tag) => (<Badge key={tag} variant="outline">{tag}</Badge>))}
@@ -220,9 +223,10 @@ export default async function UnitDetailPage({
                     )}
                   </div>
                   <div className="flex items-center gap-1">
-                    {!m.removedAt && <MeterExchangeDialog meterId={m.id} />}
                     <ReadingDialog meterId={m.id} meter={m} />
                     <MeterDialog meter={m} />
+                    {/* #324: Tauschen abgesetzt, damit es nicht mit „Neuer Stand“ verwechselt wird */}
+                    {!m.removedAt && <span className="ml-2 border-l pl-2"><MeterExchangeDialog meterId={m.id} /></span>}
                     <DeleteButton action={deleteMeter} id={m.id} />
                   </div>
                 </div>
@@ -236,6 +240,7 @@ export default async function UnitDetailPage({
                       <TableRow>
                         <TableHead>{t("fields.date")}</TableHead>
                         <TableHead className="text-right">{t("fields.value")}</TableHead>
+                        <TableHead className="text-right">{t("meters.consumption")}</TableHead>
                         <TableHead>{t("meters.reason")}</TableHead>
                         <TableHead className="w-16 text-right">{t("common.actions")}</TableHead>
                       </TableRow>
@@ -244,7 +249,8 @@ export default async function UnitDetailPage({
                       {m.readings.map((r) => (
                         <TableRow key={r.id}>
                           <TableCell>{date(r.date, df)}</TableCell>
-                          <TableCell className="text-right">{String(r.value)}</TableCell>
+                          <TableCell className="text-right">{Number(r.value).toLocaleString(locale, { maximumFractionDigits: 4 })}</TableCell>
+                          <TableCell className="text-right"><ConsumptionCell c={cons.get(r.id)} locale={locale} /></TableCell>
                           <TableCell className="text-sm text-muted-foreground">
                             {[r.reason ? t(`readingReason.${r.reason}`) : "", r.note ?? ""].filter(Boolean).join(" · ")}
                           </TableCell>
@@ -259,7 +265,8 @@ export default async function UnitDetailPage({
                   </Table>
                 )}
               </div>
-            ))
+              );
+            })
           )}
         </CardContent>
       </Card>}
@@ -270,7 +277,7 @@ export default async function UnitDetailPage({
       {tab === "documents" && <Card data-testid="unit-documents">
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-base">{t("documents.title")}</CardTitle>
-          {canWrite && <DocumentDialog properties={[]} units={[]} persons={[]} preset={{ link: "", propertyId: unit.building.propertyId, unitId: unit.id }} />}
+          {canWrite && <DocumentDialog properties={[]} units={[]} persons={[]} dropTarget preset={{ link: "", propertyId: unit.building.propertyId, unitId: unit.id }} />}
         </CardHeader>
         <CardContent className="space-y-1.5"><DocumentList documents={unit.documents} df={df} /></CardContent>
       </Card>}

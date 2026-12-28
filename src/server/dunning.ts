@@ -55,7 +55,7 @@ export async function dunningFor(tenantId: string, target: DunningTarget) {
   const details = letter ? await prisma.charge.findMany({ where: { id: { in: letter.items.map((i) => i.id) } }, select: { id: true, type: true, period: true } }) : [];
   const property = lease.unit.building.property;
   const renter = lease.renters[0]?.person ?? null;
-  const account = await paymentAccount(tenantId);
+  const account = await paymentAccount(tenantId, property.id);
   const input = {
     level: letter ? letter.level : (dun?.level ?? 1),
     propertyName: property.name,
@@ -72,7 +72,7 @@ export async function dunningFor(tenantId: string, target: DunningTarget) {
     open,
     fee,
     iban: account?.iban,
-    holder: account ? property.tenant.name : null,
+    holder: account ? (account.holder || property.tenant.name) : null,
     // Zahlungsziel der zuletzt erstellten Mahnung
     payUntil: (letter ? letter.items[0]?.dunnings.find((n) => due?.last && n.date.getTime() === due.last.getTime())?.payUntil : dun?.payUntil) ?? null,
     items: letter?.items.map((i) => {

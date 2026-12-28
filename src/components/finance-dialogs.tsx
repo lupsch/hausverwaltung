@@ -2,7 +2,9 @@ import { Plus, CalendarPlus, Wallet, Upload, Pencil } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { CrudDialog } from "@/components/crud-dialog";
-import { TextField, SelectField } from "@/components/form-fields";
+import { TextField, SelectField, MultiSelectField } from "@/components/form-fields";
+import { prisma } from "@/lib/prisma";
+import { requireUser } from "@/lib/rbac";
 import { chargeMonthOptions } from "@/lib/charge-month";
 import {
   createAccount,
@@ -30,11 +32,19 @@ export async function AccountDialog({
 }) {
   const t = await getTranslations();
   const edit = !!account;
+  // Kontoinhaber und Objekte (#322)
+  const user = await requireUser();
+  const [properties, extra] = await Promise.all([
+    prisma.property.findMany({ where: { tenantId: user.tenantId }, select: { id: true, name: true } }),
+    account
+      ? prisma.account.findFirst({ where: { id: account.id, tenantId: user.tenantId }, select: { holder: true, properties: { select: { id: true } } } })
+      : null,
+  ]);
   return (
     <CrudDialog
       trigger={
         edit ? (
-          <Button variant="ghost" size="icon" aria-label={t("common.edit")} title={t("common.edit")}>
+          <Button variant="ghost" size="icon" aria-label={t("common.edit")} title={t("common.edit")} data-row-edit="">
             <Pencil className="size-4" />
           </Button>
         ) : (
@@ -57,6 +67,15 @@ export async function AccountDialog({
         options={await opts("accountType", ["BANK", "KAUTION", "RUECKLAGE", "SACHKONTO"])}
       />
       <TextField name="iban" label={t("fields.iban")} required={false} defaultValue={account?.iban ?? undefined} />
+      <TextField name="holder" label={t("finances.accountHolder")} required={false} defaultValue={extra?.holder ?? undefined} />
+      {properties.length > 1 && (
+        <MultiSelectField
+          name="propertyIds"
+          label={t("finances.accountProperties")}
+          options={properties.map((p) => ({ value: p.id, label: p.name }))}
+          defaultValues={extra?.properties.map((p) => p.id) ?? []}
+        />
+      )}
     </CrudDialog>
   );
 }
@@ -75,7 +94,7 @@ export async function GenerateDialog({ month, locale }: { month: string; locale:
       action={generateCharges}
       submitLabel={t("finances.generate")}
     >
-      <SelectField name="month" label={t("finances.month")} options={chargeMonthOptions(month, locale)} defaultValue={month} />
+      <SelectField ordered name="month" label={t("finances.month")} options={chargeMonthOptions(month, locale)} defaultValue={month} />
     </CrudDialog>
   );
 }
@@ -94,7 +113,7 @@ export async function ChargeDialog({
     <CrudDialog
       trigger={
         edit ? (
-          <Button variant="ghost" size="icon" aria-label={t("common.edit")} title={t("common.edit")}>
+          <Button variant="ghost" size="icon" aria-label={t("common.edit")} title={t("common.edit")} data-row-edit="">
             <Pencil className="size-4" />
           </Button>
         ) : (
@@ -207,7 +226,7 @@ export async function NewPaymentDialog({ accounts }: { accounts: Opt[] }) {
     >
       <input type="hidden" name="open" value="1" />
       <div className="grid grid-cols-2 gap-3">
-        <SelectField
+        <SelectField ordered
           name="direction"
           label={t("finances.direction")}
           options={[{ value: "AUSGANG", label: t("finances.transOut") }, { value: "EINGANG", label: t("finances.transIn") }]}

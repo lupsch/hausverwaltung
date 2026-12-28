@@ -41,7 +41,7 @@ async function TypeDialog({ setting, label }: { setting: TypeSetting; label: str
           <TextField name="name" label={t("costAccounts.name")} required={false} defaultValue={label} />
         </div>
       </div>
-      <SelectField
+      <SelectField ordered
         name="umlagefaehig"
         label={t("costAccounts.umlagefaehig")}
         options={[{ value: "true", label: t("common.yes") }, { value: "false", label: t("common.no") }]}
@@ -58,7 +58,7 @@ async function AccountDialog({ account }: { account?: Account }) {
     <CrudDialog
       trigger={
         account ? (
-          <Button variant="ghost" size="icon" aria-label={t("common.edit")} title={t("common.edit")}>
+          <Button variant="ghost" size="icon" aria-label={t("common.edit")} title={t("common.edit")} data-row-edit="">
             <Pencil className="size-4" />
           </Button>
         ) : (
@@ -86,7 +86,7 @@ async function AccountDialog({ account }: { account?: Account }) {
           options={COST_TYPES.map((c) => ({ value: c, label: t(`costType.${c}`) }))}
           defaultValue={account?.costType ?? "SONSTIGE"}
         />
-        <SelectField
+        <SelectField ordered
           name="active"
           label={t("costAccounts.active")}
           options={[{ value: "true", label: t("common.yes") }, { value: "false", label: t("common.no") }]}
@@ -94,7 +94,7 @@ async function AccountDialog({ account }: { account?: Account }) {
         />
       </div>
       {/* Vorgaben für neue Kostenpositionen (#206); leer = wie Kostenart */}
-      <SelectField
+      <SelectField ordered
         name="umlagefaehig"
         label={t("costAccounts.umlagefaehig")}
         options={[{ value: "", label: t("costAccounts.inherited") }, { value: "true", label: t("common.yes") }, { value: "false", label: t("common.no") }]}

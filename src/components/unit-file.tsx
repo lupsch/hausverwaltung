@@ -1,4 +1,5 @@
 import { DocumentPreview } from "@/components/document-preview";
+import { DocumentDialog } from "@/components/document-dialog";
 import { getTranslations } from "next-intl/server";
 import { Camera, Download, FileText, Hammer, Megaphone, MessageSquare, Paperclip, Pencil, Plus, Star, TrendingUp } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -81,7 +82,7 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
           select: {
             features: true,
             leases: { select: { id: true } },
-            building: { select: { property: { select: { features: true } } } },
+            building: { select: { propertyId: true, property: { select: { features: true } } } },
           },
         })
       : null,
@@ -244,11 +245,21 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
         df={fmt.df}
       />
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="flex items-center gap-2 text-base">
             <FileText className="size-4" />
             {t("unitFile.documents")}
           </CardTitle>
+          {/* #338: direkt hier hochladen, Zuordnung zu Wohnung bzw. Haus automatisch */}
+          {canWrite && (
+            <DocumentDialog
+              properties={[]}
+              units={[]}
+              persons={[]}
+              dropTarget
+              preset={isUnit ? { link: "", propertyId: unit!.building.propertyId, unitId: scope.unitId } : { link: "", propertyId: scope.propertyId }}
+            />
+          )}
         </CardHeader>
         <CardContent className="text-sm">
           {documents.length === 0 ? (
@@ -336,7 +347,7 @@ async function FeaturesCard({
           >
             <ScopeInput scope={scope} />
             {house && (
-              <SelectField
+              <SelectField ordered
                 name="wohnlage"
                 label={t("rentIndex.location")}
                 defaultValue={wohnlage ?? ""}

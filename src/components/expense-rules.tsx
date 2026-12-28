@@ -43,7 +43,7 @@ async function RuleDialog({ tenantId, rule, properties, accounts, types, contrac
     <CrudDialog
       trigger={
         rule ? (
-          <Button variant="ghost" size="icon" aria-label={t("common.edit")} title={t("common.edit")}>
+          <Button variant="ghost" size="icon" aria-label={t("common.edit")} title={t("common.edit")} data-row-edit="">
             <Pencil className="size-4" />
           </Button>
         ) : (
@@ -68,7 +68,7 @@ async function RuleDialog({ tenantId, rule, properties, accounts, types, contrac
       />
       <KeyInputs keys={keys} emptyMethod inheritLabel={t("expenseRule.asAccount")} value={!rule || rule.keyFromAccount ? undefined : rule} />
       <div className="grid grid-cols-2 gap-4">
-        <SelectField
+        <SelectField ordered
           name="umlagefaehig"
           label={t("expenseRule.umlagefaehig")}
           options={[{ value: "true", label: t("expenseRule.yes") }, { value: "false", label: t("expenseRule.no") }]}
@@ -76,7 +76,7 @@ async function RuleDialog({ tenantId, rule, properties, accounts, types, contrac
         />
         <SelectField name="contractId" label={t("contracts.contract")} options={[{ value: "", label: t("keys.none") }, ...contracts]} defaultValue={rule?.contractId ?? ""} />
       </div>
-      <SelectField
+      <SelectField ordered
         name="provisional"
         label={t("expenseRule.kind")}
         options={[{ value: "false", label: t("expenseRule.kindFinal") }, { value: "true", label: t("expenseRule.kindProvisional") }]}
@@ -88,7 +88,7 @@ async function RuleDialog({ tenantId, rule, properties, accounts, types, contrac
         <TextField name="matchName" label={t("expenseRule.matchName")} required={false} defaultValue={rule?.matchName ?? undefined} />
         <TextField name="matchText" label={t("expenseRule.matchText")} required={false} defaultValue={rule?.matchText ?? undefined} />
         <TextField name="tolerancePct" label={t("expenseRule.tolerancePct")} type="number" required={false} defaultValue={rule?.tolerancePct ?? undefined} />
-        <SelectField
+        <SelectField ordered
           name="active"
           label={t("expenseRule.active")}
           options={[{ value: "true", label: t("expenseRule.yes") }, { value: "false", label: t("expenseRule.no") }]}

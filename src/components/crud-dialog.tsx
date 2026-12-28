@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { outboxToast } from "@/components/outbox-toast";
 import type { ActionState } from "@/lib/schemas";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +27,7 @@ export function CrudDialog({
   submitLabel,
   extraActions,
   defaultOpen,
+  wide,
   children,
 }: {
   trigger: React.ReactElement;
@@ -34,6 +36,7 @@ export function CrudDialog({
   submitLabel?: string;
   extraActions?: React.ReactNode; // weitere Submit-Buttons, z. B. „Als Entwurf speichern“
   defaultOpen?: boolean; // beim Laden offen, z. B. E-Mail an Kontakt aus der Personenliste (#159)
+  wide?: boolean; // lange Formulare am PC breit (#327)
   children: React.ReactNode;
 }) {
   const t = useTranslations("common");
@@ -76,7 +79,7 @@ export function CrudDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={trigger} />
       {/* nie höher als das Fenster: lange Formulare (z. B. Ticket mit Melder-Nachricht) scrollen */}
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
+      <DialogContent className={cn("max-h-[calc(100dvh-2rem)] overflow-y-auto [&>*]:min-w-0", wide ? "sm:max-w-5xl" : "sm:max-w-md")}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>

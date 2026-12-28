@@ -33,7 +33,7 @@ export async function InboundRulesCard({ tenantId }: { tenantId: string }) {
     <CrudDialog
       trigger={
         rule ? (
-          <Button variant="ghost" size="icon" aria-label={t("common.edit")} title={t("common.edit")}><Pencil className="size-4" /></Button>
+          <Button variant="ghost" size="icon" aria-label={t("common.edit")} title={t("common.edit")} data-row-edit=""><Pencil className="size-4" /></Button>
         ) : (
           <Button size="sm" variant="outline" data-testid="inbound-rule-new"><Plus className="size-4" />{t("inboundRule.new")}</Button>
         )

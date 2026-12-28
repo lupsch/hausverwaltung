@@ -88,7 +88,7 @@ export default async function LeasesPage() {
           ) : (
             <DataTable
               csvName={t("leases.title")}
-              defaultSort="start:desc"
+              defaultSort="tenant:asc"
               filters={[
                 {
                   col: "status",
@@ -124,13 +124,13 @@ export default async function LeasesPage() {
                 {leases.map((l) => {
                   const st = statusOf(l);
                   const unitLabel = `${l.unit.building.property.name} · ${l.unit.label}`;
-                  const tenants = l.renters.map((r) => `${r.person.firstName} ${r.person.lastName}`.trim()).join(", ");
+                  const tenants = l.renters.map((r) => `${r.person.lastName}${r.person.firstName ? `, ${r.person.firstName}` : ""}`).join("; ");
                   return (
                     <DataRow
                       key={l.id}
                       sort={{
                         unit: unitSortKey(l.unit.building.property.name, l.unit.label),
-                        tenant: l.renters.map((r) => `${r.person.lastName} ${r.person.firstName}`).join(", "),
+                        tenant: tenants || null,
                         cold: cold(l),
                         extra: extra(l),
                         warm: warm(l),
