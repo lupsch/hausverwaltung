@@ -122,6 +122,8 @@
     "insightTickets": "{count, plural, one {# open ticket} other {# open tickets}}",
     "insightMaintenance": "{count, plural, one {# overdue maintenance} other {# overdue maintenance items}}",
     "insightExpiring": "{count, plural, one {# lease expires within 90 days} other {# leases expire within 90 days}}",
+    "insightBankError": "Bank fetch failed: {account}",
+    "insightBankConsent": "Renew bank access by {date}: {bank}",
     "insightUpcomingMaint": "{count, plural, one {# maintenance due within 30 days} other {# maintenance items due within 30 days}}",
     "chartCashflow": "Charges & payments received (6 months)",
     "chartMode": {
@@ -2054,7 +2056,7 @@
     "TICKET_REMINDER": "Follow-up: {title}",
     "LOAN_FIXED": "Fixed interest ends: {lender} · {property}",
     "METER_CALIBRATION": "Calibration expires: {count, plural, one {# meter} other {# meters}} · {property}",
-    "BANK_CONSENT": "Renew bank access: {bank}",
+    "BANK_CONSENT": "Renew bank access (expires in 7 days): {bank}",
     "PAYMENT_REVIEW": "Check transaction: {title}",
     "LEASE_END": "Lease ends: {unit} · {property}",
     "RENT_STEP": "Graduated rent: new base rent {unit} · {property}",

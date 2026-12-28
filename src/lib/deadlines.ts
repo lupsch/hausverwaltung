@@ -26,6 +26,9 @@ export type DeadlineKind =
   | "BANK_CONSENT"
   | "PAYMENT_REVIEW";
 
+/** So viele Tage vor dem Ablauf der Bankfreigabe steht „Bankzugang erneuern“ im Kalender. */
+export const BANK_CONSENT_LEAD_DAYS = 7;
+
 /** Gruppen im Kalender: Farbe und Ein-/Ausblenden. */
 export type CalendarGroup = "appointment" | "lease" | "maintenance" | "meeting" | "deadline";
 export const CALENDAR_GROUPS: CalendarGroup[] = ["appointment", "lease", "maintenance", "meeting", "deadline"];
@@ -157,7 +160,8 @@ export function collectDeadlines(input: DeadlineInput, from: Date, to: Date): De
   }
   meters.forEach(add);
   for (const b of input.bankLinks ?? [])
-    if (b.validUntil) add({ kind: "BANK_CONSENT", date: day(b.validUntil), params: { bank: b.bank }, href: `/finances?tab=accounts`, id: `bank-${b.id}` });
+    // eine Woche vorher, damit Zeit zum Neu-Verbinden bleibt
+    if (b.validUntil) add({ kind: "BANK_CONSENT", date: day(new Date(+b.validUntil - BANK_CONSENT_LEAD_DAYS * 86_400_000)), params: { bank: b.bank }, href: `/finances?tab=accounts`, id: `bank-${b.id}` });
   for (const p of input.payments ?? [])
     if (p.dueAt) add({ kind: "PAYMENT_REVIEW", date: day(p.dueAt), params: { title: p.title }, href: `/finances/review?view=flagged&id=${p.id}`, id: `payment-review-${p.id}` });
 

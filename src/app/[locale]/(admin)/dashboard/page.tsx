@@ -28,7 +28,8 @@ import { reviewWhere } from "@/server/payment-review";
 import { TilePicker } from "@/components/dashboard-tiles";
 import { saveDashboardTiles } from "@/server/actions/dashboard";
 import { Link } from "@/i18n/navigation";
-import { requireUser } from "@/lib/rbac";
+import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
+import { cn } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { chargeOpen } from "@/lib/charge-open";
 import { money, date, intlLocale } from "@/lib/format";
@@ -171,7 +172,20 @@ export default async function DashboardPage() {
     [...STAT_TILES, ...SECTION_TILES].map((k) => [k, t(`dashboard.tile.${k}`)]),
   ) as Record<TileKey, string>;
 
-  const insights: { text: string; href: string }[] = [];
+  const insights: { text: string; href: string; warn?: boolean }[] = [];
+  // Bank: gescheiterter Abruf oder Freigabe läuft in 14 Tagen ab (nur Verwaltungsrollen, wie im Kalender)
+  if (roleAllows(user.role, WRITE_ROLES)) {
+    const in14 = new Date(now.getTime() + 14 * 864e5);
+    const bankLinks = await prisma.bankLink.findMany({
+      where: { tenantId, OR: [{ lastError: { not: null } }, { consentValidUntil: { lte: in14 } }] },
+      select: { aspspName: true, lastError: true, consentValidUntil: true, account: { select: { name: true } } },
+    });
+    for (const l of bankLinks) {
+      if (l.lastError) insights.push({ text: t("dashboard.insightBankError", { account: l.account.name }), href: "/finances?tab=accounts", warn: true });
+      else if (l.consentValidUntil)
+        insights.push({ text: t("dashboard.insightBankConsent", { date: date(l.consentValidUntil, df), bank: l.aspspName }), href: "/finances?tab=accounts", warn: true });
+    }
+  }
   if (toReview > 0) insights.push({ text: t("dashboard.insightReview", { count: toReview }), href: "/finances/review" });
   if (autoCount > 0) insights.push({ text: t("dashboard.insightAuto", { count: autoCount }), href: "/finances/review?view=auto" });
   if (noticeSoon > 0) insights.push({ text: t("dashboard.insightNotice", { count: noticeSoon }), href: "/contracts?due=notice" });
@@ -385,11 +399,15 @@ export default async function DashboardPage() {
       {insights.length > 0 ? (
         <div className="flex flex-wrap gap-2" data-testid="dash-insights">
           <Lightbulb className="mt-1.5 size-4 text-muted-foreground" aria-label={t("dashboard.insights")} />
-          {insights.map((i, idx) => (
+          {[...insights].sort((a, b) => Number(!!b.warn) - Number(!!a.warn)).map((i, idx) => (
             <Link
               key={idx}
               href={i.href}
-              className="flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-sm transition-colors hover:bg-primary/10"
+              className={cn(
+                "flex items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors",
+                i.warn ? "border-destructive/40 bg-destructive/5 text-destructive hover:bg-destructive/10" : "border-primary/30 bg-primary/5 hover:bg-primary/10",
+              )}
+              data-testid={i.warn ? "dash-insight-warn" : undefined}
             >
               {i.text}
               <ChevronRight className="size-3.5 text-muted-foreground" />

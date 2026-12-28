@@ -123,3 +123,17 @@ describe("Freigabe und Fehler", () => {
     expect(eb.isConsentError(new Error("401"))).toBe(false);
   });
 });
+
+describe("Freigabe-Dauer nach Höchstwert der Bank", () => {
+  const now = Date.parse("2026-12-29T12:00:00Z");
+  it("nimmt den Höchstwert der Bank, eine Stunde Abstand", () => {
+    expect(eb.consentValidUntilFor(180 * 86_400, now).toISOString()).toBe("2027-06-27T11:00:00.000Z");
+  });
+  it("ohne Angabe 90 Tage", () => {
+    expect(eb.consentValidUntilFor(undefined, now).toISOString()).toBe("2027-03-29T11:00:00.000Z");
+    expect(eb.consentValidUntilFor(0, now).toISOString()).toBe("2027-03-29T11:00:00.000Z");
+  });
+  it("höchstens zwei Jahre", () => {
+    expect(eb.consentValidUntilFor(10 * 365 * 86_400, now).toISOString()).toBe("2028-12-28T11:00:00.000Z");
+  });
+});

@@ -100,7 +100,7 @@ describe("collectDeadlines", () => {
       tickets: [{ id: "t", title: "Dach & Rinne", dueDate: d("2026-03-05"), reminderDate: null, visitAt: new Date("2026-03-02T09:30:00Z") }],
       loans: [{ id: "k", lender: "Musterbank", propertyId: "p", property: "Haus A", fixedUntil: d("2026-03-31") }],
       meters: [m("p", "2026-03-10"), m("p", "2026-03-10"), m("q", "2026-03-10"), m("p", "2027-03-10")],
-      bankLinks: [{ id: "b", bank: "Musterbank", validUntil: d("2026-03-20") }],
+      bankLinks: [{ id: "b", bank: "Musterbank", validUntil: d("2026-03-27") }], // Kalender eine Woche vor Ablauf
       payments: [{ id: "u", title: "Muster GmbH", dueAt: d("2026-03-25") }, { id: "v", title: "Ohne Frist", dueAt: null }],
     }, d("2026-03-01"), d("2026-03-31"));
     expect(out.map((x) => [x.kind, iso(x.date)])).toEqual([

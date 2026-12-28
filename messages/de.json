@@ -122,6 +122,8 @@
     "insightTickets": "{count, plural, one {# offenes Ticket} other {# offene Tickets}}",
     "insightMaintenance": "{count, plural, one {# überfällige Wartung} other {# überfällige Wartungen}}",
     "insightExpiring": "{count, plural, one {# Vertrag läuft in 90 Tagen aus} other {# Verträge laufen in 90 Tagen aus}}",
+    "insightBankError": "Bankabruf fehlgeschlagen: {account}",
+    "insightBankConsent": "Bankzugang erneuern bis {date}: {bank}",
     "insightUpcomingMaint": "{count, plural, one {# Wartung in 30 Tagen fällig} other {# Wartungen in 30 Tagen fällig}}",
     "chartCashflow": "Sollstellung & Zahlungseingang (6 Monate)",
     "chartMode": {
@@ -2054,7 +2056,7 @@
     "TICKET_REMINDER": "Wiedervorlage: {title}",
     "LOAN_FIXED": "Zinsbindung endet: {lender} · {property}",
     "METER_CALIBRATION": "Eichung läuft ab: {count, plural, one {# Zähler} other {# Zähler}} · {property}",
-    "BANK_CONSENT": "Bankzugang erneuern: {bank}",
+    "BANK_CONSENT": "Bankzugang erneuern (läuft in 7 Tagen ab): {bank}",
     "PAYMENT_REVIEW": "Umsatz prüfen: {title}",
     "LEASE_END": "Vertragsende: {unit} · {property}",
     "RENT_STEP": "Staffelmiete: neue Kaltmiete {unit} · {property}",
