@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { BarChart3 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { money } from "@/lib/format";
+import { sqm } from "@/lib/unit-years";
 import { compareLabels } from "@/lib/data-table";
 import type { UnitYear } from "@/lib/unit-years";
 import { loadUnitYears } from "@/server/unit-years";
@@ -13,6 +14,7 @@ type Fmt = { locale: string; currency: string };
 const ROWS: { key: keyof UnitYear; sign?: -1; strong?: true }[] = [
   { key: "rentDue" },
   { key: "rentPaid" },
+  { key: "coldSqm" },
   { key: "prepayDue" },
   { key: "prepayPaid" },
   { key: "vacancyMonths" },
@@ -28,6 +30,7 @@ function cell(k: keyof UnitYear, v: number | null, fmt: Fmt) {
   if (v == null) return "–";
   if (k === "vacancyMonths") return String(v).replace(".", ",");
   if (k === "yieldPct") return `${String(v).replace(".", ",")} %`;
+  if (k === "coldSqm") return `${sqm(v, fmt.locale)} €/m²`;
   return money(v, fmt.locale, fmt.currency);
 }
 
@@ -86,6 +89,6 @@ export async function UnitsCompareCard({ tenantId, propertyId, fmt }: { tenantId
   if (!years.length) return null;
   const current = new Date().getUTCFullYear();
   const initial = years.includes(current - 1) ? current - 1 : years[0];
-  const labels = Object.fromEntries((["unit", "rentPaid", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const).map((k) => [k, t(k)]));
+  const labels = Object.fromEntries((["unit", "rentPaid", "coldSqm", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const).map((k) => [k, t(k)]));
   return <UnitsCompareTable title={t("compareTitle")} labels={labels} rows={rows} years={years} initial={initial} fmt={fmt} />;
 }

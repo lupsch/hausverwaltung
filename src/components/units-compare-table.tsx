@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { money } from "@/lib/format";
-import type { UnitYear } from "@/lib/unit-years";
+import { sqm, type UnitYear } from "@/lib/unit-years";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-const COLS = ["rentPaid", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const;
+const COLS = ["rentPaid", "coldSqm", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const;
 
 export function UnitsCompareTable({
   title, labels, rows, years, initial, fmt,
@@ -24,6 +24,7 @@ export function UnitsCompareTable({
     if (v == null) return "–";
     if (k === "vacancyMonths") return String(v).replace(".", ",");
     if (k === "yieldPct") return `${String(v).replace(".", ",")} %`;
+    if (k === "coldSqm") return `${sqm(v, fmt.locale)} €/m²`;
     return money(v, fmt.locale, fmt.currency);
   };
   return (

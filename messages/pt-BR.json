@@ -2794,6 +2794,7 @@
     "mailResetBody": "Olá {name},\n\nuse este link para definir uma nova senha:\n\n{link}\n\nO link vale por duas horas. Se você não solicitou isso, ignore este e-mail."
   },
   "unitYears": {
+    "coldSqm": "Aluguel base médio por m²",
     "title": "Avaliação anual",
     "compareTitle": "Unidades comparadas",
     "unit": "Unidade",

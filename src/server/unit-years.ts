@@ -2,7 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { computeStatement } from "@/server/statements";
 import { measureTotal } from "@/lib/unit-file";
-import { unitYear, vacancyMonths, type UnitYear } from "@/lib/unit-years";
+import { coldSqm, unitYear, vacancyMonths, type UnitYear } from "@/lib/unit-years";
 
 const INTEREST = "SCHULDZINSEN";
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -71,6 +71,7 @@ export async function loadUnitYears(tenantId: string, propertyId: string, now = 
             prepayDue: due("NEBENKOSTEN"),
             prepayPaid: paid("NEBENKOSTEN"),
             vacancyMonths: vacancyMonths(u.leases, year),
+            coldSqm: coldSqm(due("MIETE"), vacancyMonths(u.leases, year), Number(u.area)),
             costsTenants: r2(a.tenants),
             costsVacancy: r2(a.vacancy),
             costsOther: r2(costs.filter((c) => c.year === year).reduce((s, c) => s + Number(c.amount), 0) * share),

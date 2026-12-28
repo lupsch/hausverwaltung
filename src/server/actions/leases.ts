@@ -170,6 +170,12 @@ export async function addOccupancy(_p: ActionState, fd: FormData): Promise<Actio
   if (Number.isNaN(validFrom.getTime())) return fail("Datum fehlt");
   if (!personsNum.safeParse(persons).success) return fail("Personenzahl muss 0 oder größer sein, in Schritten von 0,5");
   if (!(await assertLease(user.tenantId, leaseId))) return fail("Vertrag nicht gefunden");
+  // ab Vertragsbeginn: Personenzahl des Vertrags ändern statt eines zweiten Eintrags
+  const lease = await prisma.lease.findFirst({ where: { id: leaseId, tenantId: user.tenantId }, select: { startDate: true } });
+  if (lease && validFrom <= lease.startDate) {
+    await prisma.lease.update({ where: { id: leaseId }, data: { personCount: persons } });
+    return done();
+  }
   await prisma.leaseOccupancy.upsert({
     where: { leaseId_validFrom: { leaseId, validFrom } },
     create: { tenantId: user.tenantId, leaseId, validFrom, persons, note: String(fd.get("note") ?? "").trim() || null },

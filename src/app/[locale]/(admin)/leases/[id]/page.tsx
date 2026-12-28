@@ -286,15 +286,18 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
                 <span className="text-sm font-medium">{t("leases.occupancy")}</span>
                 <OccupancyDialog leaseId={lease.id} />
               </div>
-              <div className="flex items-center justify-between rounded-md border px-3 py-1.5 text-sm">
-                <span>
-                  {t("leases.occupancyStart", { date: date(lease.startDate, df) })}
-                </span>
-                <span className="font-medium">{t("leases.persons", { count: lease.personCount })}</span>
-              </div>
+              {/* Eintrag ab Vertragsbeginn (oder früher) ersetzt die Personenzahl des Vertrags: nicht doppelt zeigen */}
+              {!lease.occupancies.some((o) => o.validFrom <= lease.startDate) && (
+                <div className="flex items-center justify-between rounded-md border px-3 py-1.5 text-sm">
+                  <span>
+                    {t("leases.occupancyStart", { date: date(lease.startDate, df) })}
+                  </span>
+                  <span className="font-medium">{t("leases.persons", { count: lease.personCount })}</span>
+                </div>
+              )}
               {lease.occupancies.map((o) => (
-                <div key={o.id} className="flex items-center justify-between gap-2 rounded-md border px-3 py-1.5 text-sm">
-                  <span>{t("leases.occupancyFromDate", { date: date(o.validFrom, df) })}</span>
+                <div key={o.id} className="flex items-center justify-between gap-2 rounded-md border px-3 py-1.5 text-sm" data-testid="occupancy-row">
+                  <span>{o.validFrom <= lease.startDate ? t("leases.occupancyStart", { date: date(lease.startDate, df) }) : t("leases.occupancyFromDate", { date: date(o.validFrom, df) })}</span>
                   <span className="flex items-center gap-1">
                     <span className="font-medium">{t("leases.persons", { count: o.persons })}</span>
                     <form action={deleteOccupancy}>

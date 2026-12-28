@@ -221,7 +221,7 @@ export default async function UnitDetailPage({
                     return area > 0 ? `${pct} · ${signed((cold - p) / area)} €/m²` : pct;
                   };
                   return unit.leases.map((l) => {
-                  const stages = rentHistory(l);
+                  const stages = rentHistory(l).reverse(); // neuester Stand oben
                   return [
                     <TableRow key={l.id} className="bg-muted/40 hover:bg-muted/40">
                       <TableCell colSpan={7} className="font-medium">

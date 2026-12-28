@@ -1,4 +1,5 @@
 import { monthShare } from "@/lib/rent-components";
+import { intlLocale } from "@/lib/format";
 
 // Wirtschaftliche Auswertung je Einheit und Jahr nach Ist-Zahlen.
 
@@ -9,6 +10,7 @@ export type UnitYear = {
   prepayDue: number; // Sollstellung Vorauszahlungen
   prepayPaid: number;
   vacancyMonths: number; // Monate ohne Mietvertrag (anteilig)
+  coldSqm: number | null; // Ø Kaltmiete (Soll) je m² und vermietetem Monat
   costsTenants: number; // auf Mieter umgelegte Betriebskosten der Einheit
   costsVacancy: number; // umlagefähige Kosten, die der Eigentümer im Leerstand trägt
   costsOther: number; // nicht umlegbare Kosten, Anteil nach Fläche
@@ -19,11 +21,21 @@ export type UnitYear = {
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
+/** Zahl mit genau zwei Nachkommastellen (€/m²). */
+export const sqm = (v: number, locale: string) =>
+  new Intl.NumberFormat(intlLocale(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+
 /** Leerstand im Kalenderjahr in Monaten (anteilig nach Tagen). */
 export function vacancyMonths(leases: { startDate: Date; endDate: Date | null }[], year: number): number {
   let occupied = 0;
   for (let m = 0; m < 12; m++) occupied += Math.min(1, leases.reduce((s, l) => s + monthShare(l.startDate, l.endDate, year, m), 0));
   return Math.round((12 - occupied) * 10) / 10;
+}
+
+/** Ø Kaltmiete je m² und vermietetem Monat; null ohne Fläche oder ohne Vermietung. */
+export function coldSqm(rentDue: number, vacancy: number, area: number): number | null {
+  const months = 12 - vacancy;
+  return area > 0 && months > 0 && rentDue > 0 ? r2(rentDue / months / area) : null;
 }
 
 /** Ergebnis und Rendite aus den Summen eines Jahres. */
