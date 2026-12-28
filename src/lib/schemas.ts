@@ -205,6 +205,9 @@ export const readingSchema = z.object({
 // Personenzahl in halben Schritten, z. B. ein Kleinkind als 0,5 (#278)
 export const personsNum = z.coerce.number().min(0).multipleOf(0.5, "Personenzahl in Schritten von 0,5");
 
+// Kaltmiete vor der ersten Anpassung (#305): leer löscht den Wert
+const rentStart = z.preprocess((v) => (v === "" ? null : v), z.union([z.null(), z.coerce.number().nonnegative()]).optional());
+
 export const leaseCreateSchema = z.object({
   unitId: z.string().min(1),
   // Einzelperson für die REST-API (api-write); das Web-Formular nutzt personIds
@@ -213,6 +216,7 @@ export const leaseCreateSchema = z.object({
   startDate: z.coerce.date(),
   endDate: optionalDate,
   rentCold: z.coerce.number().nonnegative(),
+  rentColdStart: rentStart,
   personCount: personsNum,
   noticePeriodM: optionalNum,
   paymentReference: clearableStr,
@@ -224,6 +228,7 @@ export const leaseUpdateSchema = z.object({
   startDate: z.coerce.date(),
   endDate: optionalDate,
   rentCold: z.coerce.number().nonnegative(),
+  rentColdStart: rentStart,
   personCount: personsNum,
   noticePeriodM: optionalNum,
   paymentReference: clearableStr,
@@ -247,7 +252,7 @@ export const componentAdjustSchema = z.object({
 
 export const rentAdjustmentSchema = z.object({
   leaseId: z.string().min(1),
-  type: z.enum(["STAFFEL", "INDEX"]),
+  type: z.enum(["STAFFEL", "INDEX", "FREI"]),
   effectiveDate: z.coerce.date(),
   newRentCold: z.coerce.number().nonnegative(),
   indexBase: optionalNum,

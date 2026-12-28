@@ -186,6 +186,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
               startDate: lease.startDate,
               endDate: lease.endDate,
               rentCold: String(lease.rentCold),
+              rentColdStart: lease.rentColdStart != null ? String(lease.rentColdStart) : "",
               personCount: lease.personCount,
               noticePeriodM: lease.noticePeriodM,
               paymentReference: lease.paymentReference,
@@ -343,7 +344,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
                   dep.receivedDate,
                   dep.returnedDate,
                 );
-                const cap = depositCap(initialRent(Number(lease.rentCold), lease.adjustments) ?? Number(lease.rentCold));
+                const cap = depositCap(initialRent(Number(lease.rentCold), lease.adjustments, lease.rentColdStart) ?? Number(lease.rentCold));
                 const overCap = ["WOHNUNG", "ZIMMER"].includes(lease.unit.type) && Number(dep.amount) > cap + 0.005;
                 const due = depositCharges.reduce((s, c) => s + Number(c.amount), 0);
                 const paid = depositCharges.reduce((s, c) => s + c.payments.reduce((x, p) => x + Number(p.amount), 0), 0);

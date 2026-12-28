@@ -7,6 +7,7 @@ import { getDateLocale } from "@/lib/date-locale";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { capBaseFor, initialRent, requestInfo } from "@/lib/rent-increase-db";
 import { consentDeadlines } from "@/lib/rent-increase";
+import { residentialUnit } from "@/lib/rent-history";
 import { rentCheckForLease } from "@/server/rent-index";
 import { RentIndexCard } from "@/components/rent-index-check";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +29,7 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
   const df = await getDateLocale(locale);
   const lease = await prisma.lease.findFirst({
     where: { id: leaseId, tenantId },
-    select: { id: true, rentCold: true, unit: { select: { building: { select: { property: { select: { rentCapPercent: true } } } } } }, adjustments: { orderBy: { effectiveDate: "asc" } } },
+    select: { id: true, rentCold: true, rentColdStart: true, startDate: true, unit: { select: { type: true, building: { select: { property: { select: { rentCapPercent: true } } } } } }, adjustments: { orderBy: { effectiveDate: "asc" } } },
   });
   if (!lease) return null;
   // Mieterhöhung mit Zustimmung (#155): Versandstand/Zugang je Erhöhung, Vorschläge für den Dialog
@@ -40,7 +41,8 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
   const rentSteps = lease.adjustments
     .filter((a) => a.applied || (a.type === "ZUSTIMMUNG" && a.status === "ZUGESTIMMT"))
     .map((a) => ({ effectiveDate: a.effectiveDate, newRentCold: Number(a.newRentCold) }));
-  const capBaseGuess = capBaseFor(effectiveGuess, rentSteps, initialRent(Number(lease.rentCold), lease.adjustments));
+  const startRent = initialRent(Number(lease.rentCold), lease.adjustments, lease.rentColdStart);
+  const capBaseGuess = capBaseFor(effectiveGuess, rentSteps, startRent);
   // Vergleichsmiete laut Mietspiegel (Issue 04); null bei Gewerbe, Staffel- oder Indexmiete
   const rentCheck = await rentCheckForLease(tenantId, lease.id);
 
@@ -59,7 +61,7 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
               capBase={capBaseGuess}
               capPercent={lease.unit.building.property.rentCapPercent}
             />
-            <AdjustmentDialog leaseId={lease.id} />
+            <AdjustmentDialog leaseId={lease.id} residential={residentialUnit(lease.unit.type)} />
           </div>
         </CardHeader>
         <CardContent className="p-0">
@@ -77,6 +79,16 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {/* Mietverlauf ab Vertragsbeginn (#305): Anfangsmiete vor der ersten Anpassung */}
+                <TableRow>
+                  <TableCell className="text-muted-foreground">{t("adjustment.start")}</TableCell>
+                  <TableCell>{date(lease.startDate, df)}</TableCell>
+                  <TableCell className="text-right">
+                    {startRent != null ? money(startRent, locale, currency) : <span className="text-muted-foreground">{t("adjustment.startUnknown")}</span>}
+                  </TableCell>
+                  <TableCell />
+                  <TableCell />
+                </TableRow>
                 {lease.adjustments.map((a) => {
                   const inc = a.type === "ZUSTIMMUNG" ? increases.get(a.id) : undefined;
                   return (
