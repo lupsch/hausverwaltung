@@ -33,7 +33,8 @@ export type Selected = {
   contractor: string; contract: { id: string; name: string } | null; assigned: boolean; lines: string[]; detail: DetailLine[];
   /** Belege per Mail: passende offene Rechnungen und schon verknüpfte Belege */
   invoices: { id: string; name: string; why: "ref" | "amount"; text: string }[]; receipts: { id: string; name: string }[];
-  deviation: { expected: string; pct: number | null } | null;
+  deviation: { text: string; accept: boolean } | null;
+  ended: string | null;
   suggestion: { kind: "rent"; leaseId: string; deposit: boolean; text: string } | { kind: Target["kind"]; target: Target; text: string } | null;
   options: Options;
 };
@@ -423,14 +424,17 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
         )}
         {!s.flag && s.flagNote && <div className="text-xs text-muted-foreground">{s.flagNote}</div>}
 
+        {s.ended && (
+          <div className="flex items-center gap-3 rounded-lg border border-red-500/40 bg-red-500/10 p-2 text-sm text-red-700 dark:text-red-400" data-testid="review-contract-ended">
+            <AlertTriangle className="size-4 shrink-0" />
+            <span className="min-w-0 break-words">{s.ended}</span>
+          </div>
+        )}
         {s.deviation && (
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-sm" data-testid="review-deviation">
             <AlertTriangle className="size-4 text-amber-600" />
-            <span>
-              {t("review.expected", { amount: s.deviation.expected })}
-              {s.deviation.pct != null && ` (${s.deviation.pct > 0 ? "+" : ""}${s.deviation.pct} %)`}
-            </span>
-            {s.assigned && <Button size="sm" variant="outline" disabled={pending} onClick={() => single(acceptNewAmount)} data-testid="review-accept-amount">{t("review.acceptAmount")}</Button>}
+            <span className="min-w-0 flex-1 break-words">{s.deviation.text}</span>
+            {s.assigned && s.deviation.accept && <Button size="sm" variant="outline" disabled={pending} onClick={() => single(acceptNewAmount)} data-testid="review-accept-amount">{t("review.acceptAmount")}</Button>}
           </div>
         )}
 

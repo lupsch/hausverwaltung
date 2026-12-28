@@ -2774,6 +2774,10 @@
       "past": "Como em {date}"
     },
     "deposit": "Caução",
+    "deviationText": "Esperado {expected} ({why}), pago {paid} ({diff})",
+    "part": {"cold": "Aluguel líquido", "cut": "Redução"},
+    "source": {"rule": "conforme a regra", "past": "soma da divisão anterior"},
+    "contractEnded": "Pagamento após o fim do contrato: {name} terminou em {date}",
     "offRent": "aluguel mensal {amount}",
     "depositAtLease": "Criar a caução no contrato",
     "bookWaive": "Lançar, não cobrar o resto de {amount}"

@@ -90,7 +90,7 @@ export async function reviewSelection(tenantId: string, items: ReviewItem[], sel
     inbound: i.p.direction === "EINGANG",
     title: i.p.counterparty || i.p.reference || "—",
     text: i.p.counterparty ? (i.p.reference ?? "") : "",
-    state: i.p.flaggedAt && !i.p.reviewedAt ? "flagged" : i.state === "open" && i.suggestion ? ((i.suggestion.kind === "rent" ? i.suggestion.off : i.suggestion.was) != null ? "deviation" : "suggested") : i.state,
+    state: i.p.flaggedAt && !i.p.reviewedAt ? "flagged" : i.state === "open" && (i.ended || i.suggestion) ? (i.ended || (i.suggestion?.kind === "rent" ? i.suggestion.off : i.suggestion?.was) != null ? "deviation" : "suggested") : i.state,
     short: shortOf(i),
     flag: i.p.flaggedAt ? (i.p.flagNote ?? "") : null,
     due: i.p.flaggedAt && i.p.flagDueAt ? date(i.p.flagDueAt, df) : "",
@@ -98,9 +98,21 @@ export async function reviewSelection(tenantId: string, items: ReviewItem[], sel
   }));
 
   const s = selected?.suggestion ?? null;
-  // erwarteter Betrag laut Regel, sonst die Summe der bisherigen Aufteilung, wenn sie nicht mehr aufgeht
-  const expected = selected?.p.expectedAmount != null ? Number(selected.p.expectedAmount) : s?.kind === "past" ? s.was : null;
+  // erwarteter Betrag laut Regel, sonst die Monatsmiete laut Vertrag, sonst die Summe der bisherigen Aufteilung,
+  // wenn sie nicht mehr aufgeht; mit Herkunft bzw. Bestandteilen, damit klar ist, woher die Abweichung kommt
+  const rentOff = s?.kind === "rent" && s.off != null ? s : null;
+  const byRule = selected?.p.expectedAmount != null;
+  const expected = byRule ? Number(selected!.p.expectedAmount) : rentOff ? rentOff.off : s?.kind === "past" ? s.was : null;
   const amount = selected ? bankAmount(selected.p) : 0;
+  const partLabel = (x: { kind: string; note: string | null }) =>
+    x.kind === "KALTMIETE" ? t("review.part.cold") : x.kind === "MINDERUNG" ? t("review.part.cut") : `${t(`rentComponentType.${x.kind}`)}${x.note ? ` (${x.note})` : ""}`;
+  const deviationText = (exp: number) => {
+    const diff = Math.round((amount - exp) * 100) / 100;
+    const why = byRule ? t("review.source.rule")
+      : rentOff ? rentOff.offParts.map((x) => `${partLabel(x)} ${m(x.amount)}`).join(" + ")
+      : t("review.source.past");
+    return t("review.deviationText", { expected: m(exp), why, paid: m(amount), diff: `${diff > 0 ? "+" : "−"}${m(Math.abs(diff))}` });
+  };
   const result: Selected | null = selected && detail
     ? {
                 id: selected.p.id,
@@ -131,11 +143,12 @@ export async function reviewSelection(tenantId: string, items: ReviewItem[], sel
                     d.invoiceFrom && d.invoiceTo && `${t("assign.service")} ${fmtDay(d.invoiceFrom)} – ${fmtDay(d.invoiceTo)}`,
                   ].filter(Boolean).join(" · "),
                 })),
-                deviation: expected != null && selected.p.reviewedAt == null ? { expected: m(expected), pct: expected ? Math.round(((amount - expected) / expected) * 1000) / 10 : null } : null,
+                deviation: expected != null && selected.p.reviewedAt == null ? { text: deviationText(expected), accept: byRule || s?.kind === "past" } : null,
+                ended: detail.contractEnded && selected.p.reviewedAt == null ? t("review.contractEnded", { name: detail.contractEnded.name, date: date(detail.contractEnded.end, df) }) : null,
                 suggestion:
                   s?.kind === "rent" ? {
                     kind: "rent", leaseId: s.leaseId, deposit: s.deposit,
-                    text: [t(`review.why.${s.why}`), s.deposit ? t("review.deposit") : s.off != null ? t("review.offRent", { amount: m(s.off) }) : ""].filter(Boolean).join(" · "),
+                    text: [t(`review.why.${s.why}`), s.deposit ? t("review.deposit") : ""].filter(Boolean).join(" · "),
                   }
                   // Regel des Absenders vor früherer Buchung: ausdrücklich so eingerichtet
                   : ruleHit ? {

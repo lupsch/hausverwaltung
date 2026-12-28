@@ -2774,6 +2774,10 @@
       "past": "Wie am {date}"
     },
     "deposit": "Kaution",
+    "deviationText": "Erwartet {expected} ({why}), gezahlt {paid} ({diff})",
+    "part": {"cold": "Kaltmiete", "cut": "Minderung"},
+    "source": {"rule": "laut Regel", "past": "Summe der früheren Aufteilung"},
+    "contractEnded": "Zahlung nach Vertragsende: {name} endete am {date}",
     "offRent": "Monatsmiete {amount}",
     "depositAtLease": "Kaution am Mietvertrag anlegen",
     "bookWaive": "Buchen, Rest {amount} nicht verfolgen"

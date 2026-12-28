@@ -2,7 +2,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { chargeOpen } from "@/lib/charge-open";
 import { prisma } from "@/lib/prisma";
-import { monthCharges } from "@/lib/rent-components";
+import { monthCharges, monthParts } from "@/lib/rent-components";
 import { bankTerms, matchesTerms } from "@/lib/contractor";
 import { pickContract } from "@/lib/contract-match";
 import { ibanKey, paymentState, suggestLease, suggestPast, type LeaseWhy, type Past, type SuggestLease } from "@/lib/payment-suggest";
@@ -101,7 +101,7 @@ function targetOf(p: Pick<Row, "costEntry" | "costBookings" | "direction" | "tra
 
 /** Mieter, gelernte IBANs und frühere Zuordnungen: einmal laden, für alle Umsätze der Liste nutzen. */
 async function suggestContext(tenantId: string) {
-  const [leases, assigned, past] = await Promise.all([
+  const [leases, assigned, past, contracts] = await Promise.all([
     prisma.lease.findMany({
       where: { tenantId },
       select: {
@@ -120,6 +120,8 @@ async function suggestContext(tenantId: string) {
       },
       orderBy: { date: "desc" }, take: 3000, include: INCLUDE,
     }),
+    // Verträge mit Ende: Zahlung danach als Abweichung markieren
+    prisma.contract.findMany({ where: { tenantId, active: true, endDate: { not: null } }, select: { id: true, name: true, iban: true, customerNo: true, contractNo: true, amount: true, endDate: true } }),
   ]);
   const learned = new Map<string, string>();
   for (const a of assigned) {
@@ -127,13 +129,16 @@ async function suggestContext(tenantId: string) {
     if (k && a.charge?.leaseId) learned.set(k, a.charge.leaseId); // jüngste Zuordnung gewinnt
   }
   return {
-    leases: leases.map((l): SuggestLease & { who: string; monthly: (at: Date) => number } => ({
+    leases: leases.map((l): SuggestLease & { who: string; monthly: (at: Date) => number; parts: (at: Date, total: number) => ReturnType<typeof monthParts> } => ({
       // Monatsmiete laut Vertrag im Zahlungsmonat, zum Erkennen abweichender Beträge
       monthly: (at) => cents(monthCharges({ ...l, startDate: new Date(0), endDate: null }, at.getUTCFullYear(), at.getUTCMonth(), false).reduce((s, c) => s + c.amount, 0)),
+      // Bestandteile der Monatsmiete, um eine Abweichung zu erklären
+      parts: (at: Date, total: number) => monthParts(l, new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), 1)), total),
       id: l.id, unitLabel: l.unit.label, paymentReference: l.paymentReference, startDate: l.startDate, endDate: l.endDate,
       payers: l.renters.map((r) => r.person), who: l.renters.map((r) => name(r.person)).join(", "),
     })),
     learned,
+    contracts,
     past: past.flatMap((p): Past<Target>[] => {
       const target = targetOf(p);
       return target ? [{ ...p, amount: Number(p.amount), target }] : [];
@@ -143,7 +148,7 @@ async function suggestContext(tenantId: string) {
 type Context = Awaited<ReturnType<typeof suggestContext>>;
 
 export type Suggestion =
-  | { kind: "rent"; leaseId: string; why: LeaseWhy; label: string; who: string; deposit: boolean; /** Monatsmiete, wenn der Betrag deutlich davon abweicht */ off: number | null }
+  | { kind: "rent"; leaseId: string; why: LeaseWhy; label: string; who: string; deposit: boolean; /** Monatsmiete, wenn der Betrag deutlich davon abweicht */ off: number | null; /** ihre Bestandteile */ offParts: ReturnType<typeof monthParts> }
   | { kind: "past"; target: Target; date: Date; /** bisherige Summe, wenn eine frühere Aufteilung nicht mehr aufgeht */ was: number | null };
 
 function suggestionFor(p: Row, ctx: Context): Suggestion | null {
@@ -153,13 +158,20 @@ function suggestionFor(p: Row, ctx: Context): Suggestion | null {
     const l = ctx.leases.find((y) => y.id === lease.leaseId)!;
     const deposit = isDepositText(p.reference);
     const monthly = l.monthly(p.date);
-    return { kind: "rent", ...lease, label: l.unitLabel, who: l.who, deposit, off: !deposit && deviatesFromRent(x.amount, monthly) ? monthly : null };
+    const off = !deposit && deviatesFromRent(x.amount, monthly) ? monthly : null;
+    return { kind: "rent", ...lease, label: l.unitLabel, who: l.who, deposit, off, offParts: off != null ? l.parts(p.date, off) : [] };
   }
   const past = suggestPast(x, ctx.past);
   if (!past) return null;
   const amounts = past.target.kind === "cost" ? past.target.parts.map((c) => c.amount) : [];
   const was = amounts.length > 1 && !splitFits(x.amount, amounts) ? cents(amounts.reduce((s, a) => s + a, 0)) : null;
   return { kind: "past", target: past.target, date: past.date, was };
+}
+
+/** Zahlung nach dem Ende ihres Vertrags (zugeordnet oder nach Nummer/IBAN erkannt)? */
+function endedContract(p: Row, ctx: Context): boolean {
+  const c = p.contractId ? ctx.contracts.find((x) => x.id === p.contractId) : pickContract(ctx.contracts, p);
+  return !!c?.endDate && c.endDate < p.date;
 }
 
 /** Nur einer Maßnahme zugeordnet zählt nicht: ohne Konto fehlt der Betrag in Abrechnung und Anlage V. */
@@ -192,7 +204,7 @@ export async function reviewList(tenantId: string, view: ReviewView, id?: string
   }
   return {
     counts: Object.fromEntries(REVIEW_VIEWS.map((v, i) => [v, counts[i]])) as Record<ReviewView, number>,
-    items: rows.map((p) => ({ p, state: paymentState(p), assigned: isAssigned(p), suggestion: isAssigned(p) ? null : suggestionFor(p, ctx) })),
+    items: rows.map((p) => ({ p, state: paymentState(p), assigned: isAssigned(p), suggestion: isAssigned(p) ? null : suggestionFor(p, ctx), ended: !p.reviewedAt && endedContract(p, ctx) })),
   };
 }
 export type ReviewItem = Awaited<ReturnType<typeof reviewList>>["items"][number];
@@ -203,7 +215,7 @@ export async function reviewItem(tenantId: string, id: string): Promise<ReviewIt
     prisma.payment.findFirst({ where: { id, tenantId, splitFromId: null }, include: INCLUDE }),
     suggestContext(tenantId),
   ]);
-  return p ? { p, state: paymentState(p), assigned: isAssigned(p), suggestion: isAssigned(p) ? null : suggestionFor(p, ctx) } : null;
+  return p ? { p, state: paymentState(p), assigned: isAssigned(p), suggestion: isAssigned(p) ? null : suggestionFor(p, ctx), ended: !p.reviewedAt && endedContract(p, ctx) } : null;
 }
 
 export type RentLease = { id: string; label: string; who: string; rows: (RentRow & { isNew?: boolean })[]; /** Miete und Nebenkosten je Monat laut Sollstellung */ due: Record<string, number> };
@@ -294,7 +306,7 @@ export async function reviewDetail(tenantId: string, item: ReviewItem) {
     prisma.propertyPartner.findMany({ where: { tenantId }, select: { id: true, property: { select: { name: true } }, person: { select: { firstName: true, lastName: true } } } }),
     prisma.contractor.findMany({ where: { tenantId, bankName: { not: null } }, select: { name: true, bankName: true } }),
     prisma.account.findMany({ where: { tenantId, type: { in: ["BANK", "KAUTION", "RUECKLAGE"] }, id: { not: p.accountId ?? "" } }, select: { id: true, name: true } }),
-    prisma.contract.findMany({ where: { tenantId, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, iban: true, customerNo: true, contractNo: true, amount: true, accountChoice: true, propertyId: true } }),
+    prisma.contract.findMany({ where: { tenantId, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, iban: true, customerNo: true, contractNo: true, amount: true, accountChoice: true, propertyId: true, endDate: true } }),
     p.expectedAmount != null && !p.expenseRule
       ? prisma.expenseRule.findMany({ where: { tenantId, active: true }, include: { parts: { orderBy: { position: "asc" } } } })
       : Promise.resolve([]),
@@ -333,6 +345,8 @@ export async function reviewDetail(tenantId: string, item: ReviewItem) {
     contracts: contracts.map((c) => ({ id: c.id, label: c.name })),
     contractor: contractors.find((c) => matchesTerms(p, bankTerms(c.bankName)))?.name ?? null,
     suggest: { lines, contractId: contract, ruleText: ruleNumber(p.reference, same.map((x) => x.reference)) },
+    // Zahlung nach dem Ende des (vorgeschlagenen) Vertrags
+    contractEnded: byContract?.endDate && byContract.endDate < p.date ? { name: byContract.name, end: byContract.endDate } : null,
   };
 }
 export type ReviewDetail = Awaited<ReturnType<typeof reviewDetail>>;

@@ -2774,6 +2774,10 @@
       "past": "As on {date}"
     },
     "deposit": "Deposit",
+    "deviationText": "Expected {expected} ({why}), paid {paid} ({diff})",
+    "part": {"cold": "Cold rent", "cut": "Reduction"},
+    "source": {"rule": "per rule", "past": "sum of the earlier split"},
+    "contractEnded": "Payment after the contract ended: {name} ended on {date}",
     "offRent": "monthly rent {amount}",
     "depositAtLease": "Create the deposit on the lease",
     "bookWaive": "Book, do not pursue remaining {amount}"

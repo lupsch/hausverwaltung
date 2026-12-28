@@ -16,6 +16,7 @@ import { saveExpenseRule, deleteExpenseRule, bookAnnualInvoice } from "@/server/
 import { accountChoice, accountLabel, accountOptions, numbered, type CostAccountLike, type TypeSetting } from "@/lib/cost-account";
 import { KeyInputs } from "@/components/key-inputs";
 import { RuleParts } from "@/components/rule-parts";
+import { cn } from "@/lib/utils";
 import { loadCostTypes } from "@/server/cost-types";
 
 type Rule = Awaited<ReturnType<typeof loadRules>>[number];
@@ -176,7 +177,7 @@ export async function ExpenseRulesCard({ tenantId, currency }: { tenantId: strin
                 const last = lastStats.get(r.id);
                 const cell = (s?: { count: number; sum: number }) => (s ? `${money(s.sum, locale, currency)} (${s.count}×)` : "–");
                 return (
-                  <TableRow key={r.id} className={r.active ? undefined : "opacity-60"}>
+                  <TableRow key={r.id} id={`rule-${r.id}`} className={cn("scroll-mt-20 target:bg-amber-500/10", !r.active && "opacity-60")}>
                     <TableCell className="whitespace-normal font-medium">
                       {r.name}
                       {r.provisional && <Badge variant="outline" className="ml-2">{t("expenseRule.provisionalBadge")}</Badge>}

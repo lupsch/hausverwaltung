@@ -48,7 +48,7 @@ export function monthShare(leaseStart: Date, leaseEnd: Date | null, year: number
 }
 
 /** Bestandteile, die mit dem Vertrag beginnen, gelten schon im (angebrochenen) Einzugsmonat. */
-function fromLeaseStart(components: RentComponentLike[], leaseStart: Date): RentComponentLike[] {
+export function fromLeaseStart<C extends RentComponentLike>(components: C[], leaseStart: Date): C[] {
   return components.map((c) => (c.effectiveDate && c.effectiveDate <= leaseStart ? { ...c, effectiveDate: null } : c));
 }
 
@@ -232,4 +232,22 @@ export function monthCharges(
     { type: "MIETE" as const, amount: minus(cents(warm - nk), cut.amount - cutNk), ...desc("Kaltmiete") },
     { type: "NEBENKOSTEN" as const, amount: minus(cents(nk), cutNk), description: `${NK_PREPAYMENT_DESC}${part}${cutNk > 0 ? cutText : ""}` },
   ].filter((c) => c.amount > 0);
+}
+
+/**
+ * Monatsmiete laut Vertrag in ihren Bestandteilen (Kaltmiete zum Datum, jeder gültige Bestandteil, Minderung),
+ * um eine Abweichung der Zahlung zu erklären. Summe = monthCharges(..., false) im vollen Monat.
+ */
+export function monthParts(
+  lease: { rentCold: unknown; startDate: Date; components: (RentComponentLike & { note?: string | null })[]; adjustments?: RentAdjustmentLike[] },
+  at: Date,
+  total: number,
+): { kind: string; note: string | null; amount: number }[] {
+  const cold = rentColdAt(lease.rentCold, lease.adjustments ?? [], at);
+  const parts = [
+    { kind: "KALTMIETE", note: null, amount: cold },
+    ...fromLeaseStart(lease.components, lease.startDate).filter((c) => componentActive(c, at)).map((c) => ({ kind: c.type, note: c.note ?? null, amount: Number(c.amount) })),
+  ];
+  const rest = Math.round((total - parts.reduce((s, x) => s + x.amount, 0)) * 100) / 100;
+  return Math.abs(rest) >= 0.01 ? [...parts, { kind: "MINDERUNG", note: null, amount: rest }] : parts;
 }

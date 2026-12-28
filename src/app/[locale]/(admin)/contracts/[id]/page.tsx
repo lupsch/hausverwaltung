@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DeleteButton } from "@/components/delete-button";
 import { LinkedDocs } from "@/components/document-dialog";
+import { DocumentPreview } from "@/components/document-preview";
 import { NoteCards, NoteDialog } from "@/components/notes";
 import { ContractDialog } from "@/components/contracts";
 import { deleteContract } from "@/server/actions/contracts";
@@ -40,6 +41,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
       rules: { select: { id: true, name: true, expectedAmount: true, active: true } },
       notes: { include: { _count: { select: { documents: true } } }, orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }] },
       _count: { select: { documents: true } },
+      documents: { orderBy: { createdAt: "desc" }, take: 20, select: { id: true, name: true, mime: true, createdAt: true } },
     },
   });
   if (!c) notFound();
@@ -198,18 +200,37 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
               <CardTitle className="text-base">{t("documents.title")}</CardTitle>
               <LinkedDocs link={`contract:${c.id}`} count={c._count.documents} preset={{ propertyId: c.property?.id ?? null, category: "VERTRAG" }} />
             </CardHeader>
-            {c.rules.length > 0 && (
-              <CardContent className="space-y-1 text-sm">
-                <div className="text-xs font-medium text-muted-foreground">{t("expenseRule.title")}</div>
+            {c.documents.length > 0 && (
+              <CardContent className="space-y-1 text-sm" data-testid="contract-documents">
+                {c.documents.map((d) => (
+                  <div key={d.id} className="flex items-baseline justify-between gap-3">
+                    <DocumentPreview id={d.id} name={d.name} mime={d.mime} label={<span className="block max-w-[20rem] truncate">{d.name}</span>} />
+                    <span className="shrink-0 text-xs text-muted-foreground">{date(d.createdAt, df)}</span>
+                  </div>
+                ))}
+                {c._count.documents > c.documents.length && (
+                  <Link href={`/documents?link=${encodeURIComponent(`contract:${c.id}`)}`} className="text-xs text-muted-foreground hover:underline">
+                    {t("documents.linkedCount", { count: c._count.documents })}
+                  </Link>
+                )}
+              </CardContent>
+            )}
+          </Card>
+          {c.rules.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">{t("expenseRule.title")}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-1 text-sm" data-testid="contract-rules">
                 {c.rules.map((r) => (
                   <div key={r.id} className={r.active ? undefined : "opacity-60"}>
-                    {r.name}
+                    <Link href={`/finances?tab=recurring#rule-${r.id}`} className="font-medium hover:underline">{r.name}</Link>
                     {r.expectedAmount != null && <span className="text-muted-foreground"> · {m(Number(r.expectedAmount))}</span>}
                   </div>
                 ))}
               </CardContent>
-            )}
-          </Card>
+            </Card>
+          )}
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import { getTenantCurrency } from "@/lib/tenant-currency";
-import { ArrowLeft, X, Check } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
@@ -24,10 +24,6 @@ import {
   LeaseDialog,
   ComponentDialog,
   ComponentAdjustDialog,
-  AdjustmentDialog,
-  RentIncreaseDialog,
-  RentIncreaseRequestDialog,
-  RentIncreaseAnswerDialog,
   DepositDialog,
   DepositChargesDialog,
   DepositDeductionDialog,
@@ -47,18 +43,14 @@ import { leaseAccount } from "@/lib/lease-account";
 import { NoteCards, NoteDialog } from "@/components/notes";
 import { WohnungsgeberDialog } from "@/components/wohnungsgeber-dialog";
 import { configuredProviders } from "@/server/letters";
-import { capBaseFor, initialRent, requestInfo } from "@/lib/rent-increase-db";
-import { consentDeadlines } from "@/lib/rent-increase";
-import { rentCheckForLease } from "@/server/rent-index";
-import { RentIndexCard } from "@/components/rent-index-check";
+import { initialRent } from "@/lib/rent-increase-db";
+import { RentIncreasePanel } from "@/components/rent-increase-panel";
 import { LeaseHandoversCard, StartChangeDialog } from "@/components/tenant-change";
 import {
   deleteLease,
   deleteRenter,
   deleteOccupancy,
   deleteComponent,
-  deleteAdjustment,
-  applyAdjustment,
   deleteDeposit,
   deleteDepositDeduction,
   deleteReduction,
@@ -133,18 +125,6 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
   const fmt = { locale, currency, df };
   const warm = Number(lease.rentCold) + recurringComponentAmountAt(lease.components, new Date());
 
-  // Mieterhöhung mit Zustimmung (#155): Versandstand/Zugang je Erhöhung, Vorschläge für den Dialog
-  const increases = new Map(
-    (await requestInfo(lease.adjustments)).map((info, i) => [lease.adjustments[i].id, info] as const),
-  );
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  const effectiveGuess = consentDeadlines(new Date(Date.now() + 3 * 86_400_000)).effectiveFrom;
-  const rentSteps = lease.adjustments
-    .filter((a) => a.applied || (a.type === "ZUSTIMMUNG" && a.status === "ZUGESTIMMT"))
-    .map((a) => ({ effectiveDate: a.effectiveDate, newRentCold: Number(a.newRentCold) }));
-  const capBaseGuess = capBaseFor(effectiveGuess, rentSteps, initialRent(Number(lease.rentCold), lease.adjustments));
-  // Vergleichsmiete laut Mietspiegel (Issue 04); null bei Gewerbe, Staffel- oder Indexmiete
-  const rentCheck = await rentCheckForLease(user.tenantId, lease.id);
 
   return (
     <div className="space-y-6">
@@ -492,105 +472,8 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
         </CardContent>
       </Card>
 
-      {rentCheck && <RentIndexCard check={rentCheck} locale={locale} currency={currency} df={df} />}
+      <RentIncreasePanel tenantId={user.tenantId} leaseId={lease.id} />
       <LeaseHandoversCard tenantId={user.tenantId} leaseId={lease.id} df={df} />
-
-      {/* Mietanpassungen */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
-          <CardTitle className="text-base">{t("adjustment.title")}</CardTitle>
-          <div className="flex flex-wrap gap-2">
-            <RentIncreaseDialog
-              leaseId={lease.id}
-              effectiveGuess={iso(effectiveGuess)}
-              capBase={capBaseGuess}
-              capPercent={lease.unit.building.property.rentCapPercent}
-            />
-            <AdjustmentDialog leaseId={lease.id} />
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          {lease.adjustments.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">{t("adjustment.empty")}</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("fields.type")}</TableHead>
-                  <TableHead>{t("adjustment.effectiveDate")}</TableHead>
-                  <TableHead className="text-right">{t("adjustment.newRent")}</TableHead>
-                  <TableHead>{t("leases.status")}</TableHead>
-                  <TableHead className="w-28 text-right">{t("common.actions")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {lease.adjustments.map((a) => {
-                  const inc = a.type === "ZUSTIMMUNG" ? increases.get(a.id) : undefined;
-                  return (
-                  <TableRow key={a.id}>
-                    <TableCell className="whitespace-normal">
-                      {t(`adjustmentType.${a.type}`)}
-                      {a.reason && <div className="max-w-64 truncate text-xs text-muted-foreground" title={a.reason}>{a.reason}</div>}
-                    </TableCell>
-                    <TableCell>
-                      {/* vor der Zustimmung: aus dem Zugang berechnet, sonst der geplante Tag */}
-                      {date(inc?.deadlines && inc.state !== "ZUGESTIMMT" ? inc.deadlines.effectiveFrom : a.effectiveDate, df)}
-                      {inc && !inc.deadlines && <div className="text-xs text-muted-foreground">{t("rentIncrease.planned")}</div>}
-                    </TableCell>
-                    <TableCell className="text-right">{money(Number(a.newRentCold), locale, currency)}</TableCell>
-                    <TableCell className="whitespace-normal">
-                      {inc ? (
-                        <div className="space-y-0.5">
-                          <Badge variant={inc.state === "ABGELEHNT" || inc.state === "KEINE_ANTWORT" ? "destructive" : inc.state === "ZUGESTIMMT" ? "secondary" : "outline"}>
-                            {a.applied ? t("adjustment.applied") : t(`rentIncrease.state.${inc.state}`)}
-                          </Badge>
-                          {inc.channel && <div className="text-xs text-muted-foreground">{t(inc.channel === "EMAIL" ? "rentIncrease.channelEmail" : "rentIncrease.channelLetter")}</div>}
-                          {inc.receivedAt && inc.deadlines && (
-                            <div className="text-xs text-muted-foreground">
-                              {t("rentIncrease.deadlines", {
-                                received: date(inc.receivedAt, df),
-                                until: date(inc.deadlines.considerUntil, df),
-                                from: date(inc.deadlines.effectiveFrom, df),
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <Badge variant={a.applied ? "secondary" : "outline"}>
-                          {a.applied ? t("adjustment.applied") : t("adjustment.planned")}
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center justify-end gap-1">
-                        {inc && inc.state === "ENTWURF" && !inc.channel && <RentIncreaseRequestDialog id={a.id} />}
-                        {inc && !a.applied && (inc.state !== "ENTWURF" || !inc.channel) && (
-                          <RentIncreaseAnswerDialog id={a.id} receivedAt={inc.receivedAt ? iso(inc.receivedAt) : undefined} />
-                        )}
-                        {inc && inc.state === "ENTWURF" && inc.channel && (
-                          <Button variant="ghost" size="sm" render={<Link href={inc.channel === "EMAIL" ? "/communication?box=out" : "/communication?box=letters"} />}>
-                            {t("rentIncrease.openDraft")}
-                          </Button>
-                        )}
-                        {!a.applied && (!inc || inc.state === "ZUGESTIMMT") && (
-                          <form action={applyAdjustment}>
-                            <input type="hidden" name="id" value={a.id} />
-                            <Button type="submit" variant="ghost" size="icon" aria-label={t("adjustment.apply")}>
-                              <Check className="size-4" />
-                            </Button>
-                          </form>
-                        )}
-                        <DeleteButton action={deleteAdjustment} id={a.id} />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
 
       {/* Mietminderung: wirkt auf die monatliche Sollstellung */}
       <Card>
