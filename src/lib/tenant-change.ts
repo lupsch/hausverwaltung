@@ -99,13 +99,13 @@ export const CHECKLIST: ChecklistItem[] = [
   { phase: "KUENDIGUNG", key: "listing", anchor: "received", days: 14 },
   { phase: "AUSZUG", key: "protocolOut", anchor: "moveOut", days: 0 },
   { phase: "AUSZUG", key: "meterSuppliers", anchor: "moveOut", days: 7 },
-  { phase: "AUSZUG", key: "stopCharges", anchor: "moveOut", days: 0 },
+  // Sollstellungen enden mit dem Vertragsende von selbst; offen bleibt nur ein Lastschriftmandat
+  { phase: "AUSZUG", key: "endMandate", anchor: "moveOut", days: 0 },
   { phase: "AUSZUG", key: "newAddress", anchor: "moveOut", days: 0 },
   { phase: "LEERSTAND", key: "renovation", anchor: "moveOut", days: 14 },
   { phase: "EINZUG", key: "contract", anchor: "moveIn", days: -7 },
   { phase: "EINZUG", key: "protocolIn", anchor: "moveIn", days: 0 },
   { phase: "EINZUG", key: "wohnungsgeber", anchor: "moveIn", days: 14 },
-  { phase: "NACHLAUF", key: "statementNote", anchor: "moveOut", days: 30 },
   { phase: "NACHLAUF", key: "depositSettlement", anchor: "moveOut", days: 180 },
 ];
 
@@ -159,6 +159,14 @@ export function parseChecklistRows(v: unknown): TemplateRow[] | null {
     out.push({ key, phase: r.phase, title, anchor: r.anchor, days });
   }
   return out;
+}
+
+/** Punkt nur, wenn der Vormieter ein aktives Lastschriftmandat hat. */
+export const MANDATE_ITEM = "endMandate";
+
+/** Vorlage für einen konkreten Mieterwechsel: Mandatspunkt fällt weg, wenn es nichts zu beenden gibt. */
+export function rowsForChange<T extends { key: string }>(rows: T[], hasMandate: boolean): T[] {
+  return hasMandate ? rows : rows.filter((r) => r.key !== MANDATE_ITEM);
 }
 
 /** Text eines Punkts: Standardpunkt unverändert → übersetzt, sonst der gespeicherte Text ohne „(Einheit)“. */

@@ -194,3 +194,18 @@ describe("Checklisten-Vorlage je Objekt", () => {
     expect(taskLabel({ itemKey: null, title: "Eigenes" }, "EG", t)).toBe("Eigenes");
   });
 });
+
+describe("Checkliste je Mieterwechsel", () => {
+  it("Mandatspunkt nur bei aktivem Lastschriftmandat", async () => {
+    const { rowsForChange, CHECKLIST, MANDATE_ITEM } = await import("./tenant-change");
+    expect(CHECKLIST.some((c) => c.key === MANDATE_ITEM)).toBe(true);
+    expect(rowsForChange(CHECKLIST, true)).toHaveLength(CHECKLIST.length);
+    expect(rowsForChange(CHECKLIST, false).some((c) => c.key === MANDATE_ITEM)).toBe(false);
+  });
+  it("keine Punkte, die die App selbst erledigt", async () => {
+    const { CHECKLIST } = await import("./tenant-change");
+    // Sollstellungen enden mit dem Vertragsende, die Abrechnung teilt nach Vertragszeiträumen
+    expect(CHECKLIST.map((c) => c.key)).not.toContain("stopCharges");
+    expect(CHECKLIST.map((c) => c.key)).not.toContain("statementNote");
+  });
+});

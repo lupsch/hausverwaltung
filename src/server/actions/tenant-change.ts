@@ -11,6 +11,7 @@ import { getDateLocale } from "@/lib/date-locale";
 import type { ActionState } from "@/lib/schemas";
 import {
   checklistRows,
+  rowsForChange,
   parseChecklistRows,
   PHASES,
   type Phase,
@@ -53,6 +54,15 @@ const metersAt = (tenantId: string, unitId: string, at: Date) =>
     orderBy: [{ type: "asc" }, { serialNo: "asc" }],
   });
 
+/** Hat ein Mieter des Vertrags ein aktives Lastschriftmandat? Sonst gibt es beim Auszug keins zu beenden. */
+async function leaseHasMandate(tenantId: string, leaseId: string | null): Promise<boolean> {
+  if (!leaseId) return false;
+  const n = await prisma.sepaMandate.count({
+    where: { tenantId, active: true, person: { renters: { some: { leaseId } } } },
+  });
+  return n > 0;
+}
+
 /** Mieterwechsel starten: Kündigungstermin berechnen, Checkliste als Aufgaben anlegen, optional Vertragsende setzen. */
 export async function startTenantChange(
   _p: ActionState,
@@ -65,7 +75,10 @@ export async function startTenantChange(
     include: { unit: { include: { building: { select: { property: { select: { changeChecklist: true } } } } } } },
   });
   if (!lease) return { error: "Mietvertrag nicht gefunden" };
-  const rows = checklistRows(lease.unit.building.property.changeChecklist, (k) => t(`item.${k}`));
+  const rows = rowsForChange(
+    checklistRows(lease.unit.building.property.changeChecklist, (k) => t(`item.${k}`)),
+    await leaseHasMandate(user.tenantId, lease.id),
+  );
   const received = str(fd.get("noticeReceived"))
     ? day(fd.get("noticeReceived"))
     : null;
@@ -191,9 +204,9 @@ export async function saveChecklistTemplate(_p: ActionState, fd: FormData): Prom
   const user = await requireWriter();
   const property = await prisma.property.findFirst({ where: { id: str(fd.get("propertyId")), tenantId: user.tenantId }, select: { id: true } });
   if (!property) return { error: "Objekt nicht gefunden" };
-  const rows = parseChecklistRows(str(fd.get("rows")));
-  if (!rows) return { error: "Bitte jede Zeile mit Text ausfüllen" };
-  await prisma.property.update({ where: { id: property.id }, data: { changeChecklist: rows as Prisma.InputJsonValue } });
+  const all = parseChecklistRows(str(fd.get("rows")));
+  if (!all) return { error: "Bitte jede Zeile mit Text ausfüllen" };
+  await prisma.property.update({ where: { id: property.id }, data: { changeChecklist: all as Prisma.InputJsonValue } });
   let changed = 0;
   if (fd.get("apply") === "1") {
     const changes = await prisma.tenantChange.findMany({
@@ -201,6 +214,7 @@ export async function saveChecklistTemplate(_p: ActionState, fd: FormData): Prom
       include: { tasks: true, unit: { select: { label: true } } },
     });
     for (const c of changes) {
+      const rows = rowsForChange(all, await leaseHasMandate(user.tenantId, c.oldLeaseId));
       const dates = { received: c.noticeReceived, moveOut: c.moveOut, moveIn: c.moveIn };
       const base = c.createdAt.getTime();
       const ops: Prisma.PrismaPromise<unknown>[] = [];
