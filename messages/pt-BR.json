@@ -418,6 +418,7 @@
     "rhFrom": "A partir de",
     "rhReason": "Motivo",
     "rhCold": "Aluguel líquido",
+    "rhChange": "Variação",
     "rhPrepayment": "Adiantamento",
     "rhWarm": "Aluguel total",
     "rhComponents": "Componentes alterados",
@@ -2766,6 +2767,10 @@
     "off": "desligada"
   },
   "invite": {
+    "previewTitle": "Prévia do e-mail (sem servidor de e-mail)",
+    "to": "Para",
+    "subject": "Assunto",
+    "copyText": "Copiar texto",
     "email": "E-mail",
     "sendReset": "Enviar link de redefinição",
     "resetRequested": "Se existir uma conta com este endereço, um link de redefinição foi enviado. Ele vale por duas horas.",
@@ -2784,13 +2789,13 @@
     "invalid": "Este link é inválido ou expirou.",
     "requestNew": "Solicitar novo link",
     "mailInviteSubject": "Seu acesso em {tenant}",
-    "mailInviteBody": "Olá {name},\n\n{tenant} criou um acesso ao portal do inquilino para você. Defina sua senha por este link:\n\n{link}\n\nO link vale por {days} dias.",
+    "mailInviteBody": "Olá {name},\n\n{tenant} criou um acesso ao portal do inquilino para você. Lá você pode\n- ver seu contrato e o aluguel atual,\n- acompanhar valores em aberto e seus pagamentos,\n- baixar documentos como prestações de contas de despesas,\n- ver seus medidores com o número,\n- comunicar danos e acompanhar o andamento.\n\nDefina sua senha por este link:\n\n{link}\n\nO link vale por {days} dias.",
     "mailResetSubject": "Redefinir senha – {tenant}",
     "mailResetBody": "Olá {name},\n\nuse este link para definir uma nova senha:\n\n{link}\n\nO link vale por duas horas. Se você não solicitou isso, ignore este e-mail."
   },
   "unitYears": {
     "title": "Avaliação anual",
-    "compare": "Unidades comparadas {year}",
+    "compareTitle": "Unidades comparadas",
     "unit": "Unidade",
     "rentDue": "Aluguel devido",
     "rentPaid": "Aluguel pago",

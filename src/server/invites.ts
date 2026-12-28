@@ -48,29 +48,30 @@ export async function findToken(raw: string, now = new Date()) {
 }
 
 /** Link erzeugen und per Mail schicken, wenn SMTP eingerichtet ist. Ohne Mail bleibt der Link zum Weitergeben. */
-export async function sendLoginLink(userId: string, purpose: UserTokenPurpose): Promise<{ link: string; sent: boolean; error?: string }> {
+export type LoginLinkResult = { link: string; sent: boolean; error?: string; to: string; subject: string; body: string };
+
+export async function sendLoginLink(userId: string, purpose: UserTokenPurpose): Promise<LoginLinkResult> {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     select: { id: true, email: true, name: true, locale: true, tenantId: true, tenant: { select: { name: true } } },
   });
   const raw = await issueToken(user.id, purpose);
   const link = `${await appBaseUrl()}/${user.locale}/password/${raw}`;
-  const cfg = await smtpConfig(user.tenantId);
-  if (!isMailerConfigured(cfg)) return { link, sent: false };
   const t = await getTranslations({ locale: user.locale, namespace: "invite" });
   const key = purpose === "INVITE" ? "mailInvite" : "mailReset";
+  const mail = {
+    to: user.email,
+    subject: t(`${key}Subject`, { tenant: user.tenant.name }),
+    body: t(`${key}Body`, { name: user.name, tenant: user.tenant.name, link, days: TOKEN_DAYS.INVITE }),
+  };
+  const cfg = await smtpConfig(user.tenantId);
+  // ohne Mailserver: Mail nur als Vorschau zurückgeben
+  if (!isMailerConfigured(cfg)) return { link, sent: false, ...mail };
   try {
-    await sendMail(
-      {
-        to: user.email,
-        subject: t(`${key}Subject`, { tenant: user.tenant.name }),
-        body: t(`${key}Body`, { name: user.name, tenant: user.tenant.name, link, days: TOKEN_DAYS.INVITE }),
-      },
-      cfg,
-    );
-    return { link, sent: true };
+    await sendMail(mail, cfg);
+    return { link, sent: true, ...mail };
   } catch (e) {
-    return { link, sent: false, error: e instanceof Error ? e.message : String(e) };
+    return { link, sent: false, error: e instanceof Error ? e.message : String(e), ...mail };
   }
 }
 

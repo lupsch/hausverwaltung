@@ -418,6 +418,7 @@
     "rhFrom": "From",
     "rhReason": "Reason",
     "rhCold": "Cold rent",
+    "rhChange": "Change",
     "rhPrepayment": "Prepayment",
     "rhWarm": "Total rent",
     "rhComponents": "Components changed",
@@ -2766,6 +2767,10 @@
     "off": "off"
   },
   "invite": {
+    "previewTitle": "Email preview (no mail server set up)",
+    "to": "To",
+    "subject": "Subject",
+    "copyText": "Copy text",
     "email": "Email",
     "sendReset": "Send reset link",
     "resetRequested": "If an account exists for this address, a reset link is on its way. It is valid for two hours.",
@@ -2784,13 +2789,13 @@
     "invalid": "This link is invalid or has expired.",
     "requestNew": "Request a new link",
     "mailInviteSubject": "Your access at {tenant}",
-    "mailInviteBody": "Hello {name},\n\n{tenant} has set up access to the tenant portal for you. Use this link to set your password:\n\n{link}\n\nThe link is valid for {days} days.",
+    "mailInviteBody": "Hello {name},\n\n{tenant} has set up access to the tenant portal for you. There you can\n- view your lease and current rent,\n- keep track of open amounts and your payments,\n- download documents such as utility statements,\n- see your meters with their numbers,\n- report damage and follow the status of your reports.\n\nUse this link to set your password:\n\n{link}\n\nThe link is valid for {days} days.",
     "mailResetSubject": "Reset password – {tenant}",
     "mailResetBody": "Hello {name},\n\nuse this link to set a new password:\n\n{link}\n\nThe link is valid for two hours. If you did not request this, you can ignore this email."
   },
   "unitYears": {
     "title": "Yearly evaluation",
-    "compare": "Units compared {year}",
+    "compareTitle": "Units compared",
     "unit": "Unit",
     "rentDue": "Rent due",
     "rentPaid": "Rent paid",

@@ -5,6 +5,7 @@ import { money } from "@/lib/format";
 import { compareLabels } from "@/lib/data-table";
 import type { UnitYear } from "@/lib/unit-years";
 import { loadUnitYears } from "@/server/unit-years";
+import { UnitsCompareTable } from "@/components/units-compare-table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -71,51 +72,20 @@ export async function UnitYearsCard({ tenantId, propertyId, unitId, fmt }: { ten
   );
 }
 
-/** Hausakte: Einheiten des Objekts im Vergleich für das letzte volle Jahr. */
+/** Hausakte: Einheiten des Objekts im Vergleich, Jahr wählbar (Standard: Vorjahr). */
 export async function UnitsCompareCard({ tenantId, propertyId, fmt }: { tenantId: string; propertyId: string; fmt: Fmt }) {
   const t = await getTranslations("unitYears");
   const data = await loadUnitYears(tenantId, propertyId);
   if (!data?.size) return null;
   const units = await prisma.unit.findMany({ where: { tenantId, building: { propertyId } }, select: { id: true, label: true } });
-  const year = new Date().getUTCFullYear() - 1;
   const rows = units
-    .map((u) => ({ label: u.label, y: data.get(u.id)?.find((x) => x.year === year) }))
-    .filter((r) => r.y)
+    .map((u) => ({ label: u.label, years: data.get(u.id) ?? [] }))
+    .filter((r) => r.years.length)
     .sort((a, b) => compareLabels(a.label, b.label));
-  if (!rows.length) return null;
-  const cols: (keyof UnitYear)[] = ["rentPaid", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"];
-  return (
-    <Card data-testid="units-compare">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <BarChart3 className="size-4" />
-          {t("compare", { year })}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="overflow-x-auto p-0">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("unit")}</TableHead>
-              {cols.map((c) => (
-                <TableHead key={c} className="text-right">{t(c)}</TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((r) => (
-              <TableRow key={r.label}>
-                <TableCell className="font-medium">{r.label}</TableCell>
-                {cols.map((c) => (
-                  <TableCell key={c} className={`text-right tabular-nums${c === "result" ? " font-medium" : ""}`}>
-                    {cell(c, r.y![c] as number | null, fmt)}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
-  );
+  const years = [...new Set(rows.flatMap((r) => r.years.map((y) => y.year)))].sort((a, b) => b - a);
+  if (!years.length) return null;
+  const current = new Date().getUTCFullYear();
+  const initial = years.includes(current - 1) ? current - 1 : years[0];
+  const labels = Object.fromEntries((["unit", "rentPaid", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const).map((k) => [k, t(k)]));
+  return <UnitsCompareTable title={t("compareTitle")} labels={labels} rows={rows} years={years} initial={initial} fmt={fmt} />;
 }

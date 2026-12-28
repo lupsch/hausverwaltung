@@ -9,7 +9,7 @@ import { MIN_PASSWORD_LENGTH, passwordTooShort } from "@/lib/password";
 import { clientIp, loginBlocked, recordLoginAttempt } from "@/lib/login-limit";
 import { findToken, sendLoginLink } from "@/server/invites";
 
-export type InviteState = { ok?: boolean; error?: string; link?: string; sent?: boolean };
+export type InviteState = { ok?: boolean; error?: string; link?: string; sent?: boolean; mail?: { to: string; subject: string; body: string } };
 
 /** Einladung (erneut) senden; ohne Mail kommt der Link zum Kopieren zurück. */
 export async function resendInvite(_p: InviteState, fd: FormData): Promise<InviteState> {
@@ -19,7 +19,7 @@ export async function resendInvite(_p: InviteState, fd: FormData): Promise<Invit
   if (!target || (target.id !== actor.id && !assignableRoles(actor.role).includes(target.role))) return { error: "Benutzer nicht gefunden." };
   const r = await sendLoginLink(target.id, "INVITE");
   await audit(actor, "UPDATE", "User", target.id, `Einladung ${r.sent ? "gesendet" : "erzeugt"}: ${target.name}`);
-  return { ok: true, link: r.link, sent: r.sent, error: r.error };
+  return { ok: true, link: r.link, sent: r.sent, error: r.error, mail: r.sent ? undefined : { to: r.to, subject: r.subject, body: r.body } };
 }
 
 /** „Passwort vergessen“: antwortet immer gleich, damit sich nicht prüfen lässt, welche Adressen es gibt. */

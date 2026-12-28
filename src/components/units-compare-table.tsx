@@ -1,0 +1,77 @@
+"use client";
+
+import { useState } from "react";
+import { BarChart3 } from "lucide-react";
+import { money } from "@/lib/format";
+import type { UnitYear } from "@/lib/unit-years";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+const COLS = ["rentPaid", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const;
+
+export function UnitsCompareTable({
+  title, labels, rows, years, initial, fmt,
+}: {
+  title: string;
+  labels: Record<string, string>;
+  rows: { label: string; years: UnitYear[] }[];
+  years: number[];
+  initial: number;
+  fmt: { locale: string; currency: string };
+}) {
+  const [year, setYear] = useState(initial);
+  const cell = (k: (typeof COLS)[number], v: number | null) => {
+    if (v == null) return "–";
+    if (k === "vacancyMonths") return String(v).replace(".", ",");
+    if (k === "yieldPct") return `${String(v).replace(".", ",")} %`;
+    return money(v, fmt.locale, fmt.currency);
+  };
+  return (
+    <Card data-testid="units-compare">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <BarChart3 className="size-4" />
+          {title}
+        </CardTitle>
+        <select
+          value={year}
+          onChange={(e) => setYear(Number(e.target.value))}
+          className="h-8 rounded-lg border bg-background px-2 text-sm"
+          aria-label={title}
+          data-testid="units-compare-year"
+        >
+          {years.map((y) => (
+            <option key={y} value={y}>{y}</option>
+          ))}
+        </select>
+      </CardHeader>
+      <CardContent className="overflow-x-auto p-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{labels.unit}</TableHead>
+              {COLS.map((c) => (
+                <TableHead key={c} className="text-right">{labels[c]}</TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((r) => {
+              const y = r.years.find((x) => x.year === year);
+              return (
+                <TableRow key={r.label}>
+                  <TableCell className="font-medium">{r.label}</TableCell>
+                  {COLS.map((c) => (
+                    <TableCell key={c} className={`text-right tabular-nums${c === "result" ? " font-medium" : ""}`}>
+                      {y ? cell(c, y[c] as number | null) : "–"}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  );
+}

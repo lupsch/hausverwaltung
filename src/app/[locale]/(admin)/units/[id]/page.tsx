@@ -6,7 +6,7 @@ import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { NoteCards, NoteDialog } from "@/components/notes";
 import { Link } from "@/i18n/navigation";
-import { money, date, decimal } from "@/lib/format";
+import { money, date, decimal, intlLocale } from "@/lib/format";
 import { rentHistory } from "@/lib/rent-stages";
 import { getDateLocale } from "@/lib/date-locale";
 import { Badge } from "@/components/ui/badge";
@@ -200,17 +200,31 @@ export default async function UnitDetailPage({
                   <TableHead>{t("unitDetail.rhReason")}</TableHead>
                   <TableHead className="text-right">{t("unitDetail.rhCold")}</TableHead>
                   <TableHead className="text-right">€/m²</TableHead>
+                  <TableHead className="text-right">{t("unitDetail.rhChange")}</TableHead>
                   <TableHead className="text-right">{t("unitDetail.rhPrepayment")}</TableHead>
                   <TableHead className="text-right">{t("unitDetail.rhWarm")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {unit.leases.map((l) => {
-                  const stages = rentHistory(l);
+                {(() => {
+                  // Veränderung der Kaltmiete zum zeitlich vorigen Stand, auch über den Mieterwechsel hinweg
                   const area = Number(unit.area);
+                  const flat = unit.leases.flatMap((l) => rentHistory(l).map((st) => ({ key: `${l.id}-${st.from.toISOString()}`, from: st.from, cold: st.cold })));
+                  flat.sort((a, b) => a.from.getTime() - b.from.getTime());
+                  const prev = new Map(flat.map((x, i) => [x.key, i > 0 ? flat[i - 1].cold : null]));
+                  const sqm = (v: number) => new Intl.NumberFormat(intlLocale(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+                  const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${sqm(Math.abs(v))}`;
+                  const change = (key: string, cold: number) => {
+                    const p = prev.get(key);
+                    if (p == null || p <= 0 || Math.abs(cold - p) < 0.005) return "–";
+                    const pct = signed(((cold - p) / p) * 100) + " %";
+                    return area > 0 ? `${pct} · ${signed((cold - p) / area)} €/m²` : pct;
+                  };
+                  return unit.leases.map((l) => {
+                  const stages = rentHistory(l);
                   return [
                     <TableRow key={l.id} className="bg-muted/40 hover:bg-muted/40">
-                      <TableCell colSpan={6} className="font-medium">
+                      <TableCell colSpan={7} className="font-medium">
                         <Link href={`/leases/${l.id}`} className="hover:underline">
                           {l.renters.map((r) => [r.person.lastName, r.person.firstName].filter(Boolean).join(", ")).join("; ") || t("common.none")}
                         </Link>
@@ -226,13 +240,15 @@ export default async function UnitDetailPage({
                           {st.reason === "START" ? t("leases.start") : st.reason === "COMPONENTS" ? t("unitDetail.rhComponents") : t(`adjustmentType.${st.reason}`)}
                         </TableCell>
                         <TableCell className="text-right tabular-nums">{money(st.cold, locale, currency)}</TableCell>
-                        <TableCell className="text-right tabular-nums text-muted-foreground">{area > 0 ? decimal(st.cold / area, locale) : "–"}</TableCell>
+                        <TableCell className="text-right tabular-nums text-muted-foreground">{area > 0 ? sqm(st.cold / area) : "–"}</TableCell>
+                        <TableCell className="text-right tabular-nums text-muted-foreground" data-testid="rh-change">{change(`${l.id}-${st.from.toISOString()}`, st.cold)}</TableCell>
                         <TableCell className="text-right tabular-nums">{money(st.prepayment, locale, currency)}</TableCell>
                         <TableCell className="text-right font-medium tabular-nums">{money(st.warm, locale, currency)}</TableCell>
                       </TableRow>
                     )),
                   ];
-                })}
+                  });
+                })()}
               </TableBody>
             </Table>
           </CardContent>

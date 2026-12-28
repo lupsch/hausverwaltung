@@ -418,6 +418,7 @@
     "rhFrom": "Ab",
     "rhReason": "Anlass",
     "rhCold": "Kaltmiete",
+    "rhChange": "Veränderung",
     "rhPrepayment": "Vorauszahlung",
     "rhWarm": "Warmmiete",
     "rhComponents": "Bestandteile geändert",
@@ -2766,6 +2767,10 @@
     "off": "aus"
   },
   "invite": {
+    "previewTitle": "Mail-Vorschau (kein Mailserver eingerichtet)",
+    "to": "An",
+    "subject": "Betreff",
+    "copyText": "Text kopieren",
     "email": "E-Mail",
     "sendReset": "Link zum Zurücksetzen senden",
     "resetRequested": "Falls es ein Konto mit dieser Adresse gibt, ist ein Link zum Zurücksetzen unterwegs. Er gilt zwei Stunden.",
@@ -2784,13 +2789,13 @@
     "invalid": "Dieser Link ist ungültig oder abgelaufen.",
     "requestNew": "Neuen Link anfordern",
     "mailInviteSubject": "Ihr Zugang bei {tenant}",
-    "mailInviteBody": "Hallo {name},\n\n{tenant} hat für Sie einen Zugang zum Mieterportal eingerichtet. Über diesen Link legen Sie Ihr Passwort fest:\n\n{link}\n\nDer Link gilt {days} Tage.",
+    "mailInviteBody": "Hallo {name},\n\n{tenant} hat für Sie einen Zugang zum Mieterportal eingerichtet. Dort können Sie\n- Ihren Mietvertrag und Ihre aktuelle Miete einsehen,\n- offene Beträge und Ihre Zahlungen nachverfolgen,\n- Dokumente wie Nebenkostenabrechnungen herunterladen,\n- Ihre Zähler mit Zählernummer sehen,\n- Schäden melden und den Stand Ihrer Meldungen verfolgen.\n\nÜber diesen Link legen Sie Ihr Passwort fest:\n\n{link}\n\nDer Link gilt {days} Tage.",
     "mailResetSubject": "Passwort zurücksetzen – {tenant}",
     "mailResetBody": "Hallo {name},\n\nüber diesen Link setzen Sie ein neues Passwort:\n\n{link}\n\nDer Link gilt zwei Stunden. Falls Sie das nicht angefordert haben, können Sie diese Mail ignorieren."
   },
   "unitYears": {
     "title": "Auswertung je Jahr",
-    "compare": "Einheiten im Vergleich {year}",
+    "compareTitle": "Einheiten im Vergleich",
     "unit": "Einheit",
     "rentDue": "Miete Soll",
     "rentPaid": "Miete gezahlt",
