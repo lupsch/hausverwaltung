@@ -7,7 +7,7 @@ import { date, money } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { TabNav } from "@/components/tab-nav";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { DocumentPreview } from "@/components/document-preview";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -87,8 +87,8 @@ export async function LeaseStatements({ tenantId, leaseId, fmt }: { tenantId: st
   const t = await getTranslations();
   const lines = await prisma.statementRunLine.findMany({
     where: { leaseId, run: { tenantId } },
-    select: { id: true, balance: true, flatRate: true, sentAt: true, documentId: true, run: { select: { year: true, propertyId: true } } },
-    orderBy: { run: { year: "desc" } },
+    select: { id: true, balance: true, flatRate: true, sentAt: true, document: { select: { id: true, name: true } }, run: { select: { year: true, propertyId: true, active: true } } },
+    orderBy: [{ run: { year: "desc" } }, { run: { finalizedAt: "desc" } }],
   });
   const m = (n: number) => money(n, fmt.locale, fmt.currency);
   return (
@@ -113,17 +113,15 @@ export async function LeaseStatements({ tenantId, leaseId, fmt }: { tenantId: st
                   <TableRow key={l.id}>
                     <TableCell className="font-medium">
                       <Link href={`/statements?propertyId=${l.run.propertyId}&year=${l.run.year}`} className="hover:underline">{l.run.year}</Link>
+                      {!l.run.active && <Badge variant="outline" className="ml-2">{t("leaseTabs.superseded")}</Badge>}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {l.flatRate ? t("rentComponentType.PAUSCHALE") : `${b >= 0 ? t("leaseTabs.credit") : t("leaseTabs.backpay")} ${m(Math.abs(b))}`}
                     </TableCell>
                     <TableCell>{l.sentAt ? date(l.sentAt, fmt.df) : <Badge variant="outline">{t("leaseTabs.notSent")}</Badge>}</TableCell>
                     <TableCell className="text-right">
-                      {l.documentId && (
-                        <Button variant="ghost" size="sm" render={<a href={`/api/documents/${l.documentId}?inline=1`} target="_blank" rel="noopener noreferrer" />}>
-                          <FileText className="size-4" />
-                          PDF
-                        </Button>
+                      {l.document && (
+                        <DocumentPreview id={l.document.id} name={l.document.name} mime="application/pdf" label={<span className="inline-flex items-center gap-1"><FileText className="size-4" />PDF</span>} />
                       )}
                     </TableCell>
                   </TableRow>

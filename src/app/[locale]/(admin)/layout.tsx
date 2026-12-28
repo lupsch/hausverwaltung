@@ -34,7 +34,8 @@ export default async function AdminLayout({
     prisma.notification.count({ where: { userId: user.id, read: false } }),
     prisma.property.count({ where: { tenantId: user.tenantId, management: "WEG" } }),
   ]);
-  const logoUrl = tenant?.logoKey ? "/api/logo" : undefined;
+  // eigenes Logo auch als Browser-Symbol; der Schlüssel im Link erneuert den Cache nach einem Wechsel
+  const logoUrl = tenant?.logoKey ? `/api/logo?v=${encodeURIComponent(tenant.logoKey.split("/").pop() ?? "")}` : undefined;
   const dtf = new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" });
   const notifItems = notifs.map((n) => ({
     id: n.id,

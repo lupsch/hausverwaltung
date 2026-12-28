@@ -14,6 +14,8 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: "HaVeWa — Hausverwaltung",
   description: "Immobilienverwaltung für Miet- und WEG-Verwaltung",
+  // eigenes Logo des Mandanten, sonst das HaVeWa-Symbol (/api/icon)
+  icons: { icon: "/api/icon", apple: "/api/icon" },
 };
 
 export function generateStaticParams() {

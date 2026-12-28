@@ -1948,6 +1948,7 @@
     "deliveredShort": "Recebido {date}",
     "sentShort": "enviado {date}",
     "notSent": "não enviado",
+    "superseded": "substituída",
     "overview": "Visão anual",
     "statusOpen": "Rascunho",
     "statusFinal": "Finalizado em {date}",

@@ -1948,6 +1948,7 @@
     "deliveredShort": "Zugang {date}",
     "sentShort": "versendet {date}",
     "notSent": "nicht versendet",
+    "superseded": "überholt",
     "overview": "Jahresübersicht",
     "statusOpen": "Entwurf",
     "statusFinal": "Festgeschrieben am {date}",
