@@ -95,17 +95,8 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {/* Mietverlauf ab Vertragsbeginn (#305): Anfangsmiete vor der ersten Anpassung */}
-                <TableRow>
-                  <TableCell className="text-muted-foreground">{t("adjustment.start")}</TableCell>
-                  <TableCell>{date(lease.startDate, df)}</TableCell>
-                  <TableCell className="text-right">
-                    {startRent != null ? money(startRent, locale, currency) : <span className="text-muted-foreground">{t("adjustment.startUnknown")}</span>}
-                  </TableCell>
-                  <TableCell />
-                  <TableCell />
-                </TableRow>
-                {lease.adjustments.map((a) => {
+                {/* neueste zuerst, Vertragsbeginn zuletzt */}
+                {[...lease.adjustments].reverse().map((a) => {
                   const inc = a.type === "ZUSTIMMUNG" ? increases.get(a.id) : undefined;
                   return (
                   <TableRow key={a.id}>
@@ -167,6 +158,16 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
                   </TableRow>
                   );
                 })}
+                {/* Mietverlauf ab Vertragsbeginn (#305): Anfangsmiete vor der ersten Anpassung (unten) */}
+                <TableRow>
+                  <TableCell className="text-muted-foreground">{t("adjustment.start")}</TableCell>
+                  <TableCell>{date(lease.startDate, df)}</TableCell>
+                  <TableCell className="text-right">
+                    {startRent != null ? money(startRent, locale, currency) : <span className="text-muted-foreground">{t("adjustment.startUnknown")}</span>}
+                  </TableCell>
+                  <TableCell />
+                  <TableCell />
+                </TableRow>
               </TableBody>
             </Table>
           )}
