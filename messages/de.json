@@ -17,6 +17,7 @@
     "madeBy": "Entwickelt von"
   },
   "common": {
+    "saveAnyway": "Trotzdem speichern",
     "search": "Suchen",
     "loading": "Lädt…",
     "save": "Speichern",
@@ -558,6 +559,9 @@
     "addNote": "Notiz hinzufügen"
   },
   "leases": {
+    "overlapUntil": "Überschneidet sich mit dem Vertrag von {names} ({from} – {to}).",
+    "overlapOpen": "Überschneidet sich mit dem Vertrag von {names} (seit {from}, unbefristet).",
+    "stepsDropped": "{count, plural, one {# offene Mietstufe} other {# offene Mietstufen}} nach dem Vertragsende {count, plural, one {wird} other {werden}} gelöscht.",
     "prepayNk": "NK-Vorauszahlung / Monat",
     "prepayHk": "Heizkosten-Vorauszahlung / Monat",
     "portalInvite": "Portal-Zugang anlegen",

@@ -12,7 +12,7 @@ import { editPayment, deletePayment } from "@/lib/payment-edit";
 import { costShares } from "@/lib/cost-shares";
 import { servicePeriodError } from "@/lib/billing-period";
 import { syncCostAmount } from "@/lib/cost-booking-db";
-import { dropStepsAfterEnd } from "@/lib/lease-end";
+import { dropStepsAfterEnd, endBeforeStart, END_BEFORE_START, overlappingLeases } from "@/lib/lease-end";
 import { BUILDING_HAS_COSTS, buildingHasCosts, pauseUnitRules } from "@/lib/scope-delete";
 import { sanitizeMailHtml } from "@/server/mail-sanitize";
 import { reductionError, type RentReductionLike } from "@/lib/rent-components";
@@ -170,7 +170,34 @@ function requireWrite(p: ApiPrincipal) {
   if (!roleAllows(p.role, WRITE_ROLES)) throw new ApiWriteError("Keine Schreibberechtigung", 403);
 }
 
-const PROPERTY_NULLABLE = ["purchasePrice", "purchaseCosts", "purchaseDate", "buildYear", "afaBasis", "afaStart", "afaRate", "rentBrakeUntil", "landlordId"];
+/** Felder, die ein Teil-Update mit null oder "" leert (normalize und die Schemas verwerfen beides sonst). */
+export const NULLABLE: Record<string, string[]> = {
+  property: ["totalArea", "purchasePrice", "purchaseCosts", "purchaseDate", "buildYear", "afaBasis", "afaStart", "afaRate", "rentBrakeUntil", "landlordId"],
+  loan: ["contractId", "fixedUntil", "note"],
+  unit: ["rooms", "heatingArea", "mea", "wohnlage", "rentIndexAdjust", "rentIndexNote", "compRentSqm", "compRentSource", "compRentDate"],
+  lease: ["endDate", "noticePeriodM", "paymentReference", "note"],
+  person: ["salutation", "email", "phone", "note", "iban", "accountHolder", "address", "birthDate", "birthPlace", "occupation", "idNumber", "idIssuedBy"],
+  contractor: ["email", "phone", "address", "website", "bankName", "note"],
+  insurance: ["policyNo", "startDate", "endDate", "note"],
+  maintenance: ["contractorId", "note"],
+  meeting: ["location", "protocol"],
+  template: ["subject"],
+  appointment: ["end", "location", "note"],
+  task: ["dueDate"],
+  ticket: ["description", "dueDate", "reminderDate", "propertyId", "unitId", "contractorId", "assigneeId"],
+};
+const isEmpty = (v: unknown) => v === null || (typeof v === "string" && !v.trim());
+function clearFields(entity: string, body: Record<string, unknown> | undefined, data: Record<string, unknown>) {
+  for (const k of NULLABLE[entity] ?? []) if (body && k in body && isEmpty(body[k])) data[k] = null;
+}
+
+/** Laufzeit prüfen: Ende nicht vor Beginn; Überschneidung in derselben Einheit nur mit allowOverlap. */
+async function checkLeaseTerm(tenantId: string, l: { unitId: string; startDate: Date; endDate?: Date | null }, body: Record<string, unknown> | undefined, exceptId?: string) {
+  if (endBeforeStart(l.startDate, l.endDate)) throw new ApiWriteError(`endDate: ${END_BEFORE_START}`, 400);
+  if (body?.allowOverlap === true || body?.allowOverlap === "true") return;
+  const hits = await overlappingLeases(tenantId, l.unitId, l.startDate, l.endDate, exceptId);
+  if (hits.length) throw new ApiWriteError(`Überschneidet sich mit Mietvertrag ${hits.map((h) => h.id).join(", ")} derselben Einheit (mit allowOverlap: true trotzdem speichern)`, 409);
+}
 
 // JSON-Werte zu Strings, damit die FormData-orientierten Schemas greifen.
 function normalize(body: Record<string, unknown>, custom: boolean) {
@@ -280,13 +307,14 @@ export async function apiCreate(p: ApiPrincipal, entity: string, body: Record<st
   }
 
   if (def.special === "lease") {
-    const { unitId, personId, ...rest } = data as { unitId: string; personId?: string };
+    const { unitId, personId, ...rest } = data as { unitId: string; personId?: string } & Record<string, unknown>;
     // Mehrere Mieter wie im Web-Formular (#118): personIds zusätzlich zu personId, ohne Duplikate
     const extra = Array.isArray(body?.personIds) ? body.personIds.map(String) : [];
     const personIds = [...new Set([personId, ...extra].filter((v): v is string => !!v))];
     if (!personIds.length) throw new ApiWriteError("personId oder personIds erforderlich", 400);
     if (extra.length && (await db.person.count({ where: { id: { in: personIds }, tenantId } })) !== personIds.length)
       throw new ApiWriteError("personIds: nicht gefunden", 400);
+    await checkLeaseTerm(tenantId, { unitId, startDate: rest.startDate as Date, endDate: rest.endDate as Date | undefined }, body);
     const row = await db.lease.create({
       data: {
         ...rest, tenantId, unitId, ...(customData ? { custom: customData } : {}),
@@ -406,9 +434,7 @@ export async function apiUpdate(p: ApiPrincipal, entity: string, id: string, bod
   if (def.special === "cost" && body && "accountId" in body && !body.accountId) data.accountId = null; // Zuordnung lösen (#203)
   sanitizeHtmlFields(entity, data);
   if ((entity === "cost" || entity === "meter") && body && "buildingId" in body && !body.buildingId) data.buildingId = null; // ganzes Objekt
-  // Objekt: Kaufdaten und Steuerwerte mit null leeren (sonst verwirft normalize den Wert)
-  if (entity === "property") for (const k of PROPERTY_NULLABLE) if (body && k in body && body[k] === null) data[k] = null;
-  if (entity === "loan") for (const k of ["contractId", "fixedUntil", "note"]) if (body && k in body && body[k] === null) data[k] = null;
+  clearFields(entity, body, data);
   await checkRelations(p.tenantId, def.relations, data);
   if (def.special === "costAccount" && "number" in data) await accountNumberFree(p.tenantId, data.number as number | null, id);
   const before = def.special === "cost"
@@ -462,6 +488,11 @@ export async function apiUpdate(p: ApiPrincipal, entity: string, id: string, bod
     if (!where.propertyId && !has("propertyId")) where.propertyId = cur.propertyId;
     Object.assign(data, where);
   }
+  if (def.special === "lease" && ["unitId", "startDate", "endDate"].some((k) => k in data)) {
+    const cur = await db.lease.findFirst({ where: { id, tenantId: p.tenantId }, select: { unitId: true, startDate: true, endDate: true } });
+    if (!cur) throw new ApiWriteError("Nicht gefunden", 404);
+    await checkLeaseTerm(p.tenantId, { ...cur, ...data }, body, id);
+  }
   if (def.special === "measure") {
     for (const k of ["endDate", "component", "contractorId", "ticketId", "note", "spreadYears"]) if (body && k in body && data[k] === undefined) data[k] = null;
     const cur = await db.unitMeasure.findFirst({ where: { id, tenantId: p.tenantId } });
@@ -500,7 +531,7 @@ export async function apiUpdate(p: ApiPrincipal, entity: string, id: string, bod
     if (b) await syncCostAmount(p.tenantId, b.costEntryId);
   }
   if (reductions) await syncReductions(p.tenantId, reductions.leaseId, reductions.before);
-  if (def.special === "lease" && data.endDate) await dropStepsAfterEnd(p.tenantId, id);
+  const droppedSteps = def.special === "lease" && data.endDate ? await dropStepsAfterEnd(p.tenantId, id) : 0;
   if (def.special === "costAccount" && data.costType) {
     await db.$transaction([
       db.costEntry.updateMany({ where: { tenantId: p.tenantId, accountId: id }, data: { type: data.costType } }),
@@ -510,7 +541,7 @@ export async function apiUpdate(p: ApiPrincipal, entity: string, id: string, bod
   }
   const changed = [...Object.keys(data), ...(customData ? ["custom"] : []), ...(shares ? ["unitShares"] : [])];
   await audit(actorOf(p), "UPDATE", def.model[0].toUpperCase() + def.model.slice(1), id, `API: ${changed.join(", ")}`);
-  return { id, updated: 1 };
+  return { id, updated: 1, ...(droppedSteps ? { droppedSteps } : {}) };
 }
 
 const KEY_ONLY_UI = "method: eigene Schlüssel (KEY) lassen sich nur in der Oberfläche zuweisen";
@@ -599,6 +630,7 @@ export async function patchTicket(p: ApiPrincipal, id: string, body: Record<stri
   const parsed = parse(partialOf(S.ticketUpdateSchema), out);
   const data = Object.fromEntries(Object.entries(parsed).filter(([k]) => k in out && k !== "reporterMessage"));
   if ("visitAt" in body && !data.visitAt) data.visitAt = null;
+  clearFields("ticket", body, data);
   const message = parsed.reporterMessage as string | undefined;
   if (!Object.keys(data).length && !message) throw new ApiWriteError("Keine Felder zum Ändern", 400);
   await checkRelations(p.tenantId, REGISTRY.ticket.relations, data);

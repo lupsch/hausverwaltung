@@ -3,7 +3,8 @@
 import type { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { dropStepsAfterEnd } from "@/lib/lease-end";
+import { countStepsAfterEnd, dropStepsAfterEnd, endBeforeStart, END_BEFORE_START } from "@/lib/lease-end";
+import { leaseConfirm } from "@/server/lease-confirm";
 import { keepStartRent } from "@/lib/rent-history";
 import { requireWriter } from "@/lib/rbac";
 import { saveFile } from "@/lib/storage";
@@ -49,6 +50,7 @@ export async function createLease(_p: ActionState, fd: FormData): Promise<Action
   const entries = Object.fromEntries(fd);
   const r = leaseCreateSchema.safeParse(entries);
   if (!r.success) return fail(r.error.issues[0]?.message);
+  if (endBeforeStart(r.data.startDate, r.data.endDate)) return fail(END_BEFORE_START);
 
   // Mehrere Mieter möglich (personIds als Mehrfachfeld); Duplikate entfernen.
   const personIds = [...new Set(fd.getAll("personIds").map(String).filter(Boolean))];
@@ -88,6 +90,8 @@ export async function createLease(_p: ActionState, fd: FormData): Promise<Action
     if (u.file.size > MAX_UPLOAD_BYTES) return fail(`Datei zu groß (max. ${MAX_UPLOAD_MB} MB)`);
     if (!(DOC_CATEGORIES as readonly string[]).includes(u.category)) return fail("Ungültige Kategorie");
   }
+  const confirm = await leaseConfirm(user.tenantId, fd, { overlap: { unitId: unit.id, start: r.data.startDate, end: r.data.endDate ?? null } });
+  if (confirm) return { confirm };
   const stored = await Promise.all(uploads.map(async (u) => ({ ...u, storageKey: await saveFile(Buffer.from(await u.file.arrayBuffer()), u.file.name) })));
 
   // personId (API-Feld) hier verwerfen — das Web-Formular nutzt personIds.
@@ -164,9 +168,21 @@ export async function updateLease(_p: ActionState, fd: FormData): Promise<Action
     select: { id: true },
   });
   if (!unit) return fail("Einheit nicht gefunden");
+  const cur = await prisma.lease.findFirst({ where: { id, tenantId: user.tenantId }, select: { unitId: true, startDate: true, endDate: true } });
+  if (!cur) return fail("Vertrag nicht gefunden");
+  const { startDate: start } = r.data;
+  const end = r.data.endDate ?? null;
+  if (endBeforeStart(start, end)) return fail(END_BEFORE_START);
+  // Überschneidung nur melden, wenn Einheit oder Laufzeit geändert wird
+  const moved = cur.unitId !== unit.id || +cur.startDate !== +start || (cur.endDate?.getTime() ?? null) !== (end?.getTime() ?? null);
+  const confirm = await leaseConfirm(user.tenantId, fd, {
+    overlap: moved ? { unitId: unit.id, start, end, exceptId: id } : undefined,
+    steps: end ? await countStepsAfterEnd(user.tenantId, id, end) : 0,
+  });
+  if (confirm) return { confirm };
   await prisma.lease.updateMany({
     where: { id, tenantId: user.tenantId },
-    data: { ...r.data, custom: pickCustom(Object.fromEntries(fd)) },
+    data: { ...r.data, endDate: end, noticePeriodM: r.data.noticePeriodM ?? null, custom: pickCustom(Object.fromEntries(fd)) },
   });
   if (r.data.endDate) await dropStepsAfterEnd(user.tenantId, id);
   return done();

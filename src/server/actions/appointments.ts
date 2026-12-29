@@ -52,7 +52,10 @@ export async function updateAppointment(_p: ActionState, fd: FormData): Promise<
   if ("error" in links) return { error: links.error };
   await prisma.appointment.update({
     where: { id: appt.id },
-    data: { ...r.data, ...links.where, persons: links.persons, documents: links.documents },
+    data: {
+      ...r.data, end: r.data.end ?? null, location: r.data.location ?? null, note: r.data.note ?? null,
+      ...links.where, persons: links.persons, documents: links.documents,
+    },
   });
   await audit(user, "UPDATE", "Appointment", id, r.data.title);
   revalidatePath("/", "layout");

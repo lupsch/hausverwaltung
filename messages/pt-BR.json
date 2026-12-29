@@ -17,6 +17,7 @@
     "madeBy": "Desenvolvido por"
   },
   "common": {
+    "saveAnyway": "Salvar mesmo assim",
     "search": "Pesquisar",
     "loading": "Carregando…",
     "save": "Salvar",
@@ -558,6 +559,9 @@
     "addNote": "Adicionar nota"
   },
   "leases": {
+    "overlapUntil": "Sobrepõe-se ao contrato de {names} ({from} – {to}).",
+    "overlapOpen": "Sobrepõe-se ao contrato de {names} (desde {from}, sem prazo).",
+    "stepsDropped": "{count, plural, one {# reajuste pendente após o fim do contrato será excluído} other {# reajustes pendentes após o fim do contrato serão excluídos}}.",
     "prepayNk": "Adiantamento de despesas / mês",
     "prepayHk": "Adiantamento de aquecimento / mês",
     "portalInvite": "Criar acesso ao portal",

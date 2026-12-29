@@ -8,7 +8,7 @@ import { parseAccountChoice } from "@/lib/cost-account";
 import { MEASURE_KINDS, MEASURE_TAX } from "@/lib/unit-file";
 
 // notice: Ergebnis des Postausgangs (#79) für die Rückmeldung im Dialog
-export type ActionState = { ok?: boolean; error?: string; notice?: "sent" | "queued" | "draft" | "failed"; info?: string; /** nach Erfolg dorthin wechseln */ href?: string };
+export type ActionState = { ok?: boolean; error?: string; notice?: "sent" | "queued" | "draft" | "failed"; info?: string; /** nach Erfolg dorthin wechseln */ href?: string; /** Rückfrage: nicht gespeichert; erneut mit confirm = diesem Text absenden */ confirm?: string };
 
 const optionalStr = z
   .string()
@@ -27,7 +27,8 @@ const optionalDate = z
   .string()
   .trim()
   .optional()
-  .transform((v) => (v ? new Date(v) : undefined));
+  .transform((v) => (v ? new Date(v) : undefined))
+  .refine((v) => v === undefined || !Number.isNaN(v.getTime()), "Ungültiges Datum");
 
 // Dezimalzahl aus Formular/Import/API: akzeptiert "53.9" und "53,9"
 // (Komma nur, wenn kein Punkt vorkommt, damit "1.000,5" nicht falsch gelesen wird).
