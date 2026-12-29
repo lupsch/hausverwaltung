@@ -1,5 +1,6 @@
 import { loanBalance } from "@/lib/loan";
 import { prisma } from "@/lib/prisma";
+import { plain } from "@/lib/api-model";
 import { chargeOpen } from "@/lib/charge-open";
 import { accountLabel } from "@/lib/cost-account";
 import { contentSnippet } from "@/lib/search-snippet";
@@ -152,7 +153,10 @@ export async function listLeases(tenantId: string) {
     include: {
       unit: { include: { building: { include: { property: { select: { name: true } } } } } },
       renters: { include: { person: { select: { firstName: true, lastName: true } } } },
-      components: { select: { type: true, amount: true, effectiveDate: true, endDate: true } },
+      components: { select: { id: true, type: true, amount: true, effectiveDate: true, endDate: true, note: true } },
+      deposit: { include: { deductions: true } },
+      occupancies: { orderBy: { validFrom: "asc" } },
+      residents: { include: { person: { select: { firstName: true, lastName: true } } } },
       reductions: { orderBy: { from: "asc" } },
       adjustments: { orderBy: { effectiveDate: "asc" } },
     },
@@ -161,15 +165,28 @@ export async function listLeases(tenantId: string) {
   return rows.map((l) => ({
     id: l.id,
     unitId: l.unitId,
+    propertyId: l.unit.building.propertyId,
     property: l.unit.building.property.name,
     unit: l.unit.label,
     personIds: l.renters.map((r) => r.personId),
     tenants: l.renters.map((r) => `${r.person.firstName} ${r.person.lastName}`.trim()),
-    renters: l.renters.map((r) => ({ id: r.id, personId: r.personId, name: `${r.person.firstName} ${r.person.lastName}`.trim() })),
+    renters: l.renters.map((r) => ({ id: r.id, personId: r.personId, name: `${r.person.firstName} ${r.person.lastName}`.trim(), moveIn: day(r.moveIn), moveOut: day(r.moveOut) })),
     rentCold: num(l.rentCold),
     personCount: l.personCount,
     paymentReference: l.paymentReference,
-    components: l.components.map((c) => ({ type: c.type, amount: num(c.amount), effectiveDate: c.effectiveDate ? day(c.effectiveDate) : null, endDate: c.endDate ? day(c.endDate) : null })),
+    components: l.components.map((c) => ({ id: c.id, note: c.note, type: c.type, amount: num(c.amount), effectiveDate: c.effectiveDate ? day(c.effectiveDate) : null, endDate: c.endDate ? day(c.endDate) : null })),
+    // Kaution mit Abzügen, Belegung im Zeitverlauf, Mitbewohner
+    deposit: l.deposit
+      ? {
+          id: l.deposit.id, type: l.deposit.type, amount: num(l.deposit.amount), accountId: l.deposit.accountId, interestRate: num(l.deposit.interestRate),
+          receivedDate: day(l.deposit.receivedDate), returnedDate: day(l.deposit.returnedDate), note: l.deposit.note,
+          deductions: l.deposit.deductions.map((x) => ({ id: x.id, kind: x.kind, label: x.label, amount: num(x.amount) })),
+        }
+      : null,
+    occupancies: l.occupancies.map((o) => ({ id: o.id, validFrom: day(o.validFrom), persons: o.persons, note: o.note })),
+    residents: l.residents.map((r) => ({
+      id: r.id, personId: r.personId, name: r.name ?? (r.person ? `${r.person.firstName} ${r.person.lastName}`.trim() : null), moveIn: day(r.moveIn), moveOut: day(r.moveOut), counted: r.counted, note: r.note,
+    })),
     // Mietminderungen (#265), ändern über Entität rent-reduction
     reductions: l.reductions.map((r) => ({
       id: r.id, from: day(r.from), to: r.to ? day(r.to) : null,
@@ -240,6 +257,7 @@ export async function listOpenItems(tenantId: string) {
       const open = chargeOpen(c);
       return {
         id: c.id,
+        leaseId: c.leaseId,
         type: c.type,
         period: c.period.toISOString().slice(0, 10),
         dueDate: c.dueDate.toISOString().slice(0, 10),
@@ -398,9 +416,9 @@ export async function listCosts(tenantId: string, f: { propertyId?: string; year
   }));
 }
 
-/** Einzelbuchungen einer Kostenposition (#204). */
-export async function listCostBookings(tenantId: string, costId: string) {
-  const rows = await prisma.costBooking.findMany({ where: { tenantId, costEntryId: costId }, orderBy: [{ date: "asc" }, { createdAt: "asc" }] });
+/** Einzelbuchungen einer Kostenposition (#204), ohne costId alle. */
+export async function listCostBookings(tenantId: string, costId?: string) {
+  const rows = await prisma.costBooking.findMany({ where: { tenantId, ...(costId ? { costEntryId: costId } : {}) }, orderBy: [{ date: "asc" }, { createdAt: "asc" }] });
   return rows.map((b) => ({ id: b.id, costEntryId: b.costEntryId, date: day(b.date), amount: num(b.amount), text: b.text, paymentId: b.paymentId, externalId: b.externalId }));
 }
 
@@ -457,7 +475,15 @@ export async function listCharges(tenantId: string) {
 export async function listPayments(tenantId: string) {
   const rows = await prisma.payment.findMany({
     where: { tenantId },
-    include: { account: { select: { name: true } } },
+    include: {
+      account: { select: { name: true } },
+      costEntry: { select: { id: true, amount: true } },
+      costBookings: { select: { id: true, costEntryId: true, amount: true } },
+      measureCosts: { select: { id: true, measureId: true, amount: true } },
+      loanPayment: { select: { id: true, loanId: true, interest: true, principal: true } },
+      partnerEntry: { select: { id: true, partnerId: true, type: true, amount: true } },
+      documents: { select: { id: true } },
+    },
     orderBy: { date: "desc" },
   });
   return rows.map((p) => ({
@@ -476,6 +502,13 @@ export async function listPayments(tenantId: string) {
     note: p.note,
     // Teilbetrag einer aufgeteilten Zahlung (#106, #131)
     splitFromId: p.splitFromId,
+    // woran der Umsatz hängt; nur was vorhanden ist
+    ...(p.costEntry ? { costEntry: plain(p.costEntry) } : {}),
+    ...(p.costBookings.length ? { costBookings: plain(p.costBookings) } : {}),
+    ...(p.measureCosts.length ? { measureCosts: plain(p.measureCosts) } : {}),
+    ...(p.loanPayment ? { loanPayment: plain(p.loanPayment) } : {}),
+    ...(p.partnerEntry ? { partnerEntry: plain(p.partnerEntry) } : {}),
+    ...(p.documents.length ? { documentIds: p.documents.map((d) => d.id) } : {}),
   }));
 }
 

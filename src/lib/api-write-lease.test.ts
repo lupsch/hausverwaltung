@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Prisma } from "@prisma/client";
 
 const db = vi.hoisted(() => {
   const m = () => ({ findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() });
@@ -13,7 +12,7 @@ vi.mock("@/lib/notify", () => ({ notifyUsers: vi.fn(), notifyByEmail: vi.fn() })
 vi.mock("@/server/outbox", () => ({ deliverEmail: vi.fn() }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (k: string) => k }));
 vi.mock("server-only", () => ({}));
-const { apiCreate, apiUpdate, NULLABLE } = await import("./api-write");
+const { apiCreate, apiUpdate } = await import("./api-write");
 
 const p = { userId: "u1", tenantId: "t1", role: "ADMIN" as const, name: "API Bot" };
 const cur = { unitId: "w1", startDate: new Date("2026-01-01"), endDate: new Date("2026-12-31") };
@@ -44,12 +43,10 @@ describe("Felder leeren über API/MCP", () => {
     await apiUpdate(p, "ticket", "k1", { dueDate: null, unitId: null });
     expect(db.ticket.updateMany.mock.calls[0][0].data).toEqual({ dueDate: null, unitId: null });
   });
-  it("nur Spalten, die leer sein dürfen", () => {
-    const model: Record<string, string> = { maintenance: "MaintenanceContract" };
-    for (const [entity, keys] of Object.entries(NULLABLE)) {
-      const m = Prisma.dmmf.datamodel.models.find((x) => x.name === (model[entity] ?? entity[0].toUpperCase() + entity.slice(1)))!;
-      for (const k of keys) expect(m.fields.find((f) => f.name === k)?.isRequired, `${entity}.${k}`).toBe(false);
-    }
+  it("Pflichtfelder lassen sich nicht leeren, unbekannte Felder werden gemeldet", async () => {
+    await expect(apiUpdate(p, "lease", "l1", { startDate: null })).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/startDate/) });
+    await expect(apiUpdate(p, "lease", "l1", { quatsch: 1 })).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/quatsch/) });
+    expect(db.lease.updateMany).not.toHaveBeenCalled();
   });
 });
 
