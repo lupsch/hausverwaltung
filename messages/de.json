@@ -2896,8 +2896,20 @@
     "coldSqm": "Ø Kaltmiete je m²",
     "coldSqmEnd": "Kaltmiete je m² aktuell",
     "coldSqmTab": "Kaltmiete je m²",
-    "staffel": "Staffel ab",
-    "staffelShort": "Staffel",
+    "future": "zukünftig",
+    "possible": "möglich",
+    "vacant": "Leerstand",
+    "reason": {
+      "STAFFEL": "Staffel",
+      "INDEX": "Index",
+      "ZUSTIMMUNG": "Erhöhung",
+      "FREI": "Anpassung",
+      "NEW": "neuer Vertrag"
+    },
+    "limit": {
+      "MIETSPIEGEL": "Mietspiegel",
+      "KAPPUNG": "Kappungsgrenze"
+    },
     "short": {
       "legendAvg": "Ø",
       "legendEnd": "aktuell",

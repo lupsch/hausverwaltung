@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Link } from "@/i18n/navigation";
 import { intlLocale, money } from "@/lib/format";
 import { sqm } from "@/lib/unit-years";
 import { cn } from "@/lib/utils";
@@ -9,9 +10,25 @@ import { cn } from "@/lib/utils";
 // Blau = Wert/positiv, Orange = negativ. Werte stehen zusätzlich als Beschriftung, Tooltip und in der Tabelle darunter.
 const BLUE = "#2563EB";
 const ORANGE = "#E0781E";
-const TEAL = "#0D9488"; // künftige Staffel (Raute; Farbtrio CVD-geprüft, alle Paare)
+const TEAL = "#0D9488"; // künftige Kaltmiete (Raute; Farbtrio CVD-geprüft, alle Paare); mögliche Erhöhung = blauer Ring
 type Fmt = { locale: string; currency: string };
 type Tip = { x: number; y: number; lines: string[] } | null;
+
+export type FutureRent = { date: string; cold: number; sqm: number; reason: string };
+export type PossibleRent = { date: string; cold: number; sqm: number; limit: string };
+export type CompareUnit = { id: string; label: string; tenant: string | null };
+
+const HOVER_TIP = "pointer-events-none absolute z-10 hidden rounded-md border bg-popover px-2 py-1 text-xs font-normal whitespace-nowrap text-popover-foreground shadow-md";
+
+/** Einheit als Link zur Wohnungsakte; Tooltip mit aktuellem Mieter bzw. Leerstand. */
+export function UnitLabel({ unit, vacant, className }: { unit: CompareUnit; vacant: string; className?: string }) {
+  return (
+    <Link href={`/units/${unit.id}`} className={cn("group/unit relative whitespace-nowrap hover:underline", className)} data-testid="compare-unit-link">
+      {unit.label}
+      <span className={cn(HOVER_TIP, "top-1/2 left-full ml-2 -translate-y-1/2 group-hover/unit:block")} data-testid="compare-unit-tip">{unit.tenant ?? vacant}</span>
+    </Link>
+  );
+}
 
 function TipBox({ tip }: { tip: Tip }) {
   if (!tip) return null;
@@ -173,7 +190,7 @@ type CompareValues = Partial<Record<CompareMetric | "coldSqmEnd", number | null>
 export function CompareBars({
   rows, fmt, labels, metric, onMetric,
 }: {
-  rows: { label: string; values: CompareValues; future?: { date: string; cold: number; sqm: number }[] }[];
+  rows: (CompareUnit & { values: CompareValues; future?: FutureRent[]; possible?: PossibleRent | null })[];
   fmt: Fmt;
   labels: Record<string, string>;
   metric: CompareMetric;
@@ -184,7 +201,7 @@ export function CompareBars({
   const dumbbell = metric === "coldSqm";
   const vals = rows.map((r) => r.values[metric] ?? null);
   const ends = rows.map((r) => r.values.coldSqmEnd ?? null);
-  const nums = [...vals, ...(dumbbell ? [...ends, ...rows.flatMap((r) => (r.future ?? []).map((f) => f.sqm))] : [])].filter((v): v is number => v != null);
+  const nums = [...vals, ...(dumbbell ? [...ends, ...rows.flatMap((r) => [...(r.future ?? []).map((f) => f.sqm), r.possible?.sqm ?? null])] : [])].filter((v): v is number => v != null);
   const day = (iso: string) => new Date(iso).toLocaleDateString(intlLocale(fmt.locale), { timeZone: "UTC" });
   // Balken ab der Nulllinie; die Hantel braucht keine Null und nutzt die Spanne der Werte. Achse = gerundete Striche.
   const rawLo = nums.length ? (dumbbell ? Math.min(...nums) : Math.min(0, ...nums)) : 0;
@@ -217,7 +234,10 @@ export function CompareBars({
             <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: ORANGE }} />{labels.legendAvg}</span>
             <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: BLUE }} />{labels.legendEnd}</span>
             {rows.some((r) => r.future?.length) && (
-              <span className="flex items-center gap-1.5"><span className="size-2 rotate-45" style={{ background: TEAL }} />{labels.staffelShort}</span>
+              <span className="flex items-center gap-1.5"><span className="size-2 rotate-45" style={{ background: TEAL }} />{labels.future}</span>
+            )}
+            {rows.some((r) => r.possible) && (
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border-2" style={{ borderColor: BLUE }} />{labels.possible}</span>
             )}
           </div>
         )}
@@ -228,30 +248,34 @@ export function CompareBars({
           if (dumbbell) {
             const e = ends[i];
             const fut = r.future ?? [];
+            const pos = r.possible ?? null;
             const pts = [v, e].filter((x): x is number => x != null);
-            const all = [...pts, ...fut.map((f) => f.sqm)];
+            const all = [...pts, ...fut.map((f) => f.sqm), ...(pos ? [pos.sqm] : [])];
             const text = v != null && e != null && Math.abs(v - e) < 0.005 ? sqm(e, fmt.locale) : [v != null ? `Ø ${sqm(v, fmt.locale)}` : null, e != null ? sqm(e, fmt.locale) : null].filter(Boolean).join(" → ");
             return (
-              <div key={r.label} className="col-span-3 grid grid-cols-subgrid items-center rounded px-2 py-1 text-sm odd:bg-muted/60" data-testid="compare-dumbbell">
-                <span className="whitespace-nowrap text-muted-foreground">{r.label}</span>
+              <div key={r.id} className="col-span-3 grid grid-cols-subgrid items-center rounded px-2 py-1 text-sm odd:bg-muted/60" data-testid="compare-dumbbell">
+                <UnitLabel unit={r} vacant={labels.vacant} className="text-muted-foreground" />
                 <div className="relative h-4">
                   {grid}
                   {all.length > 1 && (
                     <div className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-muted-foreground/40" style={{ left: `${pct(Math.min(...all))}%`, width: `${pct(Math.max(...all)) - pct(Math.min(...all))}%` }} />
                   )}
-                  {fut.length > 0 && (
-                    // eine Raute an der letzten Staffelstufe; alle Stufen im Tooltip (sonst überlappen die Rauten)
-                    <span className="group absolute top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 p-1.5" style={{ left: `${pct(fut[fut.length - 1].sqm)}%` }} data-testid="compare-staffel">
-                      <span className="block size-2.5 rotate-45 ring-2 ring-background" style={{ background: TEAL }} />
-                      <span className="pointer-events-none absolute bottom-full left-1/2 z-10 hidden -translate-x-1/2 rounded-md border bg-popover px-2 py-1 text-xs whitespace-nowrap text-popover-foreground shadow-md group-hover:block">
-                        {fut.map((f) => (
-                          <span key={f.date} className="block tabular-nums">
-                            {labels.staffel} {day(f.date)}: {money(f.cold, fmt.locale, fmt.currency)} · {sqm(f.sqm, fmt.locale)} €/m²
-                          </span>
-                        ))}
+                  {pos && (
+                    <span className="group absolute top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 p-1" style={{ left: `${pct(pos.sqm)}%` }} data-testid="compare-possible">
+                      <span className="block size-3 rounded-full border-2 bg-background" style={{ borderColor: BLUE }} />
+                      <span className={cn(HOVER_TIP, "bottom-full left-1/2 -translate-x-1/2 tabular-nums group-hover:block")}>
+                        {labels.possible} {day(pos.date)}: {money(pos.cold, fmt.locale, fmt.currency)} · {sqm(pos.sqm, fmt.locale)} €/m² ({labels[`limit.${pos.limit}`] ?? pos.limit})
                       </span>
                     </span>
                   )}
+                  {fut.map((f) => (
+                    <span key={`${f.date}-${f.reason}`} className="group absolute top-1/2 z-[2] -translate-x-1/2 -translate-y-1/2 p-1" style={{ left: `${pct(f.sqm)}%` }} data-testid="compare-future">
+                      <span className="block size-2.5 rotate-45 ring-2 ring-background" style={{ background: TEAL }} />
+                      <span className={cn(HOVER_TIP, "bottom-full left-1/2 -translate-x-1/2 tabular-nums group-hover:block")}>
+                        {day(f.date)}: {money(f.cold, fmt.locale, fmt.currency)} · {sqm(f.sqm, fmt.locale)} €/m² ({labels[`reason.${f.reason}`] ?? f.reason})
+                      </span>
+                    </span>
+                  ))}
                   {v != null && <span title={`${labels.coldSqm}: ${sqm(v, fmt.locale)} €/m²`} className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-background" style={{ left: `${pct(v)}%`, background: ORANGE }} />}
                   {e != null && <span title={`${labels.coldSqmEnd}: ${sqm(e, fmt.locale)} €/m²`} className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-background" style={{ left: `${pct(e)}%`, background: BLUE }} />}
                 </div>
@@ -261,8 +285,8 @@ export function CompareBars({
           }
           const a = v == null ? 0 : pct(Math.min(0, v)), b = v == null ? 0 : pct(Math.max(0, v));
           return (
-            <div key={r.label} className="col-span-3 grid grid-cols-subgrid items-center rounded px-2 py-1 text-sm odd:bg-muted/60" title={v == null ? undefined : `${r.label}: ${fmtV(v)}`}>
-              <span className="whitespace-nowrap text-muted-foreground">{r.label}</span>
+            <div key={r.id} className="col-span-3 grid grid-cols-subgrid items-center rounded px-2 py-1 text-sm odd:bg-muted/60">
+              <UnitLabel unit={r} vacant={labels.vacant} className="text-muted-foreground" />
               <div className="relative h-4">
                 {grid}
                 {lo < 0 && <div className="absolute inset-y-0 w-px bg-border" style={{ left: `${pct(0)}%` }} />}

@@ -2896,8 +2896,20 @@
     "coldSqm": "Avg. base rent per m²",
     "coldSqmEnd": "Cold rent per m² current",
     "coldSqmTab": "Cold rent per m²",
-    "staffel": "Step rent from",
-    "staffelShort": "Step rent",
+    "future": "future",
+    "possible": "possible",
+    "vacant": "Vacant",
+    "reason": {
+      "STAFFEL": "graduated rent",
+      "INDEX": "index",
+      "ZUSTIMMUNG": "increase",
+      "FREI": "adjustment",
+      "NEW": "new lease"
+    },
+    "limit": {
+      "MIETSPIEGEL": "rent index",
+      "KAPPUNG": "cap limit"
+    },
     "short": {
       "legendAvg": "Ø",
       "legendEnd": "current",

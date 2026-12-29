@@ -2896,8 +2896,20 @@
     "coldSqm": "Aluguel base médio por m²",
     "coldSqmEnd": "Aluguel líquido por m² atual",
     "coldSqmTab": "Aluguel líquido por m²",
-    "staffel": "Escalonamento a partir de",
-    "staffelShort": "Escalonamento",
+    "future": "futuro",
+    "possible": "possível",
+    "vacant": "Vago",
+    "reason": {
+      "STAFFEL": "aluguel escalonado",
+      "INDEX": "índice",
+      "ZUSTIMMUNG": "aumento",
+      "FREI": "ajuste",
+      "NEW": "novo contrato"
+    },
+    "limit": {
+      "MIETSPIEGEL": "tabela de aluguéis",
+      "KAPPUNG": "limite de aumento"
+    },
     "short": {
       "legendAvg": "Ø",
       "legendEnd": "atual",

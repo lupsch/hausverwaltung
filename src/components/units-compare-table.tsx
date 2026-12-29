@@ -5,7 +5,7 @@ import { BarChart3 } from "lucide-react";
 import { money } from "@/lib/format";
 import { sqm, type UnitYear } from "@/lib/unit-years";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CompareBars, type CompareMetric } from "@/components/unit-charts";
+import { CompareBars, UnitLabel, type CompareMetric, type CompareUnit, type FutureRent, type PossibleRent } from "@/components/unit-charts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const COLS = ["rentPaid", "coldSqmEnd", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const;
@@ -15,7 +15,7 @@ export function UnitsCompareTable({
 }: {
   title: string;
   labels: Record<string, string>;
-  rows: { label: string; years: UnitYear[]; future: { date: string; cold: number; sqm: number }[] }[];
+  rows: (CompareUnit & { years: UnitYear[]; future: FutureRent[]; possible: PossibleRent | null })[];
   years: number[];
   initial: number;
   fmt: { locale: string; currency: string };
@@ -52,7 +52,7 @@ export function UnitsCompareTable({
         <CompareBars
           rows={rows.map((r) => {
             const y = r.years.find((x) => x.year === year);
-            return { label: r.label, future: r.future, values: y ? { result: y.result, rentPaid: y.rentPaid, coldSqm: y.coldSqm, coldSqmEnd: y.coldSqmEnd, yieldPct: y.yieldPct, vacancyMonths: y.vacancyMonths } : {} };
+            return { id: r.id, label: r.label, tenant: r.tenant, future: r.future, possible: r.possible, values: y ? { result: y.result, rentPaid: y.rentPaid, coldSqm: y.coldSqm, coldSqmEnd: y.coldSqmEnd, yieldPct: y.yieldPct, vacancyMonths: y.vacancyMonths } : {} };
           })}
           fmt={fmt}
           labels={labels}
@@ -72,8 +72,10 @@ export function UnitsCompareTable({
             {rows.map((r) => {
               const y = r.years.find((x) => x.year === year);
               return (
-                <TableRow key={r.label}>
-                  <TableCell className="font-medium">{r.label}</TableCell>
+                <TableRow key={r.id}>
+                  <TableCell className="font-medium">
+                    <UnitLabel unit={r} vacant={labels.vacant} />
+                  </TableCell>
                   {COLS.map((c) => (
                     <TableCell key={c} className={`text-right tabular-nums${c === "result" ? " font-medium" : ""}`}>
                       {y ? cell(c, y[c] as number | null) : "–"}
