@@ -24,6 +24,7 @@ type FieldProps = {
   email?: EditEmail; // Bearbeiten (#244): Entwurf oder fehlgeschlagene Mail vorbelegen
   defaultTo?: string; // vorbelegter Empfänger, z. B. „Neue Nachricht" am Kontakt (#44)
   defaultSubject?: string;
+  defaultAttach?: Doc[]; // vorausgewählte Anhänge, z. B. „Per E-Mail senden“ am Dokument
   quote?: string; // Antwort: diese Nachricht wird als Zitat vorbelegt
   replyTo?: { kind: "in" | "out"; id: string }; // Vorgänger → gleiche Unterhaltung
 };
@@ -70,7 +71,7 @@ export function EmailCompose({
 }
 
 // Eigene Komponente: CrudDialog baut sie je Öffnen neu auf, die Vorbelegung ist dann aktuell
-function ComposeFields({ persons, documents, templates, email, defaultTo, defaultSubject, quote, replyTo }: FieldProps) {
+function ComposeFields({ persons, documents, templates, email, defaultTo, defaultSubject, defaultAttach, quote, replyTo }: FieldProps) {
   const t = useTranslations();
   const [to, setTo] = useState(email?.toAddress ?? defaultTo ?? "");
   const [subject, setSubject] = useState(email?.subject ?? defaultSubject ?? "");
@@ -78,7 +79,7 @@ function ComposeFields({ persons, documents, templates, email, defaultTo, defaul
   const [initialHtml, setInitialHtml] = useState(email ? (email.html ?? textToHtml(email.body)) : quote ? quoteHtml(quote) : "");
   const [editorKey, setEditorKey] = useState(0);
   // Vorhandene Anhänge zuerst, auch wenn sie nicht mehr unter den neuesten Dokumenten sind
-  const attached = email?.attachments.map((a) => a.document) ?? [];
+  const attached = email?.attachments.map((a) => a.document) ?? defaultAttach ?? [];
   const docs = [...attached, ...documents.filter((d) => !attached.some((a) => a.id === d.id))];
 
   function addPerson(email: string) {

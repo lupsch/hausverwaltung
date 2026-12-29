@@ -33,8 +33,8 @@ import { configuredProviders, letterRecipients, senderLines } from "@/server/let
 
 // Kommunikation (#43): Unterhaltungen (Threads), Posteingang (IMAP-Import),
 // Postausgang und Briefe (#58) auf einer Seite.
-export default async function EmailPage({ searchParams }: { searchParams: Promise<{ box?: string; to?: string }> }) {
-  const { box: sp, to: composeTo } = await searchParams;
+export default async function EmailPage({ searchParams }: { searchParams: Promise<{ box?: string; to?: string; attach?: string }> }) {
+  const { box: sp, to: composeTo, attach } = await searchParams;
   const box = sp === "out" || sp === "in" || sp === "letters" ? sp : "threads";
   const user = await requireUser();
   const canWrite = roleAllows(user.role, WRITE_ROLES);
@@ -110,6 +110,8 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
       ? await Promise.all([attachmentImportOptions(user.tenantId), attachmentDefaults(user.tenantId, inbound.map((m) => m.personId))])
       : [null, new Map()];
   const personOpts = persons.map((p) => ({ id: p.id, label: `${p.firstName} ${p.lastName}`.trim(), email: p.email! }));
+  // „Per E-Mail senden“ am Dokument: neue Mail mit diesem Dokument als Anhang
+  const attachDoc = attach ? await prisma.document.findFirst({ where: { id: attach, tenantId: user.tenantId }, select: { id: true, name: true } }) : null;
   const propertyOpts = properties.map((p) => ({ value: p.id, label: p.name }));
   const configured = isMailerConfigured({
     host: tenant?.smtpHost,
@@ -172,7 +174,7 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
             />
           )}
           {/* ?to=… (Klick auf E-Mail-Adresse in Personen, #159): Entwurf mit Empfänger öffnen */}
-          <EmailCompose persons={personOpts} documents={documents} templates={templates} defaultTo={composeTo} defaultOpen={!!composeTo && canWrite} />
+          <EmailCompose persons={personOpts} documents={documents} templates={templates} defaultTo={composeTo} defaultAttach={attachDoc ? [attachDoc] : undefined} defaultOpen={(!!composeTo || !!attachDoc) && canWrite} />
         </div>
       </div>
 

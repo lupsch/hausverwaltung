@@ -20,6 +20,8 @@ import { RentIncreaseDialog } from "@/components/lease-dialogs";
 import { LimitText, reasonFor, RentIndexDialog } from "@/components/rent-index-check";
 import { deleteRentIndex } from "@/server/actions/rent-index";
 import { rentIncreaseCandidates } from "@/server/rent-index";
+import { activePartners } from "@/server/partners";
+import { PartnerMemoForm } from "@/components/partner-memo-form";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -41,6 +43,13 @@ export default async function RentIncreasesPage() {
     }),
     rentIncreaseCandidates(user.tenantId, now),
   ]);
+  // Vorlage für Gesellschafter nur bei Objekten mit Miteigentümern
+  const propIds = [...new Set(candidates.filter((c) => c.suggestion != null).map((c) => c.lease.unit.building.property.id))];
+  const memoProps = (
+    await Promise.all(propIds.map(async (id) => ((await activePartners(user.tenantId, id, now)).length >= 2 ? id : null)))
+  ).filter((id): id is string => id != null);
+  const memoFor = (c: (typeof candidates)[number]) => (c.suggestion != null && memoProps.includes(c.lease.unit.building.property.id) ? c.lease.unit.building.property.id : null);
+  const propName = (id: string) => candidates.find((c) => c.lease.unit.building.property.id === id)!.lease.unit.building.property.name;
 
   return (
     <div className="space-y-6">
@@ -110,10 +119,17 @@ export default async function RentIncreasesPage() {
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">
             {t("rentIndex.candidates")}
           </CardTitle>
+          {memoProps.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {memoProps.map((id) => (
+                <PartnerMemoForm key={id} propertyId={id} label={memoProps.length > 1 ? t("rentIndex.memoFor", { property: propName(id) }) : t("rentIndex.memo")} />
+              ))}
+            </div>
+          )}
         </CardHeader>
         <CardContent className="p-0">
           {candidates.length + blocked.length === 0 ? (
@@ -124,6 +140,7 @@ export default async function RentIncreasesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  {memoProps.length > 0 && <TableHead className="w-8" />}
                   <TableHead>{t("rentIndex.lease")}</TableHead>
                   <TableHead className="text-right">
                     {t("rentIndex.current")}
@@ -157,6 +174,22 @@ export default async function RentIncreasesPage() {
                     .join(", ");
                   return (
                     <TableRow key={l.id}>
+                      {memoProps.length > 0 && (
+                        <TableCell>
+                          {memoFor(c) && (
+                            <input
+                              type="checkbox"
+                              name="leaseId"
+                              value={l.id}
+                              form={`partner-memo-${memoFor(c)}`}
+                              defaultChecked
+                              aria-label={t("rentIndex.memoPick")}
+                              className="size-4"
+                              data-testid={`memo-pick-${l.id}`}
+                            />
+                          )}
+                        </TableCell>
+                      )}
                       <TableCell className="whitespace-normal">
                         <Link
                           href={`/rent-increases/${l.id}`}
@@ -239,6 +272,7 @@ export default async function RentIncreasesPage() {
                 })}
                 {blocked.map((b) => (
                   <TableRow key={b.lease.id} className="text-muted-foreground" data-testid={`blocked-${b.lease.id}`}>
+                    {memoProps.length > 0 && <TableCell />}
                     <TableCell>
                       <Link href={`/rent-increases/${b.lease.id}`} className="font-medium hover:underline">
                         {b.lease.unit.building.property.name} · {b.lease.unit.label}

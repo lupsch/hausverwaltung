@@ -1,7 +1,7 @@
 import { sortOptions } from "@/lib/data-table";
 import { matchesLedgerCurrency } from "@/lib/currency";
 import { getTenantCurrency } from "@/lib/tenant-currency";
-import { Download, FileText } from "lucide-react";
+import { Download, FileText, Mail } from "lucide-react";
 import { DOCUMENT_CATEGORIES } from "@/lib/schemas";
 import { getTranslations, getLocale } from "next-intl/server";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
@@ -257,6 +257,9 @@ export default async function DocumentsPage({
                           />
                           <Button variant="ghost" size="icon" aria-label={t("documents.download")} render={<a href={`/api/documents/${d.id}`} />}>
                             <Download className="size-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" aria-label={t("documents.sendMail")} title={t("documents.sendMail")} render={<Link href={`/communication?attach=${d.id}`} data-testid="doc-send-mail" />}>
+                            <Mail className="size-4" />
                           </Button>
                           <DeleteButton action={deleteDocument} id={d.id} />
                         </div>

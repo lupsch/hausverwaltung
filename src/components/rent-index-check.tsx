@@ -13,16 +13,17 @@ import { createRentIndex } from "@/server/actions/rent-index";
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Begründungstext für den Vorschlag; null ohne Mietspiegelfeld oder ohne Vorschlag. */
-export function reasonFor(c: RentCheck, locale: string, currency: string) {
-  if (c.manual && c.suggestion != null && c.area > 0)
+/** Begründung für das Verlangen; `newRent` statt des Vorschlags, z. B. für einen späteren Zeitpunkt. */
+export function reasonFor(c: RentCheck, locale: string, currency: string, newRent: number | null = c.suggestion) {
+  if (c.manual && newRent != null && c.area > 0)
     return manualReason({
       manual: c.manual,
       area: c.area,
-      newPerM2: Math.round((c.suggestion / c.area) * 100) / 100,
+      newPerM2: Math.round((newRent / c.area) * 100) / 100,
       fmt: (x) => money(x, locale, currency),
       df: (d) => d.toLocaleDateString("de-DE", { timeZone: "UTC" }),
     });
-  if (!c.index || !c.field || !c.comp || c.suggestion == null || c.area <= 0)
+  if (!c.index || !c.field || !c.comp || newRent == null || c.area <= 0)
     return undefined;
   return rentIndexReason({
     indexName: c.index.name,
@@ -31,7 +32,7 @@ export function reasonFor(c: RentCheck, locale: string, currency: string) {
     traits: c.traits,
     adjustPct: c.adjust,
     perM2: c.comp.perM2,
-    newPerM2: Math.round((c.suggestion / c.area) * 100) / 100,
+    newPerM2: Math.round((newRent / c.area) * 100) / 100,
     fmt: (x) => money(x, locale, currency),
   });
 }

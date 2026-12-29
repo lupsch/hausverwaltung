@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, ExternalLink } from "lucide-react";
+import { Eye, ExternalLink, Mail } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { mimeOf, nativePreview } from "@/lib/preview-mime";
 import { PdfViewer } from "@/components/pdf-viewer";
 import { useTranslations } from "next-intl";
@@ -25,6 +26,11 @@ export function PreviewTitle({ doc }: { doc: PreviewDoc }) {
   return (
     <DialogHeader className="min-w-0 flex-1 flex-row items-center gap-2 pr-8">
       <DialogTitle className="min-w-0 truncate text-sm" title={doc.name}>{doc.name}</DialogTitle>
+      {!doc.attachment && (
+        <Link href={`/communication?attach=${doc.id}`} className="shrink-0 text-muted-foreground hover:text-foreground" aria-label={t("sendMail")} title={t("sendMail")} data-testid="preview-send-mail">
+          <Mail className="size-4" />
+        </Link>
+      )}
       {mime !== "application/pdf" && (
         <a href={fileUrl(doc)} target="_blank" rel="noopener noreferrer" className="shrink-0 text-muted-foreground hover:text-foreground" aria-label={t("openTab")} title={t("openTab")}>
           <ExternalLink className="size-4" />
