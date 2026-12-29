@@ -60,6 +60,7 @@ export function EmailCompose({
       action={fields.email ? updateEmail : createEmail}
       submitLabel={t("email.send")}
       defaultOpen={defaultOpen}
+      wide
       extraActions={
         <Button type="submit" variant="outline" name="intent" value="draft">
           {t("email.saveDraft")}
@@ -148,7 +149,7 @@ function ComposeFields({ persons, documents, templates, email, defaultTo, defaul
       </div>
       <div className="space-y-1.5">
         <label htmlFor="body" className="text-sm font-medium">{t("email.body")}</label>
-        <RichTextEditor key={editorKey} id="body" name="html" initialHtml={initialHtml} />
+        <RichTextEditor key={editorKey} id="body" name="html" initialHtml={initialHtml} tall />
       </div>
 
       <AttachmentPicker docs={docs} attached={attached} label={t("email.attachments")} />

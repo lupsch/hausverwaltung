@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 type Doc = { id: string; name: string };
 
 /**
- * Anhänge für Mail und Brief: angebotene Dokumente zum Anhaken, dazu Suche über alle Dokumente des Mandanten
- * (gefundene werden angehakt in die Liste übernommen). Formularfeld `documentIds`.
+ * Anhänge für Mail und Brief: in der Liste stehen nur gewählte Dokumente. Weitere klappen im Suchfeld auf
+ * (leer: die angebotenen, mit Text: Suche über alle Dokumente des Mandanten). Formularfeld `documentIds`.
  */
 export function AttachmentPicker({ docs, attached = [], pdfOnly = false, label }: { docs: Doc[]; attached?: Doc[]; pdfOnly?: boolean; label: string }) {
   const t = useTranslations("email");
@@ -17,6 +17,7 @@ export function AttachmentPicker({ docs, attached = [], pdfOnly = false, label }
   const [picked, setPicked] = useState<Set<string>>(() => new Set(attached.map((d) => d.id)));
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<(Doc & { hint: string })[]>([]);
+  const [open, setOpen] = useState(false);
   // Formular über geänderte Auswahl informieren (z. B. Pingen-Preis neu rechnen); nicht beim ersten Rendern
   const box = useRef<HTMLDivElement>(null);
   const first = useRef(true);
@@ -27,7 +28,9 @@ export function AttachmentPicker({ docs, attached = [], pdfOnly = false, label }
     }
     box.current?.dispatchEvent(new Event("change", { bubbles: true }));
   }, [picked]);
-  const list = [...attached, ...extra, ...docs].filter((d, i, a) => a.findIndex((x) => x.id === d.id) === i);
+  const list = [...attached, ...extra].filter((d, i, a) => a.findIndex((x) => x.id === d.id) === i);
+  const shown = new Set(list.map((d) => d.id));
+  const offers: (Doc & { hint?: string })[] = q.trim().length >= 2 ? hits : docs.filter((d) => !shown.has(d.id));
 
   useEffect(() => {
     if (q.trim().length < 2) return;
@@ -51,6 +54,7 @@ export function AttachmentPicker({ docs, attached = [], pdfOnly = false, label }
     setPicked((s) => new Set(s).add(d.id));
     setQ("");
     setHits([]);
+    setOpen(false);
   };
   const toggle = (id: string, on: boolean) =>
     setPicked((s) => {
@@ -74,16 +78,25 @@ export function AttachmentPicker({ docs, attached = [], pdfOnly = false, label }
             setQ(e.target.value);
             if (e.target.value.trim().length < 2) setHits([]);
           }}
-          onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+          onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.preventDefault();
+            if (e.key === "Escape" && open) {
+              e.stopPropagation();
+              setOpen(false);
+            }
+          }}
           placeholder={t("attachSearch")}
           className="flex h-9 w-full rounded-lg border border-input bg-transparent pr-3 pl-8 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
           data-testid="attachment-search"
         />
-        {hits.length > 0 && (
+        {open && offers.length > 0 && (
           <ul className="absolute z-50 mt-1 max-h-56 w-full overflow-auto rounded-lg border bg-popover p-1 shadow-md" data-testid="attachment-hits">
-            {hits.map((d) => (
+            {offers.map((d) => (
               <li key={d.id}>
-                <button type="button" onClick={() => add(d)} className="flex w-full flex-col items-start rounded px-2 py-1 text-left text-sm hover:bg-muted">
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => add(d)} className="flex w-full flex-col items-start rounded px-2 py-1 text-left text-sm hover:bg-muted">
                   <span className="truncate">{d.name}</span>
                   {d.hint && <span className="text-xs text-muted-foreground">{d.hint}</span>}
                 </button>

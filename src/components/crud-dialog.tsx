@@ -97,7 +97,7 @@ export function CrudDialog({
         >
           {children}
           {!state.ok && state.error && <p className="text-sm text-destructive">{state.error}</p>}
-          <DialogFooter>
+          <DialogFooter className="sticky -bottom-4 z-10 bg-muted">
             {extraActions}
             <Button type="submit" disabled={pending}>
               {submitLabel ?? t("save")}
