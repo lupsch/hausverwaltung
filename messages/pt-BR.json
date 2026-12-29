@@ -212,7 +212,9 @@
     "tabBank": "Banco",
     "tabLetters": "Cartas",
     "tenantEmail": "E-mail de contato (opcional)",
-    "tenantEmailPlaceholder": "ex.: contato@administradora.com.br"
+    "tenantEmailPlaceholder": "ex.: contato@administradora.com.br",
+    "tabStatements": "Prestação de contas",
+    "letterhead": "Cabeçalho da carta"
   },
   "account": {
     "changePassword": "Alterar senha",

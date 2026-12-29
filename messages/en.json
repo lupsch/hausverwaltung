@@ -212,7 +212,9 @@
     "tabBank": "Bank",
     "tabLetters": "Letters",
     "tenantEmail": "Contact email (optional)",
-    "tenantEmailPlaceholder": "e.g. info@property-management.com"
+    "tenantEmailPlaceholder": "e.g. info@property-management.com",
+    "tabStatements": "Statements",
+    "letterhead": "Letterhead"
   },
   "account": {
     "changePassword": "Change password",

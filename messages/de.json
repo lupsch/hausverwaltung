@@ -210,9 +210,11 @@
     "tenantPhonePlaceholder": "z. B. 030 1234567",
     "tenantAddressHint": "Anschrift, Telefonnummer und Kontakt-E-Mail erscheinen im Briefkopf und auf erzeugten Dokumenten (z. B. Wohnungsgeberbestätigung, Mahnung). Ohne Kontakt-E-Mail steht dort die Absenderadresse aus den E-Mail-Einstellungen.",
     "tabBank": "Bank",
-    "tabLetters": "Briefversand",
+    "tabLetters": "Briefe",
     "tenantEmail": "Kontakt-E-Mail (optional)",
-    "tenantEmailPlaceholder": "z. B. info@hausverwaltung.de"
+    "tenantEmailPlaceholder": "z. B. info@hausverwaltung.de",
+    "tabStatements": "Abrechnung",
+    "letterhead": "Briefkopf"
   },
   "account": {
     "changePassword": "Passwort ändern",
