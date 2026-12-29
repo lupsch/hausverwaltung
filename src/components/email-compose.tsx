@@ -16,7 +16,7 @@ type Doc = { id: string; name: string };
 type Tpl = { id: string; name: string; subject: string | null; body: string };
 type EditEmail = {
   id: string; toAddress: string; cc: string | null; bcc: string | null; subject: string; body: string; html: string | null;
-  attachments: { document: Doc }[];
+  attachments: { name?: string | null; document: Doc }[];
 };
 type FieldProps = {
   persons: Person[];
@@ -81,7 +81,7 @@ function ComposeFields({ persons, documents, templates, email, defaultTo, defaul
   const [initialHtml, setInitialHtml] = useState(email ? (email.html ?? textToHtml(email.body)) : quote ? quoteHtml(quote) : "");
   const [editorKey, setEditorKey] = useState(0);
   // Vorhandene Anhänge zuerst, auch wenn sie nicht mehr unter den neuesten Dokumenten sind
-  const attached = email?.attachments.map((a) => a.document) ?? defaultAttach ?? [];
+  const attached = email?.attachments.map((a) => ({ ...a.document, as: a.name })) ?? defaultAttach ?? [];
   const docs = [...attached, ...documents.filter((d) => !attached.some((a) => a.id === d.id))];
 
   function addPerson(email: string) {
@@ -152,7 +152,7 @@ function ComposeFields({ persons, documents, templates, email, defaultTo, defaul
         <RichTextEditor key={editorKey} id="body" name="html" initialHtml={initialHtml} tall />
       </div>
 
-      <AttachmentPicker docs={docs} attached={attached} label={t("email.attachments")} />
+      <AttachmentPicker docs={docs} attached={attached} renamable label={t("email.attachments")} />
     </>
   );
 }

@@ -22,7 +22,10 @@ const db = vi.hoisted(() => {
       createMany: vi.fn(async ({ data }: { data: typeof S.attachments }) => { S.attachments.push(...data); }),
     },
     // Dokumente mit "fremd" gehören einem anderen Mandanten
-    document: { count: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.filter((x) => !x.startsWith("fremd")).length) },
+    document: {
+      count: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.filter((x) => !x.startsWith("fremd")).length),
+      findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.filter((x) => !x.startsWith("fremd")).map((id) => ({ id, name: `${id}.pdf` }))),
+    },
     tenant: { findUnique: vi.fn(async () => ({ outboxDelayMin: 5 })) },
     $transaction: vi.fn(),
   };
@@ -66,7 +69,7 @@ describe("updateEmail", () => {
     S.rows = [row({ status: "FEHLER", error: "SMTP" })];
     expect(await updateEmail({}, form({ documentIds: ["d2"] }))).toEqual({ ok: true, notice: "draft" });
     expect(S.rows).toEqual([expect.objectContaining({ status: "ENTWURF", error: null, toAddress: "neu@b.de", cc: null, subject: "Neu", html: "<p>Neu</p>", body: "Neu" })]);
-    expect(S.attachments).toEqual([{ emailId: "m1", documentId: "d2" }]);
+    expect(S.attachments).toEqual([{ emailId: "m1", documentId: "d2", name: null }]);
     expect(db.emailMessage.create).not.toHaveBeenCalled();
   });
 

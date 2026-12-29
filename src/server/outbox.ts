@@ -37,7 +37,13 @@ export async function outboxSchedule(tenantId: string): Promise<Date | null> {
  * Entwurf oder fehlgeschlagene Mail ändern (#244), danach wieder Entwurf. documentIds ersetzt die
  * Anhänge, ohne Angabe bleiben sie. Liefert die Fehlermeldung oder null.
  */
-export async function updateEmailDraft(actor: SessionUser, id: string, data: Prisma.EmailMessageUpdateManyMutationInput, documentIds?: string[]): Promise<string | null> {
+export async function updateEmailDraft(
+  actor: SessionUser,
+  id: string,
+  data: Prisma.EmailMessageUpdateManyMutationInput,
+  documentIds?: string[],
+  names?: Map<string, string>, // eigener Dateiname je Dokument nur für diese Mail
+): Promise<string | null> {
   const { tenantId } = actor;
   if (documentIds?.length) {
     const count = await prisma.document.count({ where: { id: { in: documentIds }, tenantId } });
@@ -52,7 +58,7 @@ export async function updateEmailDraft(actor: SessionUser, id: string, data: Pri
     if (!count) return false;
     if (documentIds) {
       await tx.emailAttachment.deleteMany({ where: { emailId: id } });
-      await tx.emailAttachment.createMany({ data: documentIds.map((documentId) => ({ emailId: id, documentId })) });
+      await tx.emailAttachment.createMany({ data: documentIds.map((documentId) => ({ emailId: id, documentId, name: names?.get(documentId) ?? null })) });
     }
     return true;
   });
@@ -77,7 +83,7 @@ export async function deliverEmail(tenantId: string, id: string, actor?: Session
     const attachments: MailAttachment[] = [];
     for (const a of msg.attachments) {
       try {
-        attachments.push({ filename: a.document.name, content: await readFile(a.document.storageKey) });
+        attachments.push({ filename: a.name || a.document.name, content: await readFile(a.document.storageKey) });
       } catch {
         // fehlende Datei überspringen
       }

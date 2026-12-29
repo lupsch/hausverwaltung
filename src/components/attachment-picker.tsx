@@ -11,7 +11,19 @@ type Doc = { id: string; name: string };
  * Anhänge für Mail und Brief: in der Liste stehen nur gewählte Dokumente. Weitere klappen im Suchfeld auf
  * (leer: die angebotenen, mit Text: Suche über alle Dokumente des Mandanten). Formularfeld `documentIds`.
  */
-export function AttachmentPicker({ docs, attached = [], pdfOnly = false, label }: { docs: Doc[]; attached?: Doc[]; pdfOnly?: boolean; label: string }) {
+export function AttachmentPicker({
+  docs,
+  attached = [],
+  pdfOnly = false,
+  renamable = false,
+  label,
+}: {
+  docs: Doc[];
+  attached?: (Doc & { as?: string | null })[]; // as: eigener Dateiname (Mail-Entwurf)
+  pdfOnly?: boolean;
+  renamable?: boolean; // Mail: Dateinamen je Anhang änderbar (Feld `attachName.<id>`)
+  label: string;
+}) {
   const t = useTranslations("email");
   const [extra, setExtra] = useState<Doc[]>([]);
   const [picked, setPicked] = useState<Set<string>>(() => new Set(attached.map((d) => d.id)));
@@ -28,7 +40,7 @@ export function AttachmentPicker({ docs, attached = [], pdfOnly = false, label }
     }
     box.current?.dispatchEvent(new Event("change", { bubbles: true }));
   }, [picked]);
-  const list = [...attached, ...extra].filter((d, i, a) => a.findIndex((x) => x.id === d.id) === i);
+  const list: (Doc & { as?: string | null })[] = [...attached, ...extra].filter((d, i, a) => a.findIndex((x) => x.id === d.id) === i);
   const shown = new Set(list.map((d) => d.id));
   const offers: (Doc & { hint?: string })[] = q.trim().length >= 2 ? hits : docs.filter((d) => !shown.has(d.id));
 
@@ -109,8 +121,21 @@ export function AttachmentPicker({ docs, attached = [], pdfOnly = false, label }
         <div className="max-h-40 space-y-1 overflow-auto rounded-lg border p-2">
           {list.map((d) => (
             <label key={d.id} className={cn("flex items-center gap-2 rounded px-1.5 py-1 text-sm hover:bg-muted")}>
-              <input type="checkbox" name="documentIds" value={d.id} checked={picked.has(d.id)} onChange={(e) => toggle(d.id, e.target.checked)} className="size-4" />
-              <span className="truncate">{d.name}</span>
+              <input type="checkbox" name="documentIds" value={d.id} checked={picked.has(d.id)} onChange={(e) => toggle(d.id, e.target.checked)} className="size-4 shrink-0" />
+              {renamable ? (
+                <input
+                  name={`attachName.${d.id}`}
+                  defaultValue={d.as || d.name}
+                  aria-label={t("attachName")}
+                  title={t("attachName")}
+                  disabled={!picked.has(d.id)}
+                  onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+                  className="h-7 min-w-0 flex-1 rounded border border-transparent bg-transparent px-1.5 text-sm outline-none hover:border-input focus-visible:border-ring disabled:text-muted-foreground"
+                  data-testid="attachment-name"
+                />
+              ) : (
+                <span className="truncate">{d.name}</span>
+              )}
             </label>
           ))}
         </div>

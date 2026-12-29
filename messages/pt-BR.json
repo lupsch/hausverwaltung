@@ -1613,6 +1613,7 @@
     "addPerson": "Adicionar pessoa",
     "attachments": "Anexos (documentos)",
     "attachSearch": "Buscar outro documento …",
+    "attachName": "Nome do arquivo no e-mail",
     "saveToOutbox": "Salvar na caixa de saída",
     "subject": "Assunto",
     "body": "Mensagem",

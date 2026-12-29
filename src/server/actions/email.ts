@@ -15,6 +15,7 @@ import { fileWohnungsgeber, wohnungsgeberPdf } from "@/server/wohnungsgeber";
 import { tenantGreeting } from "@/server/letters";
 import { refIds, threadKey } from "@/lib/inbound";
 import { threadWhere } from "@/lib/threads";
+import { attachmentNames } from "@/lib/mail-attachments";
 
 /**
  * Antwort-Kontext (#43): Vorgänger-Mail (ein- oder ausgehend) → Thread und
@@ -59,11 +60,10 @@ export async function createEmail(_p: ActionState, fd: FormData): Promise<Action
   if ("error" in fields) return fields;
   const { data, docIds } = fields;
 
-  // Angehängte Dokumente (documentId je Checkbox) — auf Mandant prüfen.
-  if (docIds.length) {
-    const count = await prisma.document.count({ where: { id: { in: docIds }, tenantId: user.tenantId } });
-    if (count !== docIds.length) return { error: "Dokument nicht gefunden" };
-  }
+  // Angehängte Dokumente (documentId je Checkbox) — auf Mandant prüfen; Dateiname je Mail änderbar
+  const docs = docIds.length ? await prisma.document.findMany({ where: { id: { in: docIds }, tenantId: user.tenantId }, select: { id: true, name: true } }) : [];
+  if (docs.length !== docIds.length) return { error: "Dokument nicht gefunden" };
+  const names = attachmentNames(fd, docs);
 
   const reply = await replyContext(user.tenantId, String(fd.get("replyKind") ?? ""), String(fd.get("replyId") ?? ""));
   const msg = await prisma.emailMessage.create({
@@ -72,7 +72,7 @@ export async function createEmail(_p: ActionState, fd: FormData): Promise<Action
       ...reply,
       tenantId: user.tenantId,
       status: "ENTWURF",
-      attachments: { create: docIds.map((documentId) => ({ documentId })) },
+      attachments: { create: docIds.map((documentId) => ({ documentId, name: names.get(documentId) ?? null })) },
     },
   });
   await audit(user, "CREATE", "EmailMessage", msg.id, data.subject);
@@ -89,7 +89,8 @@ export async function updateEmail(_p: ActionState, fd: FormData): Promise<Action
   const fields = emailFields(fd);
   if ("error" in fields) return fields;
   const { data, docIds } = fields;
-  const error = await updateEmailDraft(user, id, { ...data, cc: data.cc ?? null, bcc: data.bcc ?? null }, docIds);
+  const docs = docIds.length ? await prisma.document.findMany({ where: { id: { in: docIds }, tenantId: user.tenantId }, select: { id: true, name: true } }) : [];
+  const error = await updateEmailDraft(user, id, { ...data, cc: data.cc ?? null, bcc: data.bcc ?? null }, docIds, attachmentNames(fd, docs));
   if (error) return { error };
   const notice = fd.get("intent") === "draft" ? "draft" : await queueEmails(user.tenantId, [id], user);
   revalidatePath("/", "layout");
