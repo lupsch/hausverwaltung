@@ -1,4 +1,5 @@
 import { Download, FileText, Paperclip, Send } from "lucide-react";
+import { FIXED_TEXT_CATEGORIES } from "@/lib/fixed-texts";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { dateTime } from "@/lib/format";
@@ -24,7 +25,7 @@ export async function CommunicationCard({ tenantId, role, persons, df }: { tenan
   const [items, documents, templates] = await Promise.all([
     communicationWith(tenantId, persons),
     prisma.document.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" }, take: 100, select: { id: true, name: true } }),
-    prisma.template.findMany({ where: { tenantId }, orderBy: [{ category: "asc" }, { name: "asc" }], select: { id: true, name: true, subject: true, body: true } }),
+    prisma.template.findMany({ where: { tenantId, category: { notIn: [...FIXED_TEXT_CATEGORIES] } }, orderBy: [{ category: "asc" }, { name: "asc" }], select: { id: true, name: true, subject: true, body: true } }),
   ]);
   // Anhänge übernehmen (#52), vorbelegt mit Kontakt + Objekt/Einheit (#51)
   const [importOptions, defaults] =

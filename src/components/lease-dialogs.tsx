@@ -1,5 +1,7 @@
 import { Plus, Pencil, CalendarClock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { money } from "@/lib/format";
+import type { Currency } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
 import { CrudDialog } from "@/components/crud-dialog";
 import { TextField, TextAreaField, SelectField, MultiSelectField, CustomFields } from "@/components/form-fields";
@@ -507,7 +509,7 @@ export async function RentIncreaseDialog({
 }
 
 /** Verlangen per E-Mail (über den Postausgang) oder als Brief-Entwurf (#155). */
-export async function RentIncreaseRequestDialog({ id }: { id: string }) {
+export async function RentIncreaseRequestDialog({ id, nk, currency }: { id: string; nk?: { current: number; suggest: number } | null; currency?: Currency }) {
   const t = await getTranslations();
   return (
     <CrudDialog
@@ -527,6 +529,9 @@ export async function RentIncreaseRequestDialog({ id }: { id: string }) {
         ]}
       />
       <p className="text-xs text-muted-foreground">{t("rentIncrease.requestHint")}</p>
+      {nk && (
+        <TextField name="nkNew" label={t("rentIncrease.nkNew", { current: money(nk.current, "de", currency, true), suggest: money(nk.suggest, "de", currency, true) })} type="number" step="0.01" required={false} />
+      )}
     </CrudDialog>
   );
 }

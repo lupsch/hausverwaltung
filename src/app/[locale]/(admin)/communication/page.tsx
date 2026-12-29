@@ -1,4 +1,5 @@
 import { getTranslations, getLocale } from "next-intl/server";
+import { FIXED_TEXT_CATEGORIES } from "@/lib/fixed-texts";
 import { Send, Mail, Paperclip, Reply, Check, CircleDot, FileText, Pause, Pencil } from "lucide-react";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
 import { Link } from "@/i18n/navigation";
@@ -65,7 +66,7 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
     }),
     prisma.property.findMany({ where: { tenantId: user.tenantId }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     prisma.template.findMany({
-      where: { tenantId: user.tenantId },
+      where: { tenantId: user.tenantId, category: { notIn: [...FIXED_TEXT_CATEGORIES] } },
       orderBy: [{ category: "asc" }, { name: "asc" }],
       select: { id: true, name: true, subject: true, body: true },
     }),

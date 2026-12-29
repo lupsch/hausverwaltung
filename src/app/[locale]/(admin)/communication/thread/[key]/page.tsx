@@ -1,4 +1,5 @@
 import { ArrowLeft, Check, Reply, Send } from "lucide-react";
+import { FIXED_TEXT_CATEGORIES } from "@/lib/fixed-texts";
 import { getTranslations, getLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
@@ -44,7 +45,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ key: st
       select: { id: true, name: true },
     }),
     prisma.template.findMany({
-      where: { tenantId: user.tenantId },
+      where: { tenantId: user.tenantId, category: { notIn: [...FIXED_TEXT_CATEGORIES] } },
       orderBy: [{ category: "asc" }, { name: "asc" }],
       select: { id: true, name: true, subject: true, body: true },
     }),

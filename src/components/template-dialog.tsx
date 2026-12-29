@@ -7,10 +7,10 @@ import { RichTextEditor } from "@/components/rich-text-editor";
 import { templateHtml } from "@/lib/mail-html";
 import { createTemplate, updateTemplate } from "@/server/actions/templates";
 
-const CATS = ["ANSCHREIBEN", "ABRECHNUNG", "MAHNUNG", "VERTRAG", "PROTOKOLL", "SONSTIGES"];
+const CATS = ["ANSCHREIBEN", "ABRECHNUNG", "MAHNUNG", "VERTRAG", "PROTOKOLL", "SONSTIGES", "MIETERHOEHUNG", "NK_ANPASSUNG", "GESELLSCHAFTER"];
 
 type TemplateData = {
-  id: string;
+  id?: string; // ohne: Standardtext als neue Vorlage übernehmen
   category: string;
   name: string;
   subject: string | null;
@@ -19,14 +19,14 @@ type TemplateData = {
 
 export async function TemplateDialog({ template }: { template?: TemplateData }) {
   const t = await getTranslations();
-  const edit = !!template;
+  const edit = !!template?.id;
   const catOpts = await getTranslations("templateCategory").then((tt) =>
     CATS.map((k) => ({ value: k, label: tt(k) })),
   );
   return (
     <CrudDialog
       trigger={
-        edit ? (
+        template ? (
           <Button variant="ghost" size="icon" aria-label={t("common.edit")} title={t("common.edit")} data-row-edit="">
             <Pencil className="size-4" />
           </Button>

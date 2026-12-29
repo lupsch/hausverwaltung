@@ -21,6 +21,7 @@ import { LimitText, reasonFor, RentIndexDialog } from "@/components/rent-index-c
 import { deleteRentIndex } from "@/server/actions/rent-index";
 import { rentIncreaseCandidates } from "@/server/rent-index";
 import { activePartners } from "@/server/partners";
+import { memoUnits, memoUnitView } from "@/server/partner-memo-units";
 import { PartnerMemoForm } from "@/components/partner-memo-form";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -49,6 +50,11 @@ export default async function RentIncreasesPage() {
     await Promise.all(propIds.map(async (id) => ((await activePartners(user.tenantId, id, now)).length >= 2 ? id : null)))
   ).filter((id): id is string => id != null);
   const memoFor = (c: (typeof candidates)[number]) => (c.suggestion != null && memoProps.includes(c.lease.unit.building.property.id) ? c.lease.unit.building.property.id : null);
+  const memoViews = new Map(
+    await Promise.all(
+      memoProps.map(async (id) => [id, (await memoUnits(user.tenantId, candidates.filter((c) => memoFor(c) === id), now)).map(memoUnitView)] as const),
+    ),
+  );
   const propName = (id: string) => candidates.find((c) => c.lease.unit.building.property.id === id)!.lease.unit.building.property.name;
 
   return (
@@ -126,7 +132,7 @@ export default async function RentIncreasesPage() {
           {memoProps.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {memoProps.map((id) => (
-                <PartnerMemoForm key={id} propertyId={id} label={memoProps.length > 1 ? t("rentIndex.memoFor", { property: propName(id) }) : t("rentIndex.memo")} />
+                <PartnerMemoForm key={id} propertyId={id} units={memoViews.get(id) ?? []} currency={currency} label={memoProps.length > 1 ? t("rentIndex.memoFor", { property: propName(id) }) : t("rentIndex.memo")} />
               ))}
             </div>
           )}
@@ -179,9 +185,8 @@ export default async function RentIncreasesPage() {
                           {memoFor(c) && (
                             <input
                               type="checkbox"
-                              name="leaseId"
                               value={l.id}
-                              form={`partner-memo-${memoFor(c)}`}
+                              data-memo-property={memoFor(c)}
                               defaultChecked
                               aria-label={t("rentIndex.memoPick")}
                               className="size-4"

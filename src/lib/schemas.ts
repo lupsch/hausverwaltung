@@ -665,7 +665,7 @@ export const acquisitionSchema = z.object({
 });
 
 export const templateSchema = z.object({
-  category: z.enum(["ANSCHREIBEN", "ABRECHNUNG", "MAHNUNG", "VERTRAG", "PROTOKOLL", "SONSTIGES"]),
+  category: z.enum(["ANSCHREIBEN", "ABRECHNUNG", "MAHNUNG", "VERTRAG", "PROTOKOLL", "SONSTIGES", "MIETERHOEHUNG", "NK_ANPASSUNG", "GESELLSCHAFTER"]),
   name: z.string().trim().min(1),
   subject: optionalStr,
   body: z.string().trim().min(1),

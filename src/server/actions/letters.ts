@@ -27,7 +27,10 @@ import { ensureStatementDocs } from "@/server/statement-docs";
 import { money } from "@/lib/format";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { queueEmails } from "@/server/outbox";
-import { lastRentChange, rentIncreaseText, requestTooEarly } from "@/lib/rent-increase";
+import { lastRentChange, requestTooEarly } from "@/lib/rent-increase";
+import { nkContext, renderRentIncrease, rentIncreaseContext } from "@/lib/fixed-texts";
+import { monthlyPrepaymentAt } from "@/lib/rent-components";
+import { fixedText, nkSuggestion } from "@/server/fixed-texts";
 
 // Briefe (#58): erstellen (PDF, DIN 5008), ablegen und per Pingen oder Deutscher Post versenden.
 
@@ -409,6 +412,7 @@ export async function requestRentIncrease(_p: ActionState, fd: FormData): Promis
         include: {
           unit: { include: { building: { include: { property: true } } } },
           renters: { include: { person: { select: { id: true, firstName: true, lastName: true, email: true, salutation: true } } } },
+          components: true,
           adjustments: { where: { OR: [{ applied: true }, { type: "ZUSTIMMUNG", status: "ZUGESTIMMT" }] }, select: { id: true, effectiveDate: true, newRentCold: true } },
         },
       },
@@ -424,15 +428,31 @@ export async function requestRentIncrease(_p: ActionState, fd: FormData): Promis
   const property = lease.unit.building.property;
   const currency = await getTenantCurrency(user.tenantId);
   const renters = lease.renters.map((r) => r.person);
-  const text = rentIncreaseText({
-    names: renters.map((p) => `${p.firstName} ${p.lastName}`.trim()).join(", "),
-    greeting: await tenantGreeting(user.tenantId, renters),
-    unit: lease.unit.label,
-    property: `${property.name}, ${property.street}, ${property.zip} ${property.city}`,
-    oldRent: money(Number(lease.rentCold), "de", currency, true),
-    newRent: money(Number(adj.newRentCold), "de", currency, true),
-    reason: adj.reason ?? "",
-  });
+  const m = (x: number) => money(x, "de", currency, true);
+  // NK-Anpassung (§ 560 Abs. 4 BGB) nur, wenn ein neuer Betrag angegeben ist und er vom heutigen abweicht
+  const nkRaw = str(fd.get("nkNew")).replace(",", ".");
+  const nkNew = nkRaw ? Number(nkRaw) : null;
+  if (nkNew != null && (!Number.isFinite(nkNew) || nkNew < 0)) return { error: "NK-Vorauszahlung ungültig" };
+  const nkOld = monthlyPrepaymentAt(lease.components, now);
+  const nkYear = nkNew != null ? (await nkSuggestion(user.tenantId, [lease.id])).get(lease.id)?.year : null;
+  const [tplRent, tplNk] = await Promise.all([fixedText(user.tenantId, "MIETERHOEHUNG"), fixedText(user.tenantId, "NK_ANPASSUNG")]);
+  const text = renderRentIncrease(
+    tplRent,
+    rentIncreaseContext({
+      greeting: await tenantGreeting(user.tenantId, renters),
+      names: renters.map((p) => `${p.firstName} ${p.lastName}`.trim()).join(", "),
+      unit: lease.unit.label,
+      propertyName: property.name,
+      address: [property.name !== property.street ? property.name : null, property.street, `${property.zip} ${property.city}`].filter(Boolean).join(", "),
+      oldRent: Number(lease.rentCold),
+      newRent: Number(adj.newRentCold),
+      area: lease.unit.area != null ? Number(lease.unit.area) : null,
+      effective: adj.effectiveDate,
+      reason: adj.reason ?? "",
+      money: m,
+    }),
+    nkNew != null && Math.abs(nkNew - nkOld) >= 0.005 ? { tpl: tplNk, ctx: nkContext({ old: nkOld, next: Math.round(nkNew * 100) / 100, from: adj.effectiveDate, year: nkYear, money: m }) } : null,
+  );
   const tenantName = (await prisma.tenant.findUnique({ where: { id: user.tenantId }, select: { name: true } }))?.name ?? "";
   const body = [...text.paragraphs.slice(0, -1), `${text.paragraphs.at(-1)}\n${tenantName}`].join("\n\n");
 

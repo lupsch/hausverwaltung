@@ -178,11 +178,16 @@ export function greetingFromForm(fd: FormData) {
 
 export type LetterDraft = { recipient: string[]; subject: string; body: string; place: string; date: string };
 
-export async function buildLetterPdf(tenantId: string, d: LetterDraft) {
+/** Absender des Mandanten für den Briefkopf: Name, Anschrift, Kontakt, Fußzeile, Kopf ausblenden. */
+export async function letterSender(tenantId: string) {
   const t = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { name: true, address: true, phone: true, email: true, smtpFrom: true, letterFooter: true, letterHideSender: true } });
   const { lines } = senderLines(t?.address);
+  return { name: t?.name ?? "", lines: [...lines, ...tenantContact(t)], footer: t?.letterFooter, hideHead: t?.letterHideSender ?? false };
+}
+
+export async function buildLetterPdf(tenantId: string, d: LetterDraft) {
   return letterPdf({
-    sender: { name: t?.name ?? "", lines: [...lines, ...tenantContact(t)], footer: t?.letterFooter, hideHead: t?.letterHideSender },
+    sender: await letterSender(tenantId),
     recipient: d.recipient.slice(0, MAX_RECIPIENT_LINES),
     place: d.place,
     date: d.date,

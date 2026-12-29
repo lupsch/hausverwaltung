@@ -736,7 +736,9 @@
     "subject": "Betreff",
     "body": "Inhalt",
     "placeholders": "Verfügbare Platzhalter",
-    "bodyHint": "Platzhalter werden beim Einfügen ersetzt. Überschriften, Fett/Kursiv und Listen bleiben in E-Mails und Briefen erhalten."
+    "bodyHint": "Platzhalter werden beim Einfügen ersetzt. Überschriften, Fett/Kursiv und Listen bleiben in E-Mails und Briefen erhalten.",
+    "standard": "Standardtext",
+    "placeholdersFor": "Platzhalter: {category}"
   },
   "templateCategory": {
     "ANSCHREIBEN": "Anschreiben",
@@ -744,7 +746,10 @@
     "MAHNUNG": "Mahnung",
     "VERTRAG": "Vertrag",
     "PROTOKOLL": "Protokoll",
-    "SONSTIGES": "Sonstiges"
+    "SONSTIGES": "Sonstiges",
+    "MIETERHOEHUNG": "Mieterhöhung",
+    "NK_ANPASSUNG": "NK-Anpassung",
+    "GESELLSCHAFTER": "Gesellschafter"
   },
   "insurance": {
     "title": "Versicherungen",
@@ -1973,7 +1978,8 @@
       "ZUGESTIMMT": "Zugestimmt",
       "ABGELEHNT": "Abgelehnt",
       "KEINE_ANTWORT": "Keine Antwort (Frist abgelaufen)"
-    }
+    },
+    "nkNew": "Neue NK-Vorauszahlung (heute {current}, Vorschlag {suggest})"
   },
   "statementRun": {
     "unfinalizeHintSent": "Die versendete Fassung bleibt als „überholt“ erhalten; Sollstellungen und Zahlungen bleiben.",
@@ -2898,8 +2904,6 @@
     "mailResetBody": "Hallo {name},\n\nüber diesen Link setzen Sie ein neues Passwort:\n\n{link}\n\nDer Link gilt zwei Stunden. Falls Sie das nicht angefordert haben, können Sie diese Mail ignorieren."
   },
   "partnerMemo": {
-    "title": "Entscheidungsvorlage Mieterhöhung",
-    "subtitle": "{property} · Stand {date}",
     "avg": "Kaltmiete je m² im Haus (laufende Verträge)",
     "cap": "Kappungsgrenze",
     "capValue": "{pct} % in drei Jahren",
@@ -2924,9 +2928,22 @@
     "partners": "Zustimmung der Gesellschafter",
     "consent": "[  ] ja     [  ] nein",
     "signature": "Datum, Unterschrift",
-    "annex": "Anlage: Entwürfe der Erhöhungsverlangen",
-    "page": "Seite {n} von {of}",
-    "fileName": "Entscheidungsvorlage Mieterhöhung {date}"
+    "fileName": "Entscheidungsvorlage Mieterhöhung {date}",
+    "annex": "Anlagen: Schreiben an die Mieter",
+    "recipient": "An die Gesellschafter",
+    "overview": "Übersicht",
+    "recChosen": "Gewählt: ab {date} auf {rent}.",
+    "recNk": "NK-Vorauszahlung: {old} → {next} ab {date}.",
+    "dlgRent": "Neue Kaltmiete (heute {current}, höchstens {max})",
+    "dlgWhen": "Zeitpunkt",
+    "dlgBest": "Empfehlung: ab {date}",
+    "dlgNow": "Sofort: ab {date}",
+    "dlgNk": "NK-Vorauszahlung anpassen (heute {current})",
+    "dlgDeadline": "Rückmeldung bis",
+    "dlgNote": "Anmerkung an die Gesellschafter",
+    "dlgPath": "Weitere mögliche Erhöhungen zeigen",
+    "dlgCreate": "Vorlage erstellen",
+    "dlgNone": "Keine Einheit ausgewählt."
   },
   "unitYears": {
     "coldSqm": "Ø Kaltmiete je m²",

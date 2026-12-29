@@ -736,7 +736,9 @@
     "subject": "Subject",
     "body": "Body",
     "placeholders": "Available placeholders",
-    "bodyHint": "Placeholders are replaced when the template is used. Headings, bold/italic and lists carry over into emails and letters."
+    "bodyHint": "Placeholders are replaced when the template is used. Headings, bold/italic and lists carry over into emails and letters.",
+    "standard": "Default text",
+    "placeholdersFor": "Placeholders: {category}"
   },
   "templateCategory": {
     "ANSCHREIBEN": "Letter",
@@ -744,7 +746,10 @@
     "MAHNUNG": "Dunning",
     "VERTRAG": "Contract",
     "PROTOKOLL": "Minutes",
-    "SONSTIGES": "Other"
+    "SONSTIGES": "Other",
+    "MIETERHOEHUNG": "Rent increase",
+    "NK_ANPASSUNG": "Service charge adjustment",
+    "GESELLSCHAFTER": "Partners"
   },
   "insurance": {
     "title": "Insurance",
@@ -1973,7 +1978,8 @@
       "ZUGESTIMMT": "Agreed",
       "ABGELEHNT": "Declined",
       "KEINE_ANTWORT": "No answer (deadline passed)"
-    }
+    },
+    "nkNew": "New service charge prepayment (today {current}, suggested {suggest})"
   },
   "statementRun": {
     "unfinalizeHintSent": "The version already sent is kept as “superseded”; charges and payments remain.",
@@ -2898,8 +2904,6 @@
     "mailResetBody": "Hello {name},\n\nuse this link to set a new password:\n\n{link}\n\nThe link is valid for two hours. If you did not request this, you can ignore this email."
   },
   "partnerMemo": {
-    "title": "Decision memo: rent increase",
-    "subtitle": "{property} · as of {date}",
     "avg": "Net rent per m² in the building (running leases)",
     "cap": "Cap limit",
     "capValue": "{pct} % in three years",
@@ -2924,9 +2928,22 @@
     "partners": "Partner approval",
     "consent": "[  ] yes     [  ] no",
     "signature": "Date, signature",
-    "annex": "Annex: draft increase requests",
-    "page": "Page {n} of {of}",
-    "fileName": "Decision memo rent increase {date}"
+    "fileName": "Decision memo rent increase {date}",
+    "annex": "Enclosures: letters to the tenants",
+    "recipient": "To the partners",
+    "overview": "Overview",
+    "recChosen": "Chosen: from {date} to {rent}.",
+    "recNk": "Service charge prepayment: {old} → {next} from {date}.",
+    "dlgRent": "New base rent (today {current}, at most {max})",
+    "dlgWhen": "Timing",
+    "dlgBest": "Recommended: from {date}",
+    "dlgNow": "Immediately: from {date}",
+    "dlgNk": "Adjust service charge prepayment (today {current})",
+    "dlgDeadline": "Reply by",
+    "dlgNote": "Note to the partners",
+    "dlgPath": "Show further possible increases",
+    "dlgCreate": "Create memo",
+    "dlgNone": "No unit selected."
   },
   "unitYears": {
     "coldSqm": "Avg. base rent per m²",

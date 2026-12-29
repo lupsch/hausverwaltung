@@ -9,6 +9,8 @@ import { capBaseFor, initialRent, requestInfo } from "@/lib/rent-increase-db";
 import { consentDeadlines } from "@/lib/rent-increase";
 import { residentialUnit } from "@/lib/rent-history";
 import { rentCheckForLease } from "@/server/rent-index";
+import { monthlyPrepaymentAt } from "@/lib/rent-components";
+import { nkSuggestion } from "@/server/fixed-texts";
 import { RentIndexCard } from "@/components/rent-index-check";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -53,6 +55,11 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
   const capBaseGuess = capBaseFor(effectiveGuess, rentSteps, startRent);
   // Vergleichsmiete laut Mietspiegel (Issue 04); null bei Gewerbe, Staffel- oder Indexmiete
   const rentCheck = ended ? null : await rentCheckForLease(tenantId, lease.id);
+  // NK-Anpassung im Verlangen: nur mit festgeschriebener Abrechnung (§ 560 Abs. 4 BGB), Vorschlag daraus
+  const nkSug = (await nkSuggestion(tenantId, [lease.id])).get(lease.id);
+  const nk = nkSug
+    ? { current: monthlyPrepaymentAt(await prisma.rentComponent.findMany({ where: { leaseId: lease.id, tenantId } }), today), suggest: nkSug.amount }
+    : null;
 
   return (
     <>
@@ -135,7 +142,7 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap items-center justify-end gap-1">
-                        {inc && inc.state === "ENTWURF" && !inc.channel && <RentIncreaseRequestDialog id={a.id} />}
+                        {inc && inc.state === "ENTWURF" && !inc.channel && <RentIncreaseRequestDialog id={a.id} nk={nk} currency={currency} />}
                         {inc && !a.applied && (inc.state !== "ENTWURF" || !inc.channel) && (
                           <RentIncreaseAnswerDialog id={a.id} receivedAt={inc.receivedAt ? iso(inc.receivedAt) : undefined} />
                         )}

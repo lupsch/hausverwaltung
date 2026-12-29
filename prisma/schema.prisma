@@ -46,6 +46,9 @@ enum TemplateCategory {
   VERTRAG
   PROTOKOLL
   SONSTIGES
+  MIETERHOEHUNG // Mieterhöhungsverlangen (fester Text mit Platzhaltern)
+  NK_ANPASSUNG // Anpassung der Betriebskosten-Vorauszahlung (§ 560 Abs. 4 BGB)
+  GESELLSCHAFTER // Anschreiben der Entscheidungsvorlage an die Gesellschafter
 }
 
 // Vorlage/Serienbrief mit Platzhaltern ({{schluessel}}).
