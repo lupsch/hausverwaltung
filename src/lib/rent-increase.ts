@@ -5,12 +5,13 @@ const addMonths = (d: Date, n: number) => utc(d.getUTCFullYear(), d.getUTCMonth(
 
 /**
  * Fristen ab Zugang des Erhöhungsverlangens (§ 558b BGB): Überlegungsfrist bis Ablauf des zweiten
- * Kalendermonats nach Zugang, die neue Miete gilt ab Beginn des dritten Kalendermonats.
+ * Kalendermonats nach Zugang, die neue Miete gilt ab Beginn des dritten Kalendermonats. Ohne Zustimmung
+ * kann bis drei Monate nach Ablauf der Überlegungsfrist auf Zustimmung geklagt werden (Abs. 2).
  */
-export function consentDeadlines(receivedAt: Date): { considerUntil: Date; effectiveFrom: Date } {
+export function consentDeadlines(receivedAt: Date): { considerUntil: Date; effectiveFrom: Date; sueUntil: Date } {
   const y = receivedAt.getUTCFullYear();
   const m = receivedAt.getUTCMonth();
-  return { considerUntil: utc(y, m + 3, 0), effectiveFrom: utc(y, m + 3, 1) };
+  return { considerUntil: utc(y, m + 3, 0), effectiveFrom: utc(y, m + 3, 1), sueUntil: utc(y, m + 6, 0) };
 }
 
 export type RentStep = { effectiveDate: Date; newRentCold: number };

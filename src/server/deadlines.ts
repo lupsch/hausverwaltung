@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { collectDeadlines, type Deadline } from "@/lib/deadlines";
+import { requestInfo } from "@/lib/rent-increase-db";
 
 /** Fristen eines Mandanten im Zeitraum (Kalenderseite und ICS-Abo). Darlehen, Bankzugang und Umsätze nur mit `finance` (Verwaltungsrollen). */
 export async function loadDeadlines(tenantId: string, from: Date, to: Date, finance: boolean): Promise<Deadline[]> {
@@ -33,6 +34,16 @@ export async function loadDeadlines(tenantId: string, from: Date, to: Date, fina
     finance ? prisma.bankLink.findMany({ where: { tenantId, consentValidUntil: range }, select: { id: true, aspspName: true, consentValidUntil: true } }) : [],
     finance ? prisma.payment.findMany({ where: { tenantId, splitFromId: null, flaggedAt: { not: null }, flagDueAt: range }, select: { id: true, counterparty: true, reference: true, flagNote: true, flagDueAt: true } }) : [],
   ]);
+  // offene bzw. abgelehnte Mieterhöhungsverlangen; Fristen ab Zugang (von Hand, E-Mail-Versand oder Zustellung)
+  const requests = await prisma.rentAdjustment.findMany({
+    where: { tenantId, type: "ZUSTIMMUNG", applied: false, status: { in: ["ANGEFRAGT", "ABGELEHNT"] } },
+    select: { id: true, status: true, receivedAt: true, emailId: true, letterId: true, lease: { select: { id: true, unit: { select: { label: true, building: { select: { property: { select: { name: true } } } } } } } } },
+  });
+  const infos = await requestInfo(requests);
+  const rentRequests = requests.flatMap((r, i) => {
+    const d = infos[i].deadlines;
+    return d ? [{ id: r.id, leaseId: r.lease.id, unit: r.lease.unit.label, property: r.lease.unit.building.property.name, status: r.status, considerUntil: d.considerUntil, sueUntil: d.sueUntil }] : [];
+  });
   return collectDeadlines(
     {
       leases: leases.map((l) => ({
@@ -55,6 +66,7 @@ export async function loadDeadlines(tenantId: string, from: Date, to: Date, fina
       }),
       bankLinks: bankLinks.map((b) => ({ id: b.id, bank: b.aspspName, validUntil: b.consentValidUntil })),
       payments: payments.map((p) => ({ id: p.id, title: [p.counterparty || p.reference, p.flagNote].filter(Boolean).join(" · ") || "—", dueAt: p.flagDueAt })),
+      rentRequests,
     },
     from,
     to,

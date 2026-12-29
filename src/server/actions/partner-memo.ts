@@ -20,6 +20,7 @@ import { memoUnits, renterNames } from "@/server/partner-memo-units";
 import { fixedText } from "@/server/fixed-texts";
 import { buildLetterPdf, letterAttachmentDocs, letterRecipients, letterSender, serialLetters, tenantGreeting } from "@/server/letters";
 import { placeAndDate } from "@/server/letter-drafts";
+import { consentFormPdf } from "@/server/consent-form";
 import { queueLetter } from "@/server/outbox";
 import { letterOptionsOf, letterProviderOf } from "@/server/letter-options";
 
@@ -45,6 +46,7 @@ async function buildMemo(user: SessionUser, fd: FormData) {
   const propertyId = String(fd.get("propertyId") ?? "");
   const leaseIds = fd.getAll("leaseId").map(String);
   const showPath = fd.get("showPath") === "on";
+  const consent = fd.get("consent") === "on";
   const note = String(fd.get("note") ?? "").trim();
   const deadlineRaw = String(fd.get("deadline") ?? "").trim();
   const property = await prisma.property.findFirst({ where: { id: propertyId, tenantId: user.tenantId }, select: { id: true, name: true, street: true, zip: true, city: true, rentCapPercent: true } });
@@ -182,7 +184,12 @@ async function buildMemo(user: SessionUser, fd: FormData) {
     const { letters: addr } = serialLetters([persons.map((p) => p.id)], addressees);
     const body = [...text.paragraphs.slice(0, -1), `${text.paragraphs.at(-1) ?? ""}\n${sender.name}`].join("\n\n");
     letters.push(await buildLetterPdf(user.tenantId, { recipient: addr[0]?.recipient ?? [names], subject: text.subject, body, ...pd }));
-    annex.push(`${unit} · ${names}: ${text.subject}`);
+    if (consent)
+      letters.push(await consentFormPdf(user.tenantId, {
+        renterIds: persons.map((p) => p.id), names: persons.map((p) => [p.firstName, p.lastName].filter(Boolean).join(" ")),
+        unit, address, oldRent: m(c.current), newRent: m(rent), effective: day(from), requestDate: day(now),
+      }));
+    annex.push(`${unit} · ${names}: ${text.subject}${consent ? ` ${t("annexConsent")}` : ""}`);
   }
 
   const deadline = /^\d{4}-\d{2}-\d{2}$/.test(deadlineRaw) ? day(new Date(`${deadlineRaw}T00:00:00Z`)) : "";

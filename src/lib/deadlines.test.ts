@@ -112,3 +112,26 @@ describe("collectDeadlines", () => {
     expect(out.map((x) => deadlineGroup(x.kind))).toEqual(["maintenance", "maintenance", "deadline", "deadline", "deadline", "deadline", "deadline"]);
   });
 });
+
+describe("Zustimmung zur Mieterhöhung (§ 558b)", () => {
+  const req = (o: { status: string; considerUntil: Date; sueUntil: Date }) => ({ id: "r1", leaseId: "l1", unit: "EG links", property: "Haus A", ...o });
+  const all = (r: ReturnType<typeof req>) => collectDeadlines({ ...empty, rentRequests: [r] }, d("2000-01-01"), d("2100-01-01")).map((x) => [x.kind, iso(x.date)]);
+  const future = new Date(Date.now() + 40 * 86_400_000);
+  const later = new Date(Date.now() + 130 * 86_400_000);
+  const past = new Date(Date.now() - 10 * 86_400_000);
+  const day = (x: Date) => iso(x);
+
+  it("offen: nur die Zustimmungsfrist, noch keine Klagefrist", () => {
+    expect(all(req({ status: "ANGEFRAGT", considerUntil: future, sueUntil: later }))).toEqual([["CONSENT_DUE", day(future)]]);
+  });
+  it("Frist verstrichen ohne Antwort: Klagefrist statt Zustimmungsfrist", () => {
+    expect(all(req({ status: "ANGEFRAGT", considerUntil: past, sueUntil: later }))).toEqual([["CONSENT_SUE", day(later)]]);
+  });
+  it("abgelehnt: Klagefrist", () => {
+    expect(all(req({ status: "ABGELEHNT", considerUntil: future, sueUntil: later }))).toEqual([["CONSENT_SUE", day(later)]]);
+  });
+  it("Gruppe Fristen", () => {
+    expect(deadlineGroup("CONSENT_DUE")).toBe("deadline");
+    expect(deadlineGroup("CONSENT_SUE")).toBe("deadline");
+  });
+});

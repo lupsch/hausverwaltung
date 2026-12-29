@@ -25,7 +25,7 @@ export const DEFAULT_FIXED_TEXTS: Record<FixedTextCategory, FixedText> = {
     body: [
       "{{mieter.anrede}},",
       "für die von Ihnen gemietete Einheit {{einheit.bezeichnung}} ({{objekt.anschrift}}) beträgt die Nettokaltmiete seit dem {{miete.seit}} unverändert {{miete.alt}} monatlich. " +
-        "Wir bitten Sie, einer Erhöhung der Nettokaltmiete um {{erhoehung.betrag}} ({{erhoehung.prozent}}) auf {{miete.neu}} monatlich nach § 558 BGB zuzustimmen.",
+        "Wir bitten Sie, einer Erhöhung der Nettokaltmiete um {{erhoehung.betrag}} auf {{miete.neu}} monatlich nach § 558 BGB zuzustimmen.",
       "Begründung: {{begruendung}}",
       "Die erhöhte Miete ist ab dem {{wirksam_ab}} zu zahlen, frühestens ab Beginn des dritten Kalendermonats nach Zugang dieses Schreibens. " +
         "Bitte teilen Sie uns Ihre Zustimmung bis zum {{frist_zustimmung}} mit, spätestens bis zum Ablauf des zweiten Kalendermonats nach Zugang (§ 558b BGB).",

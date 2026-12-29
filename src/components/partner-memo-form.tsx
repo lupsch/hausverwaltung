@@ -181,6 +181,10 @@ export function PartnerMemoForm({
                     {t("dlgPath")}
                   </label>
                   <label className="flex items-center gap-2">
+                    <input type="checkbox" name="consent" defaultChecked className="size-4" data-testid="partner-memo-consent" />
+                    {t("dlgConsent")}
+                  </label>
+                  <label className="flex items-center gap-2">
                     <input type="checkbox" name="save" className="size-4" data-testid="partner-memo-save" />
                     {t("dlgSave")}
                   </label>

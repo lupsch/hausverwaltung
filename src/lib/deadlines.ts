@@ -24,7 +24,9 @@ export type DeadlineKind =
   | "LOAN_FIXED"
   | "METER_CALIBRATION"
   | "BANK_CONSENT"
-  | "PAYMENT_REVIEW";
+  | "PAYMENT_REVIEW"
+  | "CONSENT_DUE"
+  | "CONSENT_SUE";
 
 /** So viele Tage vor dem Ablauf der Bankfreigabe steht „Bankzugang erneuern“ im Kalender. */
 export const BANK_CONSENT_LEAD_DAYS = 7;
@@ -73,6 +75,11 @@ export type DeadlineInput = {
   bankLinks?: { id: string; bank: string; validUntil: Date | null }[];
   /** Umsätze „Zur Prüfung“ mit Wiedervorlage */
   payments?: { id: string; title: string; dueAt: Date | null }[];
+  /**
+   * Mieterhöhungsverlangen mit Zugang (§ 558b BGB): offen bis zur Antwort; abgelehnt bzw. ohne Antwort nach
+   * Ablauf der Überlegungsfrist zählt die Klagefrist.
+   */
+  rentRequests?: { id: string; leaseId: string; unit: string; property: string; status: string | null; considerUntil: Date; sueUntil: Date }[];
 };
 
 const day = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
@@ -113,6 +120,14 @@ export function collectDeadlines(input: DeadlineInput, from: Date, to: Date): De
     const req = ended ? null : earliestRentIncreaseRequest(l);
     if (req && (!l.endDate || req < l.endDate))
       add({ kind: "RENT_INCREASE", date: req, params: where, href: `/leases/${l.id}`, id: `increase-${l.id}` });
+  }
+
+  // Zustimmung zur Mieterhöhung: erst die Überlegungsfrist; die Klagefrist erst, wenn sie ohne Zustimmung verstrichen ist
+  for (const r of input.rentRequests ?? []) {
+    const where = { unit: r.unit, property: r.property };
+    const lapsed = r.status === "ABGELEHNT" || (r.status === "ANGEFRAGT" && day(r.considerUntil) < day(new Date()));
+    if (r.status === "ANGEFRAGT" && !lapsed) add({ kind: "CONSENT_DUE", date: day(r.considerUntil), params: where, href: `/leases/${r.leaseId}`, id: `consent-${r.id}` });
+    if (lapsed) add({ kind: "CONSENT_SUE", date: day(r.sueUntil), params: where, href: `/leases/${r.leaseId}`, id: `consent-sue-${r.id}` });
   }
 
   // Betriebskostenabrechnung: spätestens 12 Monate nach Ende des Abrechnungszeitraums (§ 556 Abs. 3 BGB).

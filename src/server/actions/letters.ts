@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireRole, requireWriter, type SessionUser } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
+import { saveFile } from "@/lib/storage";
 import { encryptSecret } from "@/lib/crypto";
 import { deleteDocumentStorage } from "@/lib/document-file";
 import { isEmptyHtml } from "@/server/mail-sanitize";
@@ -31,6 +32,7 @@ import { lastRentChange, requestTooEarly } from "@/lib/rent-increase";
 import { nkContext, renderRentIncrease, rentIncreaseContext } from "@/lib/fixed-texts";
 import { monthlyPrepaymentAt } from "@/lib/rent-components";
 import { fixedText, nkSuggestion } from "@/server/fixed-texts";
+import { consentFormPdf } from "@/server/consent-form";
 
 // Briefe (#58): erstellen (PDF, DIN 5008), ablegen und per Pingen oder Deutscher Post versenden.
 
@@ -448,10 +450,28 @@ export async function requestRentIncrease(_p: ActionState, fd: FormData): Promis
   const tenantName = (await prisma.tenant.findUnique({ where: { id: user.tenantId }, select: { name: true } }))?.name ?? "";
   const body = [...text.paragraphs.slice(0, -1), `${text.paragraphs.at(-1)}\n${tenantName}`].join("\n\n");
 
+  // Zustimmungserklärung zum Zurückschicken als Anlage (am Vertrag abgelegt)
+  let consentDocId: string | null = null;
+  if (fd.get("consent") === "on") {
+    const pdf = await consentFormPdf(user.tenantId, {
+      renterIds: renters.map((p) => p.id), names: renters.map((p) => [p.firstName, p.lastName].filter(Boolean).join(" ")),
+      unit: lease.unit.label, address: [property.street, `${property.zip} ${property.city}`].filter(Boolean).join(", "),
+      oldRent: m(Number(lease.rentCold)), newRent: m(Number(adj.newRentCold)), effective: date(adj.effectiveDate, "de"), requestDate: date(now, "de"),
+    });
+    const name = `Zustimmungserklärung ${lease.unit.label} ${now.toISOString().slice(0, 10)}.pdf`;
+    const doc = await prisma.document.create({
+      data: { tenantId: user.tenantId, propertyId: property.id, leaseId: lease.id, category: "SONSTIGES", name, mime: "application/pdf", size: pdf.length, storageKey: await saveFile(pdf, name) },
+    });
+    await audit(user, "CREATE", "Document", doc.id, name);
+    consentDocId = doc.id;
+  }
+
   if (channel === "EMAIL") {
     const to = [...new Set(renters.map((p) => p.email?.trim()).filter(Boolean))].join(", ");
     if (!to) return { error: "Kein Mieter mit E-Mail-Adresse hinterlegt" };
-    const msg = await prisma.emailMessage.create({ data: { tenantId: user.tenantId, toAddress: to, subject: text.subject, body, status: "ENTWURF" } });
+    const msg = await prisma.emailMessage.create({
+      data: { tenantId: user.tenantId, toAddress: to, subject: text.subject, body, status: "ENTWURF", ...(consentDocId ? { attachments: { create: { documentId: consentDocId } } } : {}) },
+    });
     await audit(user, "CREATE", "EmailMessage", msg.id, text.subject);
     await prisma.rentAdjustment.update({ where: { id: adj.id }, data: { emailId: msg.id, requestedAt: now } });
     const notice = await queueEmails(user.tenantId, [msg.id], user);
@@ -465,7 +485,7 @@ export async function requestRentIncrease(_p: ActionState, fd: FormData): Promis
   if (!letters.length) return { error: `Keine vollständige Anschrift hinterlegt${skipped.length ? `: ${skipped.join(", ")}` : ""}` };
   const letter = await storeLetter(user, {
     personId: letters[0].personId, propertyId: property.id, recipient: letters[0].recipient, subject: text.subject, body,
-    ...(await placeAndDate(user.tenantId)), attachmentIds: [],
+    ...(await placeAndDate(user.tenantId)), attachmentIds: consentDocId ? [consentDocId] : [],
   });
   await prisma.rentAdjustment.update({ where: { id: adj.id }, data: { letterId: letter.id, requestedAt: now } });
   revalidatePath("/", "layout");

@@ -11,6 +11,9 @@ describe("Mieterhöhung mit Zustimmung (#155)", () => {
     expect(iso(r.effectiveFrom)).toBe("2026-06-01");
     expect(iso(consentDeadlines(d("2026-11-30")).effectiveFrom)).toBe("2027-02-01");
     expect(iso(consentDeadlines(d("2026-12-01")).considerUntil)).toBe("2027-02-28");
+    // Klagefrist: drei Monate nach Ablauf der Überlegungsfrist
+    expect(iso(r.sueUntil)).toBe("2026-08-31");
+    expect(iso(consentDeadlines(d("2026-12-01")).sueUntil)).toBe("2027-05-31");
   });
 
   it("letzte Änderung und Miete an einem Tag", () => {

@@ -532,6 +532,10 @@ export async function RentIncreaseRequestDialog({ id, nk, currency }: { id: stri
       {nk && (
         <TextField name="nkNew" label={t("rentIncrease.nkNew", { current: money(nk.current, "de", currency, true), suggest: money(nk.suggest, "de", currency, true) })} type="number" step="0.01" required={false} />
       )}
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="consent" defaultChecked className="size-4" data-testid="rent-request-consent" />
+        {t("partnerMemo.dlgConsent")}
+      </label>
     </CrudDialog>
   );
 }
