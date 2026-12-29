@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { placeBuilding } from "@/lib/building-scope";
 import { chargeOpen } from "@/lib/charge-open";
 import { roleAllows, WRITE_ROLES } from "@/lib/rbac";
 import type { ApiPrincipal } from "@/lib/api-auth";
@@ -452,7 +453,7 @@ export const OPERATIONS: Record<string, Op> = {
 
   upload_document: {
     description: "Dokument hochladen: Inhalt als Base64 (contentBase64) oder per url laden (http/https, große Dateien; interne Adressen gesperrt). Optional Verknüpfung zu Objekt/Einheit/Person. E-Rechnungen (XML) werden automatisch ausgelesen, gescannte PDFs per Texterkennung (OCR), wenn eingerichtet.",
-    params: { name: "Dateiname (bei url optional, sonst aus der Antwort)", contentBase64: "Dateiinhalt Base64 (oder url)", url: "Datei-URL statt contentBase64", mime: "MIME-Typ (bei url optional, sonst aus der Antwort)", category: "VERTRAG|RECHNUNG|ERECHNUNG|PROTOKOLL|ABRECHNUNG|BESCHEINIGUNG|TEILUNGSERKLAERUNG|SONSTIGES", propertyId: "optional", unitId: "optional", personId: "optional" },
+    params: { name: "Dateiname (bei url optional, sonst aus der Antwort)", contentBase64: "Dateiinhalt Base64 (oder url)", url: "Datei-URL statt contentBase64", mime: "MIME-Typ (bei url optional, sonst aus der Antwort)", category: "VERTRAG|RECHNUNG|ERECHNUNG|PROTOKOLL|ABRECHNUNG|BESCHEINIGUNG|TEILUNGSERKLAERUNG|SONSTIGES", propertyId: "optional", buildingId: "optional: Gebäude des Objekts (nicht mit unitId)", unitId: "optional", personId: "optional" },
     required: [],
     run: async (p, a) => {
       const url = s(a.url)?.trim();
@@ -483,12 +484,16 @@ export const OPERATIONS: Record<string, Op> = {
         if (!row) throw new ApiWriteError(`${field}: nicht gefunden`, 400);
         link[field] = id;
       }
+      const house = s(a.buildingId);
+      if (house && link.unitId) throw new ApiWriteError("buildingId: ergibt sich aus der Einheit", 400);
+      const place = await placeBuilding(p.tenantId, { ...link, buildingId: house });
+      if ("error" in place) throw new ApiWriteError(`buildingId: ${place.error}`, 400);
       const storageKey = await saveFile(buffer, name);
       const invoice = await readInvoice(buffer, mime, name, category);
       const doc = await prisma.document.create({
         data: {
           tenantId: p.tenantId, name, category: category as never, mime, size: buffer.length, storageKey,
-          propertyId: link.propertyId, unitId: link.unitId, personId: link.personId,
+          propertyId: link.propertyId, ...place, unitId: link.unitId, personId: link.personId,
           ...invoice,
         },
       });

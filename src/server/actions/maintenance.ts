@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { placeBuilding } from "@/lib/building-scope";
 import { requireWriter } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
 import { recordTicketUpdate } from "@/lib/ticket-history";
@@ -65,6 +66,8 @@ export async function createTicket(_p: ActionState, fd: FormData): Promise<Actio
   const user = await requireWriter();
   const r = ticketCreateSchema.safeParse(Object.fromEntries(fd));
   if (!r.success) return fail(r.error.issues[0]?.message);
+  const place = await placeBuilding(user.tenantId, r.data);
+  if ("error" in place) return place;
   const created = await prisma.ticket.create({
     data: {
       tenantId: user.tenantId,
@@ -73,6 +76,7 @@ export async function createTicket(_p: ActionState, fd: FormData): Promise<Actio
       category: r.data.category,
       priority: r.data.priority,
       propertyId: nn(r.data.propertyId),
+      ...place,
       unitId: nn(r.data.unitId),
       contractorId: nn(r.data.contractorId),
       assigneeId: nn(r.data.assigneeId),
@@ -93,6 +97,8 @@ export async function updateTicket(_p: ActionState, fd: FormData): Promise<Actio
     select: { status: true, reporterId: true, visitAt: true, reporter: { select: { email: true } } },
   });
   if (!before) return fail("Ticket nicht gefunden");
+  const place = await placeBuilding(user.tenantId, r.data);
+  if ("error" in place) return place;
   const visitAt = r.data.visitAt ?? null;
   await prisma.ticket.updateMany({
     where: { id, tenantId: user.tenantId },
@@ -103,6 +109,7 @@ export async function updateTicket(_p: ActionState, fd: FormData): Promise<Actio
       priority: r.data.priority,
       status: r.data.status,
       propertyId: nn(r.data.propertyId),
+      ...place,
       unitId: nn(r.data.unitId),
       contractorId: nn(r.data.contractorId),
       assigneeId: nn(r.data.assigneeId),
@@ -168,8 +175,10 @@ export async function createMaintenance(_p: ActionState, fd: FormData): Promise<
   if (!r.success) return fail(r.error.issues[0]?.message);
   const prop = await prisma.property.findFirst({ where: { id: r.data.propertyId, tenantId: user.tenantId }, select: { id: true } });
   if (!prop) return fail("Objekt nicht gefunden");
+  const place = await placeBuilding(user.tenantId, r.data);
+  if ("error" in place) return place;
   await prisma.maintenanceContract.create({
-    data: { ...r.data, tenantId: user.tenantId, contractorId: nn(r.data.contractorId) },
+    data: { ...r.data, ...place, tenantId: user.tenantId, contractorId: nn(r.data.contractorId) },
   });
   return done();
 }
@@ -183,9 +192,11 @@ export async function updateMaintenance(_p: ActionState, fd: FormData): Promise<
   const contractorId = nn(r.data.contractorId);
   if (contractorId && !(await prisma.contractor.findFirst({ where: { id: contractorId, tenantId: user.tenantId }, select: { id: true } })))
     return fail("Handwerker nicht gefunden");
+  const place = await placeBuilding(user.tenantId, r.data);
+  if ("error" in place) return place;
   const res = await prisma.maintenanceContract.updateMany({
     where: { id: String(fd.get("id") ?? ""), tenantId: user.tenantId },
-    data: { ...r.data, contractorId, note: nn(r.data.note) },
+    data: { ...r.data, ...place, contractorId, note: nn(r.data.note) },
   });
   if (res.count === 0) return fail("Wartungsvertrag nicht gefunden");
   return done();

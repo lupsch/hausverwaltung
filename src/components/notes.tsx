@@ -1,3 +1,4 @@
+import { BuildingField } from "@/components/building-field";
 import { Pencil, Pin, Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { sanitizeMailHtml } from "@/server/mail-sanitize";
@@ -23,6 +24,7 @@ export type NoteData = {
   body: string;
   pinned: boolean;
   propertyId: string | null;
+  buildingId: string | null;
   unitId: string | null;
   personId: string | null;
   contractId?: string | null;
@@ -81,12 +83,14 @@ export async function NoteDialog({
           <input type="hidden" name="propertyId" value={fixed.propertyId ?? ""} />
           <input type="hidden" name="unitId" value={fixed.unitId ?? ""} />
           <input type="hidden" name="personId" value={fixed.personId ?? ""} />
+          {!fixed.unitId && !fixed.contractId && !fixed.leaseId && <BuildingField defaultValue={note?.buildingId} />}
           {fixed.contractId && <input type="hidden" name="contractId" value={fixed.contractId} />}
           {fixed.leaseId && <input type="hidden" name="leaseId" value={fixed.leaseId} />}
         </>
       ) : (
         <>
           <SelectField name="propertyId" label={t("documents.property")} options={[{ value: "", label: t("common.none") }, ...properties]} defaultValue={note?.propertyId ?? ""} />
+          <BuildingField defaultValue={note?.buildingId} />
           <SelectField name="unitId" label={t("documents.unit")} options={[{ value: "", label: t("common.none") }, ...units]} defaultValue={note?.unitId ?? ""} />
           <SelectField name="personId" label={t("documents.person")} options={[{ value: "", label: t("common.none") }, ...persons]} defaultValue={note?.personId ?? ""} />
         </>

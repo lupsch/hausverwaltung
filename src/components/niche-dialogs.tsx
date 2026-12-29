@@ -1,3 +1,4 @@
+import { BuildingField } from "@/components/building-field";
 import { Plus, Pencil } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ const INS_TYPES = ["GEBAEUDE", "HAFTPFLICHT", "GLAS", "ELEMENTAR", "RECHTSSCHUTZ
 type InsuranceData = {
   id: string;
   propertyId: string;
+  buildingId: string | null;
   type: string;
   insurer: string;
   policyNo: string | null;
@@ -48,6 +50,7 @@ export async function InsuranceDialog({ properties, insurance: i }: { properties
     >
       {i && <input type="hidden" name="id" value={i.id} />}
       <SelectField name="propertyId" label={t("units.property")} options={properties} defaultValue={i?.propertyId} />
+      <BuildingField cost defaultValue={i?.buildingId} />
       <SelectField name="type" label={t("fields.type")} defaultValue={i?.type ?? "GEBAEUDE"} options={typeOpts} />
       <TextField name="insurer" label={t("insurance.insurer")} defaultValue={i?.insurer} />
       <div className="grid grid-cols-2 gap-4">

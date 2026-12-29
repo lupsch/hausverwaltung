@@ -38,6 +38,7 @@ export function parseDecimal(v: string): number {
   return Number(s.replace(",", "."));
 }
 
+const nullableStr = z.string().trim().nullable().optional().transform((v) => (v === undefined ? undefined : v || null));
 const optionalNum = z
   .string()
   .trim()
@@ -97,9 +98,14 @@ export const propertyApiSchema = propertySchema.extend({
 export const buildingSchema = z.object({
   propertyId: z.string().min(1),
   name: z.string().trim().min(1),
+  // eigene Anschrift und Baujahr; leer = wie das Objekt
+  street: nullableStr,
+  zip: nullableStr,
+  city: nullableStr,
+  buildYear: optionalNum.transform((v) => (v === undefined ? null : Math.trunc(v))),
 });
 
-// Beim Bearbeiten wird nur der Name geändert; propertyId sendet das Formular
+// Beim Bearbeiten bleibt das Objekt; propertyId sendet das Formular
 // nicht mit (sonst „expected string, received undefined").
 export const buildingUpdateSchema = buildingSchema.omit({ propertyId: true });
 
@@ -188,7 +194,6 @@ export function isValidIban(raw: string): boolean {
 }
 
 // Formular "" bzw. API null löscht, fehlendes Feld lässt unverändert
-const nullableStr = z.string().trim().nullable().optional().transform((v) => (v === undefined ? undefined : v || null));
 const nullableDate = z
   .string()
   .trim()
@@ -363,6 +368,7 @@ export const noteSchema = z.object({
     .optional()
     .transform((v) => v === true || v === "true" || v === "on"),
   propertyId: optionalStr,
+  buildingId: optionalStr, // Haus bei Objekten mit mehreren Gebäuden
   unitId: optionalStr,
   personId: optionalStr,
   contractId: optionalStr, // Notiz zu einem Vertrag
@@ -581,6 +587,7 @@ export const brandingSchema = z.object({
 
 export const insuranceSchema = z.object({
   propertyId: z.string().min(1),
+  buildingId: optionalStr, // Haus bei Objekten mit mehreren Gebäuden
   type: z.enum(["GEBAEUDE", "HAFTPFLICHT", "GLAS", "ELEMENTAR", "RECHTSSCHUTZ", "SONSTIGES"]),
   insurer: z.string().trim().min(1),
   policyNo: optionalStr,
@@ -596,10 +603,13 @@ export const loanApiSchema = z.object({
   kind: z.enum(["LOAN", "ANNUITY"]).default("LOAN"),
   lender: z.string().trim().min(1),
   amount: z.coerce.number().positive(),
-  interestRate: z.coerce.number().min(0).max(100),
+  interestRate: z.coerce.number().min(0).max(100).default(0),
   monthlyPayment: z.coerce.number().nonnegative().default(0),
   startDate: z.coerce.date(),
   fixedUntil: nullableDate,
+  accountNo: nullableStr, // Tilgungskonto
+  knownBalance: z.coerce.number().nonnegative().nullish(), // Restschuld laut Bank …
+  knownBalanceDate: nullableDate, // … an diesem Tag
   contractId: nullableStr,
   note: nullableStr,
 });
@@ -694,6 +704,7 @@ export const appointmentSchema = z.object({
   end: optionalDate,
   location: optionalStr,
   propertyId: optionalStr,
+  buildingId: optionalStr, // Haus bei Objekten mit mehreren Gebäuden
   unitId: optionalStr, // Einheit bzw. Mietvertrag, z. B. Übergabe oder Besichtigung
   leaseId: optionalStr,
   note: optionalStr,
@@ -702,6 +713,7 @@ export const appointmentSchema = z.object({
 // Maßnahme der Haus-/Wohnungsakte (API): unitId leer = am Haus; Prüfung von Ende/Verteilung in api-write
 export const measureSchema = z.object({
   propertyId: optionalStr,
+  buildingId: optionalStr, // Haus bei Objekten mit mehreren Gebäuden
   unitId: optionalStr,
   title: z.string().trim().min(1).max(200),
   kind: z.enum(MEASURE_KINDS),
@@ -729,7 +741,8 @@ export const measureCommentSchema = z.object({
 export const measureCostSchema = z.object({
   measureId: z.string().min(1),
   date: z.coerce.date(),
-  amount: z.coerce.number().positive("amount: muss größer als 0 sein"),
+  // negativ = Gutschrift oder Erstattung
+  amount: z.coerce.number().refine((v) => Math.abs(v) >= 0.005, "amount: darf nicht 0 sein"),
   note: optionalStr,
 });
 
@@ -770,6 +783,7 @@ export const documentEditSchema = z.object({
   name: z.string().trim().min(1),
   category: z.enum(DOCUMENT_CATEGORIES),
   propertyId: optionalStr,
+  buildingId: optionalStr, // Haus bei Objekten mit mehreren Gebäuden
   unitId: optionalStr,
   personId: optionalStr,
 });
@@ -791,6 +805,7 @@ const ticketBase = {
   category: z.enum(["STOERUNG", "SCHADEN", "WARTUNG", "RECHNUNG", "VERTRAG", "SONSTIGES"]),
   priority: z.enum(["NIEDRIG", "MITTEL", "HOCH"]),
   propertyId: optionalStr,
+  buildingId: optionalStr, // Haus bei Objekten mit mehreren Gebäuden
   unitId: optionalStr,
   contractorId: optionalStr,
   assigneeId: optionalStr,
@@ -814,6 +829,7 @@ export const ticketTimeSchema = z.object({
 
 export const maintenanceSchema = z.object({
   propertyId: z.string().min(1),
+  buildingId: optionalStr, // Haus bei Objekten mit mehreren Gebäuden
   contractorId: optionalStr,
   title: z.string().trim().min(1),
   intervalMonths: z.coerce.number().int().positive(),
@@ -842,6 +858,7 @@ export const contractApiSchema = z.object({
   kind: z.enum(CONTRACT_KINDS),
   name: z.string().trim().min(1),
   propertyId: nullableStr,
+  buildingId: nullableStr,
   contractorId: nullableStr,
   customerNo: nullableStr,
   contractNo: nullableStr,

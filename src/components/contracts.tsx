@@ -1,7 +1,9 @@
+import { BuildingField } from "@/components/building-field";
 import { costTypeLabels } from "@/server/cost-type-label";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Pencil, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { placeLabel } from "@/lib/building-address";
 import { Link } from "@/i18n/navigation";
 import { money, date } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
@@ -21,7 +23,7 @@ type Opt = { value: string; label: string };
 const iso = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : undefined);
 
 export type ContractEdit = {
-  id: string; kind: string; name: string; propertyId: string | null; contractorId: string | null; customerNo: string | null; contractNo: string | null;
+  id: string; kind: string; name: string; propertyId: string | null; buildingId: string | null; contractorId: string | null; customerNo: string | null; contractNo: string | null;
   iban: string | null; amount: unknown; interval: number | null; startDate: Date | null; endDate: Date | null; noticeMonths: number | null;
   accountChoice: string | null; note: string | null; active: boolean;
 };
@@ -74,6 +76,7 @@ export async function ContractDialog({ tenantId, contract, propertyId }: { tenan
           defaultValue={contract?.contractorId ?? ""}
         />
       </div>
+      <BuildingField defaultValue={contract?.buildingId} />
       <div className="grid grid-cols-2 gap-3">
         <TextField name="customerNo" label={t("contracts.customerNo")} required={false} defaultValue={contract?.customerNo ?? undefined} />
         <TextField name="contractNo" label={t("contracts.contractNo")} required={false} defaultValue={contract?.contractNo ?? undefined} />
@@ -130,10 +133,10 @@ export async function ContractsList({ tenantId, propertyId, kind, due: dueFilter
   const [contracts, insurances, maintenance] = await Promise.all([
     prisma.contract.findMany({
       where,
-      include: { property: { select: { name: true } }, contractor: { select: { name: true } }, _count: { select: { payments: true } } },
+      include: { property: { select: { name: true } }, building: { select: { name: true } }, contractor: { select: { name: true } }, _count: { select: { payments: true } } },
     }),
-    prisma.insurance.findMany({ where, include: { property: { select: { name: true } } } }),
-    prisma.maintenanceContract.findMany({ where, include: { property: { select: { name: true } }, contractor: { select: { name: true } } } }),
+    prisma.insurance.findMany({ where, include: { property: { select: { name: true } }, building: { select: { name: true } } } }),
+    prisma.maintenanceContract.findMany({ where, include: { property: { select: { name: true } }, building: { select: { name: true } }, contractor: { select: { name: true } } } }),
   ]);
   const now = new Date();
   // wie die Dashboard-Kacheln: fällige Wartungen und Kündigungsfristen in den nächsten 90 Tagen
@@ -143,16 +146,16 @@ export async function ContractsList({ tenantId, propertyId, kind, due: dueFilter
   }[dueFilter ?? ""];
   const all: Row[] = [
     ...contracts.map((c) => ({
-      key: c.id, kind: c.kind, name: c.name, sub: c.customerNo ? `${t("contracts.customerNo")} ${c.customerNo}` : null, property: c.property?.name ?? null,
+      key: c.id, kind: c.kind, name: c.name, sub: c.customerNo ? `${t("contracts.customerNo")} ${c.customerNo}` : null, property: placeLabel(c) || null,
       provider: c.contractor?.name ?? null, amount: c.amount == null ? null : Number(c.amount), per: c.interval ? t(`contracts.every.${c.interval}`) : null,
       end: c.endDate, notice: c.endDate ? noticeDeadline(c.endDate, c.noticeMonths) : null, next: null, href: `/contracts/${c.id}`, active: c.active, payments: c._count.payments,
     })),
     ...insurances.map((i) => ({
-      key: i.id, kind: "VERSICHERUNG", name: t(`insuranceType.${i.type}`), sub: i.policyNo, property: i.property.name, provider: i.insurer,
+      key: i.id, kind: "VERSICHERUNG", name: t(`insuranceType.${i.type}`), sub: i.policyNo, property: placeLabel(i), provider: i.insurer,
       amount: Number(i.premium), per: t("contracts.every.12"), end: i.endDate, notice: null, next: null, href: "/insurance", active: !i.endDate || i.endDate >= new Date(), payments: 0,
     })),
     ...maintenance.map((m) => ({
-      key: m.id, kind: "WARTUNG", name: m.title, sub: null, property: m.property.name, provider: m.contractor?.name ?? null,
+      key: m.id, kind: "WARTUNG", name: m.title, sub: null, property: placeLabel(m), provider: m.contractor?.name ?? null,
       amount: null, per: t("contracts.everyN", { n: m.intervalMonths }), end: null, notice: null, next: m.nextDue, href: "/tickets", active: true, payments: 0,
     })),
   ];

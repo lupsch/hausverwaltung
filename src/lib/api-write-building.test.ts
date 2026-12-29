@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // REST/MCP: Kostenposition und Haupt-/Allgemeinzähler einem Gebäude zuordnen
 const db = vi.hoisted(() => {
   const m = () => ({ findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn() });
-  return { costEntry: m(), costUnitShare: m(), unit: m(), property: m(), subcommunity: m(), building: m(), meter: m(), costAccount: m(), $transaction: vi.fn() };
+  return { costEntry: m(), costUnitShare: m(), unit: m(), property: m(), subcommunity: m(), building: m(), meter: m(), costAccount: m(), insurance: m(), note: m(), $transaction: vi.fn() };
 });
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/rbac", () => ({ roleAllows: () => true, WRITE_ROLES: [], assignableRoles: () => [], canDeleteUser: () => false }));
@@ -81,5 +81,37 @@ describe("Zähler mit Gebäude", () => {
     expect(db.meter.updateMany).toHaveBeenLastCalledWith({ where: { id: "m1", tenantId: "t1" }, data: { buildingId: "haupt" } });
     await apiUpdate(p, "meter", "m1", { buildingId: null });
     expect(db.meter.updateMany).toHaveBeenLastCalledWith({ where: { id: "m1", tenantId: "t1" }, data: { buildingId: null } });
+  });
+});
+
+describe("Vorgänge mit Gebäude", () => {
+  const insurance = { propertyId: "prop1", type: "GEBAEUDE", insurer: "Muster Versicherung", premium: 500 };
+  it("Versicherung: prüft das Gebäude am Objekt", async () => {
+    db.insurance.create.mockResolvedValue({ id: "v1" });
+    await apiCreate(p, "insurance", { ...insurance, buildingId: "haupt" });
+    expect(db.insurance.create).toHaveBeenCalledWith({ data: expect.objectContaining({ buildingId: "haupt" }) });
+    await expect(apiCreate(p, "insurance", { ...insurance, buildingId: "anders" })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("anderes Objekt löst das Gebäude", async () => {
+    db.insurance.findFirst.mockResolvedValue({ id: "v1", propertyId: "prop1" });
+    db.insurance.updateMany.mockResolvedValue({ count: 1 });
+    await apiUpdate(p, "insurance", "v1", { propertyId: "prop2" });
+    expect(db.insurance.updateMany).toHaveBeenLastCalledWith({ where: { id: "v1", tenantId: "t1" }, data: { propertyId: "prop2", buildingId: null } });
+  });
+
+  it("Notiz: Einheit löst das Gebäude, beides zusammen geht nicht", async () => {
+    db.unit.findFirst.mockResolvedValue({ id: "w1" });
+    db.note.findFirst.mockResolvedValue({ id: "n1", propertyId: "prop1", unitId: null });
+    db.note.updateMany.mockResolvedValue({ count: 1 });
+    await apiUpdate(p, "note", "n1", { unitId: "w1" });
+    expect(db.note.updateMany).toHaveBeenLastCalledWith({ where: { id: "n1", tenantId: "t1" }, data: { unitId: "w1", buildingId: null } });
+    await expect(apiUpdate(p, "note", "n1", { unitId: "w1", buildingId: "haupt" })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("Gebäude: null leert die eigene Anschrift", async () => {
+    db.building.updateMany.mockResolvedValue({ count: 1 });
+    await apiUpdate(p, "building", "haupt", { street: null, buildYear: null });
+    expect(db.building.updateMany).toHaveBeenLastCalledWith({ where: { id: "haupt", tenantId: "t1" }, data: { street: null, buildYear: null } });
   });
 });

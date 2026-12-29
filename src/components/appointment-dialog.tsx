@@ -1,5 +1,6 @@
 "use client";
 
+import { BuildingField } from "@/components/building-field";
 import { useTranslations } from "next-intl";
 import { Plus, Pencil } from "lucide-react";
 import { createAppointment, updateAppointment } from "@/server/actions/appointments";
@@ -17,6 +18,7 @@ export type AppointmentInput = {
   end: string | null;
   location: string | null;
   propertyId: string | null;
+  buildingId: string | null;
   unitId: string | null;
   leaseId: string | null;
   note: string | null;
@@ -83,6 +85,7 @@ export function AppointmentDialog({
         defaultValue={appointment?.propertyId ?? ""}
         options={[{ value: "", label: t("common.none") }, ...properties]}
       />
+      <BuildingField defaultValue={appointment?.buildingId} />
       {units.length > 0 && (
         <SelectField
           name="unitId"

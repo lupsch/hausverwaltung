@@ -1,6 +1,7 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
+import { atBuilding } from "@/lib/building-address";
 import { date as fmtDate } from "@/lib/format";
 import { defaultRooms, type ProtocolKey, type ProtocolMeter, type ProtocolRoom } from "@/lib/tenant-change";
 import { signatureJpeg } from "@/server/wohnungsgeber";
@@ -37,7 +38,7 @@ export async function renderProtocol(
   });
   if (!p) return null;
   const unit = p.lease.unit;
-  const property = unit.building.property;
+  const property = atBuilding(unit.building);
   const meters = await prisma.meter.findMany({
     where: {
       tenantId,

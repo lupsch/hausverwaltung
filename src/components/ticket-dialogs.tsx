@@ -1,3 +1,4 @@
+import { BuildingField } from "@/components/building-field";
 import { Plus, Pencil, MessageSquare } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ type TicketData = {
   priority: string;
   status: string;
   propertyId: string | null;
+  buildingId: string | null;
   unitId: string | null;
   contractorId: string | null;
   assigneeId: string | null;
@@ -105,6 +107,7 @@ export async function TicketDialog({
       )}
       <SelectField name="assigneeId" label={t("tickets.assignee")} defaultValue={ticket?.assigneeId ?? ""} options={none(users, t("tickets.unassigned"))} />
       <SelectField name="propertyId" label={t("tickets.property")} defaultValue={ticket?.propertyId ?? ""} options={none(properties, t("common.none"))} />
+      <BuildingField defaultValue={ticket?.buildingId} />
       <SelectField name="unitId" label={t("tickets.unit")} defaultValue={ticket?.unitId ?? ""} options={none(units, t("common.none"))} />
       <SelectField name="contractorId" label={t("tickets.contractor")} defaultValue={ticket?.contractorId ?? ""} options={none(contractors, t("tickets.unassigned"))} />
     </CrudDialog>
@@ -173,7 +176,7 @@ export async function MaintenanceDialog({
   properties: Opt[];
   contractors: Opt[];
   /** vorhandener Wartungsvertrag: Bearbeiten (#97) */
-  contract?: { id: string; title: string; propertyId: string; contractorId: string | null; intervalMonths: number; nextDue: Date; note: string | null };
+  contract?: { id: string; title: string; propertyId: string; buildingId: string | null; contractorId: string | null; intervalMonths: number; nextDue: Date; note: string | null };
 }) {
   const t = await getTranslations();
   return (
@@ -195,6 +198,7 @@ export async function MaintenanceDialog({
       {contract && <input type="hidden" name="id" value={contract.id} />}
       <TextField name="title" label={t("fields.name")} defaultValue={contract?.title} />
       <SelectField name="propertyId" label={t("tickets.property")} options={properties} defaultValue={contract?.propertyId} />
+      <BuildingField defaultValue={contract?.buildingId} />
       <SelectField
         name="contractorId"
         label={t("tickets.contractor")}

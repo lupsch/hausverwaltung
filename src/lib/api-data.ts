@@ -1,3 +1,4 @@
+import { loanBalance } from "@/lib/loan";
 import { prisma } from "@/lib/prisma";
 import { chargeOpen } from "@/lib/charge-open";
 import { accountLabel } from "@/lib/cost-account";
@@ -33,7 +34,7 @@ export async function getProperty(tenantId: string, id: string) {
     where: { id, tenantId },
     include: {
       buildings: { include: { units: true } }, subcommunities: { select: { id: true, name: true, units: { select: { id: true } } } },
-      loans: { orderBy: { startDate: "asc" } }, landParcels: { orderBy: { createdAt: "asc" } }, landEntries: { orderBy: [{ section: "asc" }, { createdAt: "asc" }] }, acquisition: true,
+      loans: { orderBy: { startDate: "asc" }, include: { payments: { orderBy: { date: "asc" } } } }, landParcels: { orderBy: { createdAt: "asc" } }, landEntries: { orderBy: [{ section: "asc" }, { createdAt: "asc" }] }, acquisition: true,
     },
   });
   if (!p) return null;
@@ -53,6 +54,8 @@ export async function getProperty(tenantId: string, id: string) {
     buildings: p.buildings.map((b) => ({
       id: b.id,
       name: b.name,
+      // eigene Anschrift und Baujahr, null = wie das Objekt
+      street: b.street, zip: b.zip, city: b.city, buildYear: b.buildYear,
       units: b.units.map((u) => ({
         id: u.id, label: u.label, type: u.type, area: num(u.area), mea: u.mea, subcommunityId: u.subcommunityId, excludeFromOccupancy: u.excludeFromOccupancy,
       })),
@@ -63,6 +66,10 @@ export async function getProperty(tenantId: string, id: string) {
     loans: p.loans.map((l) => ({
       id: l.id, kind: l.kind, lender: l.lender, amount: num(l.amount), interestRate: num(l.interestRate), monthlyPayment: num(l.monthlyPayment),
       startDate: day(l.startDate), fixedUntil: day(l.fixedUntil), contractId: l.contractId, note: l.note,
+      accountNo: l.accountNo, knownBalance: num(l.knownBalance), knownBalanceDate: day(l.knownBalanceDate),
+      // tatsächliche Restschuld heute und die zugeordneten Umsätze
+      balance: l.kind === "LOAN" ? loanBalance(l, new Date()) : null,
+      payments: l.payments.map((x) => ({ id: x.id, date: day(x.date), interest: num(x.interest), principal: num(x.principal), paymentId: x.paymentId })),
     })),
     // Grundbuch: Flurstücke (land-parcel), Abteilung II/III (land-register-entry), Erwerb (acquisition)
     landParcels: p.landParcels.map((x) => ({
@@ -199,6 +206,7 @@ export async function listTickets(tenantId: string) {
     status: t.status,
     priority: t.priority,
     propertyId: t.propertyId,
+    buildingId: t.buildingId,
     property: t.property?.name ?? null,
     unitId: t.unitId,
     unit: t.unit?.label ?? null,
@@ -492,6 +500,7 @@ export async function listDocuments(tenantId: string, f: { q?: string } = {}) {
     invoiceTotal: num(d.invoiceTotal),
     invoiceCurrency: d.invoiceCurrency,
     propertyId: d.propertyId,
+    buildingId: d.buildingId,
     property: d.property?.name ?? null,
     unitId: d.unitId,
     createdAt: day(d.createdAt),
@@ -582,6 +591,7 @@ export async function listAppointments(tenantId: string) {
     location: a.location,
     note: a.note,
     propertyId: a.propertyId,
+    buildingId: a.buildingId,
     property: a.property?.name ?? null,
     unitId: a.unitId,
     unit: a.unit?.label ?? null,
@@ -606,6 +616,7 @@ export async function listMeasures(tenantId: string, f: { propertyId?: string; u
   return rows.map((m) => ({
     id: m.id,
     propertyId: m.propertyId,
+    buildingId: m.buildingId,
     property: m.property.name,
     unitId: m.unitId,
     unit: m.unit?.label ?? null, // null = am Haus
@@ -658,6 +669,7 @@ export async function listMaintenanceContracts(tenantId: string) {
     title: m.title,
     intervalMonths: m.intervalMonths,
     nextDue: day(m.nextDue),
+    buildingId: m.buildingId,
     property: m.property.name,
     contractor: m.contractor?.name ?? null,
   }));
@@ -682,6 +694,7 @@ export async function listContracts(tenantId: string) {
     kind: c.kind,
     name: c.name,
     propertyId: c.propertyId,
+    buildingId: c.buildingId, // Haus, null = ganzes Objekt
     property: c.property?.name ?? null,
     contractorId: c.contractorId,
     contractor: c.contractor?.name ?? null,
@@ -711,6 +724,7 @@ export async function listInsurances(tenantId: string) {
     premium: num(i.premium),
     startDate: day(i.startDate),
     endDate: day(i.endDate),
+    buildingId: i.buildingId,
     property: i.property.name,
   }));
 }

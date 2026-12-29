@@ -40,7 +40,8 @@ export function FileSectionBar({ tabs, fallback }: { tabs: { id: string; label: 
             const u = new URL(window.location.href);
             if (x.id === fallback) u.searchParams.delete("section");
             else u.searchParams.set("section", x.id);
-            window.history.replaceState(window.history.state, "", u);
+            // ohne eigenen Zustand, damit Next die Adresse übernimmt und nach dem Speichern beim Reiter bleibt
+            window.history.replaceState(null, "", u);
             window.dispatchEvent(new Event(EVT));
           }}
         >

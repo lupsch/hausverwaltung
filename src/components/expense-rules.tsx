@@ -1,7 +1,9 @@
+import { BuildingField } from "@/components/building-field";
 import { costTypeLabels } from "@/server/cost-type-label";
 import { getTranslations, getLocale } from "next-intl/server";
 import { Plus, Pencil, Repeat, FileCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { placeLabel } from "@/lib/building-address";
 import { money } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,7 +26,7 @@ const loadRules = (tenantId: string) =>
   prisma.expenseRule.findMany({
     where: { tenantId },
     include: {
-      property: { select: { name: true } }, account: { select: { number: true, name: true } }, contract: { select: { id: true, name: true } },
+      property: { select: { name: true } }, building: { select: { name: true } }, account: { select: { number: true, name: true } }, contract: { select: { id: true, name: true } },
       key: { select: { id: true, name: true } }, key2: { select: { id: true, name: true } },
       parts: { orderBy: { position: "asc" }, include: { account: { select: { number: true, name: true } }, unit: { select: { label: true } } } },
     },
@@ -60,6 +62,7 @@ async function RuleDialog({ tenantId, rule, properties, accounts, types, contrac
       {rule && <input type="hidden" name="id" value={rule.id} />}
       <TextField name="name" label={t("expenseRule.name")} defaultValue={rule?.name} />
       <SelectField name="propertyId" label={t("units.property")} options={properties} defaultValue={rule?.propertyId} />
+      <BuildingField cost defaultValue={rule?.buildingId} />
       <RuleParts
         accounts={accountOpts} units={units}
         initial={rule?.parts.length
@@ -180,9 +183,10 @@ export async function ExpenseRulesCard({ tenantId, currency }: { tenantId: strin
                   <TableRow key={r.id} id={`rule-${r.id}`} className={cn("scroll-mt-20 target:bg-amber-500/10", !r.active && "opacity-60")}>
                     <TableCell className="whitespace-normal font-medium">
                       {r.name}
+                      {properties.length === 1 && r.building && <span className="text-muted-foreground"> · {r.building.name}</span>}
                       {r.provisional && <Badge variant="outline" className="ml-2">{t("expenseRule.provisionalBadge")}</Badge>}
                     </TableCell>
-                    {properties.length > 1 && <TableCell>{r.property.name}</TableCell>}
+                    {properties.length > 1 && <TableCell>{placeLabel(r)}</TableCell>}
                     <TableCell>
                       {(r.parts.length ? r.parts : [{ id: r.id, account: r.account, costType: r.costType, unit: null, amount: null }]).map((x) => (
                         <span key={x.id} className="block">

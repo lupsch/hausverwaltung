@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { atBuilding } from "@/lib/building-address";
 import { saveFile } from "@/lib/storage";
 import { simplePdf, jpegSize } from "@/lib/pdf";
 import { wohnungsgeberDocument } from "@/lib/wohnungsgeber";
@@ -53,7 +54,7 @@ export async function wohnungsgeberPdf(tenantId: string, leaseId: string, opt: W
     },
   });
   if (!lease) return null;
-  const property = lease.unit.building.property;
+  const property = atBuilding(lease.unit.building);
   const doc = wohnungsgeberDocument({
     landlordName: clip(opt.name) || property.tenant.name,
     landlordAddress: clip(opt.address) || property.tenant.address || "—",

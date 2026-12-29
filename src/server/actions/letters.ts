@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { atBuilding } from "@/lib/building-address";
 import { requireRole, requireWriter, type SessionUser } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
 import { saveFile } from "@/lib/storage";
@@ -418,7 +419,7 @@ export async function requestRentIncrease(_p: ActionState, fd: FormData): Promis
   const now = new Date();
   const early = requestTooEarly(lastRentChange(lease.startDate, steps, now), now);
   if (early) return { error: `Frühestens ab ${date(early, "de")} anfragen: ein Jahr nach der letzten Mieterhöhung (§ 558 Abs. 1 BGB)` };
-  const property = lease.unit.building.property;
+  const property = atBuilding(lease.unit.building);
   const currency = await getTenantCurrency(user.tenantId);
   const renters = lease.renters.map((r) => r.person);
   const m = (x: number) => money(x, "de", currency, true);

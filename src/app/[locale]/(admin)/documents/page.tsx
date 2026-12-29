@@ -7,6 +7,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
 import { CostDialog } from "@/components/cost-dialog";
 import { prisma } from "@/lib/prisma";
+import { placeLabel } from "@/lib/building-address";
 import { date, money } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import { Badge } from "@/components/ui/badge";
@@ -67,7 +68,7 @@ export default async function DocumentsPage({
         ...(link ? { [DOCUMENT_LINKS[link.kind].column]: link.id } : {}),
       },
       include: {
-        property: { select: { name: true } },
+        property: { select: { name: true } }, building: { select: { name: true } },
         unit: { select: { label: true } },
         person: { select: { firstName: true, lastName: true } },
       },
@@ -181,7 +182,7 @@ export default async function DocumentsPage({
                     linkLabel.get(documentLinkOf(d)),
                     d.person ? `${d.person.firstName} ${d.person.lastName}`.trim() : null,
                     d.unit?.label,
-                    d.property?.name,
+                    placeLabel(d),
                   ].filter((x): x is string => !!x);
                   const linked = linkParts.join(" · ");
                   return (
@@ -250,6 +251,7 @@ export default async function DocumentsPage({
                               name: d.name,
                               category: d.category,
                               propertyId: d.propertyId,
+                              buildingId: d.buildingId,
                               unitId: d.unitId,
                               personId: d.personId,
                               link: documentLinkOf(d),

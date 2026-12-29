@@ -2122,6 +2122,10 @@
     "EINBEHALT": "Einbehalt NK-Abrechnung"
   },
   "yield": {
+    "knownBalance": "Restschuld laut Bank",
+    "knownBalanceDate": "Stand vom",
+    "accountNo": "Tilgungskonto (z. B. 0650)",
+    "balanceNow": "Restschuld",
     "title": "Rendite & Finanzierung",
     "purchase": "Kaufdaten",
     "purchasePrice": "Kaufpreis",
@@ -2587,10 +2591,10 @@
     "note": "Notiz",
     "deleteMeasureDesc": "Die Maßnahme und ihre Kostenzeilen werden gelöscht. Bankbuchungen und Fotos bleiben erhalten.",
     "addCost": "Kosten",
-    "fromPayment": "Aus Bankbuchung (Ausgang)",
+    "fromPayment": "Aus Bankbuchung",
+    "notBooked": "noch nicht gebucht",
     "manual": "manuell eingeben",
     "costNote": "Bemerkung",
-    "bank": "Bank",
     "photosLinked": "{n} Fotos",
     "photos": "Fotos und Grundrisse",
     "addPhotos": "Fotos",
@@ -3018,6 +3022,10 @@
     "energyCert": "Energieausweis des Hauses zeigen"
   },
   "review": {
+    "interest": "Zinsen",
+    "principal": "Tilgung",
+    "loanPayout": "Auszahlung",
+    "interestAccount": "Zinskonto",
     "title": "Umsätze prüfen",
     "back": "Kontobewegungen",
     "start": "Umsätze prüfen",
@@ -3097,6 +3105,7 @@
       "skipped": "Übersprungen"
     },
     "kind": {
+      "loan": "Darlehen",
       "rent": "Miete",
       "cost": "Kosten",
       "credit": "Gutschrift",

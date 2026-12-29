@@ -4,6 +4,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
+import { atBuilding } from "@/lib/building-address";
 import { Link } from "@/i18n/navigation";
 import { money, date } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
@@ -172,7 +173,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
             name={wgTenant?.name ?? ""}
             address={wgTenant?.address ?? ""}
             // Ort der Unterschrift: Ort der Verwaltungsanschrift („…, 12345 Berlin“), sonst Ort des Objekts (#55)
-            place={/\b\d{4,5}\s+([^,]+)$/.exec(wgTenant?.address ?? "")?.[1]?.trim() ?? lease.unit.building.property.city}
+            place={/\b\d{4,5}\s+([^,]+)$/.exec(wgTenant?.address ?? "")?.[1]?.trim() ?? atBuilding(lease.unit.building).city}
             today={date(new Date(), df)}
             renterEmails={lease.renters.map((r) => r.person.email).filter((e): e is string => !!e)}
             providers={await configuredProviders(user.tenantId)}

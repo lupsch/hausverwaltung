@@ -8,6 +8,8 @@ import { pickContract } from "@/lib/contract-match";
 import { ibanKey, paymentState, suggestLease, suggestPast, type LeaseWhy, type Past, type SuggestLease } from "@/lib/payment-suggest";
 import { deviatesFromRent, type RentRow } from "@/lib/rent-allocate";
 import { isDepositText } from "@/lib/bank-booking";
+import { loanBalance } from "@/lib/loan";
+import { measureRest } from "@/lib/measure-cost";
 import { mergeParts, ruleNumber, splitFits } from "@/lib/cost-split";
 import { accountChoice, accountLabel } from "@/lib/cost-account";
 import { findRule } from "@/lib/expense-rules";
@@ -41,7 +43,7 @@ const CHARGE = {
 const ENTRY = {
   select: {
     id: true, type: true, propertyId: true, accountId: true, method: true, amount: true, account: { select: { number: true, name: true } },
-    property: { select: { name: true } }, unitShares: { select: { unitId: true, unit: { select: { label: true } } } },
+    property: { select: { name: true } }, buildingId: true, building: { select: { name: true } }, unitShares: { select: { unitId: true, unit: { select: { label: true } } } },
   },
 } as const;
 const INCLUDE = {
@@ -49,8 +51,9 @@ const INCLUDE = {
   charge: CHARGE,
   splits: { select: { amount: true, charge: CHARGE } },
   costEntry: ENTRY,
-  measureCosts: { select: { amount: true, measureId: true, measure: { select: { title: true, unitId: true, propertyId: true } } } },
+  measureCosts: { select: { amount: true, measureId: true, measure: { select: { title: true, unitId: true, buildingId: true, propertyId: true } } } },
   partnerEntry: { select: { type: true, partnerId: true, partner: { select: { person: { select: { firstName: true, lastName: true } } } } } },
+  loanPayment: { select: { loanId: true, interest: true, principal: true, loan: { select: { lender: true, accountNo: true } } } },
   expenseRule: { select: { id: true, name: true } },
   transferAccount: { select: { id: true, name: true } },
   contract: { select: { id: true, name: true } },
@@ -65,10 +68,11 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 export const bankAmount = (p: { amount: unknown; splits: { amount: unknown }[] }) => cents(p.splits.reduce((s, x) => s + Number(x.amount), Number(p.amount)));
 
 /** Ein Teil der Kosten einer Buchung; Betrag immer in Richtung der Buchung (Gutschrift positiv). */
-export type CostPart = { propertyId: string; property: string; unitId: string; unit: string; account: string; label: string; costType: string | null; amount: number };
+export type CostPart = { propertyId: string; property: string; unitId: string; unit: string; buildingId: string; building: string; account: string; label: string; costType: string | null; amount: number };
 export type Target =
   | { kind: "cost"; parts: CostPart[] }
   | { kind: "transfer"; accountId: string; label: string }
+  | { kind: "loan"; loanId: string; label: string }
   | { kind: "partner"; partnerId: string; type: string; label: string };
 
 /** Alle Kosten einer Buchung: eigene Kostenposition und Einzelbuchungen, gleiche Ziele zusammengefasst. */
@@ -83,15 +87,18 @@ export function costPartsOf(p: Pick<Row, "costEntry" | "costBookings" | "directi
       const unit = c.method === "CUSTOM" && c.unitShares.length === 1 ? c.unitShares[0] : null;
       return {
         propertyId: c.propertyId, property: c.property.name, unitId: unit?.unitId ?? "", unit: unit?.unit.label ?? "",
+        buildingId: unit ? "" : (c.buildingId ?? ""), building: unit ? "" : (c.building?.name ?? ""),
         account: accountChoice(c), label: c.account ? accountLabel(c.account) : "", costType: c.account ? null : c.type, amount: cents(Number(amount) * sign),
       };
     }),
-    (x) => `${x.account}|${x.propertyId}|${x.unitId}`,
+    (x) => `${x.account}|${x.propertyId}|${x.buildingId}|${x.unitId}`,
   );
 }
 
 /** Zuordnung eines Umsatzes als Vorlage für gleiche Umsätze. */
-function targetOf(p: Pick<Row, "costEntry" | "costBookings" | "direction" | "transferAccount" | "partnerEntry">): Target | null {
+function targetOf(p: Pick<Row, "costEntry" | "costBookings" | "direction" | "transferAccount" | "partnerEntry" | "loanPayment">): Target | null {
+  // vor den Kosten: der Zinsanteil steht dort zusätzlich
+  if (p.loanPayment) return { kind: "loan", loanId: p.loanPayment.loanId, label: p.loanPayment.loan.lender };
   const parts = costPartsOf(p);
   if (parts.length) return { kind: "cost", parts };
   if (p.transferAccount) return { kind: "transfer", accountId: p.transferAccount.id, label: p.transferAccount.name };
@@ -116,7 +123,7 @@ async function suggestContext(tenantId: string) {
     prisma.payment.findMany({
       where: {
         tenantId, splitFromId: null, reviewedAt: { not: null },
-        OR: [{ costEntry: { isNot: null } }, { partnerEntry: { isNot: null } }, { transferAccountId: { not: null } }, { costBookings: { some: {} } }],
+        OR: [{ costEntry: { isNot: null } }, { loanPayment: { isNot: null } }, { partnerEntry: { isNot: null } }, { transferAccountId: { not: null } }, { costBookings: { some: {} } }],
       },
       orderBy: { date: "desc" }, take: 3000, include: INCLUDE,
     }),
@@ -176,7 +183,7 @@ function endedContract(p: Row, ctx: Context): boolean {
 
 /** Nur einer Maßnahme zugeordnet zählt nicht: ohne Konto fehlt der Betrag in Abrechnung und Anlage V. */
 export const isAssigned = (p: Row) =>
-  !!(p.charge || p.splits.length || p.costEntry || p.costBookings.length || p.partnerEntry || p.transferAccount || p.expenseRule);
+  !!(p.charge || p.splits.length || p.costEntry || p.costBookings.length || p.loanPayment || p.partnerEntry || p.transferAccount || p.expenseRule);
 
 /** Ansicht, in der ein Umsatz steht (Aufruf nur mit id, z. B. aus dem Mietvertrag). */
 export async function reviewViewOf(tenantId: string, id: string): Promise<ReviewView | null> {
@@ -285,9 +292,9 @@ async function rentLeases(tenantId: string, p: Row, suggested: string | null): P
 /** Auswahllisten für die Zuordnung eines Umsatzes. */
 export async function reviewDetail(tenantId: string, item: ReviewItem) {
   const { p, suggestion } = item;
-  const [rent, properties, units, accounts, types, overrides, keys, measures, partners, contractors, ownAccounts, contracts, rules, same] = await Promise.all([
+  const [rent, properties, units, accounts, types, overrides, keys, measures, partners, contractors, ownAccounts, contracts, loans, rules, same] = await Promise.all([
     p.direction === "EINGANG" ? rentLeases(tenantId, p, suggestion?.kind === "rent" ? suggestion.leaseId : null) : Promise.resolve([]),
-    prisma.property.findMany({ where: { tenantId }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    prisma.property.findMany({ where: { tenantId }, orderBy: { name: "asc" }, select: { id: true, name: true, management: true, buildings: { orderBy: { name: "asc" }, select: { id: true, name: true } } } }),
     prisma.unit.findMany({
       where: { tenantId }, orderBy: { label: "asc" },
       select: { id: true, label: true, building: { select: { propertyId: true } }, leases: { select: { renters: { select: { person: { select: { lastName: true } } } } } } },
@@ -301,12 +308,13 @@ export async function reviewDetail(tenantId: string, item: ReviewItem) {
     prisma.allocationKey.findMany({ where: { tenantId }, select: { id: true, name: true } }),
     prisma.unitMeasure.findMany({
       where: { tenantId }, orderBy: { startDate: "desc" }, take: 100,
-      select: { id: true, title: true, unitId: true, propertyId: true, unit: { select: { label: true } }, property: { select: { name: true } } },
+      select: { id: true, title: true, unitId: true, buildingId: true, propertyId: true, building: { select: { name: true } }, unit: { select: { label: true } }, property: { select: { name: true } } },
     }),
     prisma.propertyPartner.findMany({ where: { tenantId }, select: { id: true, property: { select: { name: true } }, person: { select: { firstName: true, lastName: true } } } }),
     prisma.contractor.findMany({ where: { tenantId, bankName: { not: null } }, select: { name: true, bankName: true } }),
     prisma.account.findMany({ where: { tenantId, type: { in: ["BANK", "KAUTION", "RUECKLAGE", "VERRECHNUNG"] }, id: { not: p.accountId ?? "" } }, select: { id: true, name: true, type: true } }),
-    prisma.contract.findMany({ where: { tenantId, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, iban: true, customerNo: true, contractNo: true, amount: true, accountChoice: true, propertyId: true, endDate: true } }),
+    prisma.contract.findMany({ where: { tenantId, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, iban: true, customerNo: true, contractNo: true, amount: true, accountChoice: true, propertyId: true, buildingId: true, endDate: true } }),
+    prisma.loan.findMany({ where: { tenantId, kind: "LOAN" }, orderBy: { startDate: "asc" }, include: { payments: true, property: { select: { name: true } } } }),
     p.expectedAmount != null && !p.expenseRule
       ? prisma.expenseRule.findMany({ where: { tenantId, active: true }, include: { parts: { orderBy: { position: "asc" } } } })
       : Promise.resolve([]),
@@ -322,26 +330,36 @@ export async function reviewDetail(tenantId: string, item: ReviewItem) {
   const unitHit = units.find((u) => u.leases.some((l) => l.renters.some((r) => r.person.lastName.length >= 4 && text.includes(r.person.lastName.toLowerCase()))));
   const only = properties.length === 1 ? properties[0].id : "";
   const propertyId = byContract?.propertyId ?? unitHit?.building.propertyId ?? only;
-  const place = (unitId: string | null | undefined, id: string) => (unitId ? `u:${unitId}` : id ? `p:${id}` : "");
+  // Häuser nur bei mehreren; bei WEG grenzt die Untergemeinschaft Kosten ab
+  const houses = new Map(properties.map((x) => [x.id, x.management !== "WEG" && x.buildings.length > 1 ? x.buildings : []]));
+  const place = (unitId: string | null | undefined, id: string, buildingId?: string | null) =>
+    unitId ? `u:${unitId}` : buildingId && houses.get(id)?.some((b) => b.id === buildingId) ? `b:${buildingId}` : id ? `p:${id}` : "";
   const rule = findRule(rules, { ...p, amount: Number(p.amount) });
   const total = bankAmount(p);
   // Betrag null = von Hand eintragen, weil die Aufteilung nicht mehr aufgeht
   const lines: { account: string; place: string; amount: number | null; measureId: string }[] = p.measureCosts.length
-    ? p.measureCosts.map((c) => ({
-        account: past[0]?.account ?? "type:INSTANDHALTUNG", place: place(c.measure.unitId, c.measure.propertyId), amount: p.measureCosts.length > 1 ? Number(c.amount) : total, measureId: c.measureId,
-      }))
+    ? [
+        ...p.measureCosts.map((c) => ({ account: past[0]?.account ?? "type:INSTANDHALTUNG", place: place(c.measure.unitId, c.measure.propertyId, c.measure.buildingId), amount: Math.abs(Number(c.amount)), measureId: c.measureId })),
+        // nur teilweise einer Maßnahme zugeordnet: der Rest als eigene Zeile
+        ...(measureRest(p) !== 0 ? [{ account: past[0]?.account ?? byContract?.accountChoice ?? "", place: place(p.measureCosts[0].measure.unitId, p.measureCosts[0].measure.propertyId, p.measureCosts[0].measure.buildingId), amount: Math.abs(measureRest(p)), measureId: "" }] : []),
+      ]
     : rule && rule.parts.length > 1
-      ? rule.parts.map((x) => ({ account: accountChoice({ accountId: x.accountId, type: x.costType }), place: place(x.unitId, rule.propertyId), amount: null, measureId: "" }))
+      ? rule.parts.map((x) => ({ account: accountChoice({ accountId: x.accountId, type: x.costType }), place: place(x.unitId, rule.propertyId, rule.buildingId), amount: null, measureId: "" }))
       : past.length > 1
-        ? past.map((x) => ({ account: x.account, place: place(x.unitId, x.propertyId), amount: suggestion?.kind === "past" && suggestion.was != null ? null : x.amount, measureId: "" }))
-        : [{ account: past[0]?.account ?? byContract?.accountChoice ?? "", place: past[0] ? place(past[0].unitId, past[0].propertyId) : place(unitHit?.id, propertyId), amount: total, measureId: "" }];
+        ? past.map((x) => ({ account: x.account, place: place(x.unitId, x.propertyId, x.buildingId), amount: suggestion?.kind === "past" && suggestion.was != null ? null : x.amount, measureId: "" }))
+        : [{ account: past[0]?.account ?? byContract?.accountChoice ?? "", place: past[0] ? place(past[0].unitId, past[0].propertyId, past[0].buildingId) : place(unitHit?.id, propertyId, byContract?.buildingId), amount: total, measureId: "" }];
   return {
     rent,
-    properties: properties.map((x) => ({ ...x, units: units.filter((u) => u.building.propertyId === x.id).map((u) => ({ id: u.id, label: u.label })) })),
+    properties: properties.map((x) => ({ id: x.id, name: x.name, buildings: houses.get(x.id)!, units: units.filter((u) => u.building.propertyId === x.id).map((u) => ({ id: u.id, label: u.label })) })),
     accounts, types, overrides, keys,
-    measures: measures.map((m) => ({ id: m.id, label: [m.title, m.unit?.label ?? m.property.name].join(" · "), place: place(m.unitId, m.propertyId) })),
+    measures: measures.map((m) => ({ id: m.id, label: [m.title, m.unit?.label ?? m.building?.name ?? m.property.name].join(" · "), place: place(m.unitId, m.propertyId, m.buildingId) })),
     partners: partners.map((x) => ({ id: x.id, label: `${name(x.person)} · ${x.property.name}` })),
     ownAccounts,
+    loans: loans.map((l) => {
+      // Zinsvorschlag: Restschuld vor der Zahlung × Zinssatz / 12
+      const interest = p.direction === "AUSGANG" ? Math.min(total, cents((Math.max(0, loanBalance(l, new Date(+p.date - 1))) * Number(l.interestRate)) / 1200)) : 0;
+      return { id: l.id, label: properties.length > 1 ? `${l.lender} · ${l.property.name}` : l.lender, interest, hit: p.direction === "AUSGANG" && Math.abs(Number(l.monthlyPayment) - total) < 0.005 };
+    }),
     contracts: contracts.map((c) => ({ id: c.id, label: c.name })),
     contractor: contractors.find((c) => matchesTerms(p, bankTerms(c.bankName)))?.name ?? null,
     suggest: { lines, contractId: contract, ruleText: ruleNumber(p.reference, same.map((x) => x.reference)) },

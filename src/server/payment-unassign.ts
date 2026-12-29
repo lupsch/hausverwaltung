@@ -17,7 +17,7 @@ export async function unassignPayment(tenantId: string, id: string): Promise<{ e
       costEntry: { include: { property: { select: { name: true } }, _count: { select: { bookings: true, documents: true } } } },
       expenseRule: { select: { id: true, name: true, createdAt: true, _count: { select: { payments: true } } } },
       splits: { select: { chargeId: true, statementCredit: { select: { id: true } } } },
-      statementCredit: { select: { id: true } }, measureCosts: { select: { id: true } }, partnerEntry: { select: { id: true, costEntryId: true } },
+      statementCredit: { select: { id: true } }, measureCosts: { select: { id: true } }, partnerEntry: { select: { id: true, costEntryId: true } }, loanPayment: { select: { id: true } },
       costBookings: { select: { id: true, costEntry: { select: { id: true, propertyId: true, year: true, property: { select: { name: true } } } } } },
     },
   });
@@ -54,6 +54,7 @@ export async function unassignPayment(tenantId: string, id: string): Promise<{ e
     if (p.measureCosts.length) await tx.measureCost.deleteMany({ where: { id: { in: p.measureCosts.map((x) => x.id) } } });
     // beim Buchen dieses Umsatzes nicht weiter verfolgte Reste sind wieder offen
     await tx.charge.updateMany({ where: { tenantId, waivedPaymentId: id }, data: { waivedAmount: null, waivedAt: null, waivedNote: null, waivedPaymentId: null } });
+    if (p.loanPayment) await tx.loanPayment.delete({ where: { id: p.loanPayment.id } });
     if (p.partnerEntry) await tx.partnerEntry.delete({ where: { id: p.partnerEntry.id } });
     if (p.transferAccountId) {
       const mirror = await tx.payment.findFirst({

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { placeBuilding } from "@/lib/building-scope";
 import { requireWriter } from "@/lib/rbac";
 import { insuranceSchema, propertyTaxSchema, type ActionState } from "@/lib/schemas";
 import { insuranceYearAmount } from "@/lib/insurance";
@@ -17,13 +18,14 @@ async function upsertCost(
   year: number,
   type: "GRUNDSTEUER" | "VERSICHERUNG",
   amount: number,
+  buildingId: string | null = null,
 ) {
-  const existing = await prisma.costEntry.findFirst({ where: { tenantId, propertyId, year, type } });
+  const existing = await prisma.costEntry.findFirst({ where: { tenantId, propertyId, year, type, buildingId } });
   if (existing) {
     await prisma.costEntry.update({ where: { id: existing.id }, data: { amount } });
   } else {
     await prisma.costEntry.create({
-      data: { tenantId, propertyId, year, type, amount, method: "AREA", umlagefaehig: true },
+      data: { tenantId, propertyId, buildingId, year, type, amount, method: "AREA", umlagefaehig: true },
     });
   }
 }
@@ -48,10 +50,11 @@ export async function bookInsuranceAsCost(fd: FormData): Promise<void> {
   const user = await requireWriter();
   const id = String(fd.get("id") ?? "");
   const year = Number(fd.get("year")) || new Date().getFullYear();
-  const ins = await prisma.insurance.findFirst({ where: { id, tenantId: user.tenantId }, select: { propertyId: true } });
+  const ins = await prisma.insurance.findFirst({ where: { id, tenantId: user.tenantId }, select: { propertyId: true, buildingId: true } });
   if (!ins) return;
   const policies = await prisma.insurance.findMany({
-    where: { tenantId: user.tenantId, propertyId: ins.propertyId },
+    // Policen eines Hauses ergeben eine eigene Position nur für dessen Einheiten
+    where: { tenantId: user.tenantId, propertyId: ins.propertyId, buildingId: ins.buildingId },
     select: { premium: true, startDate: true, endDate: true },
   });
   const amount = insuranceYearAmount(
@@ -59,7 +62,7 @@ export async function bookInsuranceAsCost(fd: FormData): Promise<void> {
     year,
   );
   if (amount <= 0) return;
-  await upsertCost(user.tenantId, ins.propertyId, year, "VERSICHERUNG", amount);
+  await upsertCost(user.tenantId, ins.propertyId, year, "VERSICHERUNG", amount, ins.buildingId);
   revalidatePath("/", "layout");
 }
 
@@ -69,7 +72,9 @@ export async function createInsurance(_p: ActionState, fd: FormData): Promise<Ac
   const r = insuranceSchema.safeParse(Object.fromEntries(fd));
   if (!r.success) return { error: r.error.issues[0]?.message ?? "Ungültige Eingabe" };
   if (!(await assertProperty(user.tenantId, r.data.propertyId))) return { error: "Objekt nicht gefunden" };
-  await prisma.insurance.create({ data: { ...r.data, tenantId: user.tenantId } });
+  const place = await placeBuilding(user.tenantId, { ...r.data, cost: true });
+  if ("error" in place) return place;
+  await prisma.insurance.create({ data: { ...r.data, ...place, tenantId: user.tenantId } });
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -80,10 +85,12 @@ export async function updateInsurance(_p: ActionState, fd: FormData): Promise<Ac
   const r = insuranceSchema.safeParse(Object.fromEntries(fd));
   if (!r.success) return { error: r.error.issues[0]?.message ?? "Ungültige Eingabe" };
   if (!(await assertProperty(user.tenantId, r.data.propertyId))) return { error: "Objekt nicht gefunden" };
+  const place = await placeBuilding(user.tenantId, { ...r.data, cost: true });
+  if ("error" in place) return place;
   const { policyNo, startDate, endDate, note, ...rest } = r.data;
   const n = await prisma.insurance.updateMany({
     where: { id: String(fd.get("id") ?? ""), tenantId: user.tenantId },
-    data: { ...rest, policyNo: policyNo ?? null, startDate: startDate ?? null, endDate: endDate ?? null, note: note ?? null },
+    data: { ...rest, ...place, policyNo: policyNo ?? null, startDate: startDate ?? null, endDate: endDate ?? null, note: note ?? null },
   });
   if (!n.count) return { error: "Versicherung nicht gefunden" };
   revalidatePath("/", "layout");

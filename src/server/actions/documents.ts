@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { placeBuilding } from "@/lib/building-scope";
 import { DocumentFileError, deleteDocumentStorage, replaceDocumentFile } from "@/lib/document-file";
 import { ocrDocument, OcrError, queueOcr } from "@/lib/ocr";
 import { requireWriter } from "@/lib/rbac";
@@ -36,6 +37,9 @@ export async function uploadDocument(_p: ActionState, fd: FormData): Promise<Act
     if (!pn) return { error: "Person nicht gefunden" };
   }
 
+  const place = await placeBuilding(user.tenantId, { propertyId, unitId, buildingId: String(fd.get("buildingId") ?? "") });
+  if ("error" in place) return place;
+
   // Vorgang (#99): Mietvertrag, Ticket, Wartungsvertrag, Versicherung, Kostenposition
   const link = await resolveDocumentLink(user.tenantId, fd.get("link"));
   if (!link.data) return { error: link.error };
@@ -49,6 +53,7 @@ export async function uploadDocument(_p: ActionState, fd: FormData): Promise<Act
     data: {
       tenantId: user.tenantId,
       propertyId,
+      ...place,
       unitId,
       personId,
       ...link.data,
@@ -83,6 +88,8 @@ export async function updateDocument(_p: ActionState, fd: FormData): Promise<Act
     return { error: "Einheit nicht gefunden" };
   if (personId && !(await prisma.person.findFirst({ where: { id: personId, tenantId: user.tenantId }, select: { id: true } })))
     return { error: "Person nicht gefunden" };
+  const place = await placeBuilding(user.tenantId, r.data);
+  if ("error" in place) return place;
   // Vorgang nur ändern, wenn das Formular ihn mitschickt (#99)
   const link = fd.has("link") ? await resolveDocumentLink(user.tenantId, fd.get("link")) : { data: {}, error: undefined };
   if (!link.data) return { error: link.error };
@@ -96,6 +103,7 @@ export async function updateDocument(_p: ActionState, fd: FormData): Promise<Act
         name,
         category: category as never,
         propertyId: propertyId ?? null,
+        ...place,
         unitId: unitId ?? null,
         personId: personId ?? null,
         ...link.data,
@@ -132,6 +140,7 @@ export async function updateDocument(_p: ActionState, fd: FormData): Promise<Act
       name,
       category: category as never,
       propertyId: propertyId ?? null,
+      ...place,
       unitId: unitId ?? null,
       personId: personId ?? null,
       ...link.data,

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { computeAnlageV } from "@/server/tax";
-import { annuityYear, loanYear } from "@/lib/loan";
+import { annuityYear, loanActualYear } from "@/lib/loan";
 import { rentColdAt } from "@/lib/rent-components";
 import { yieldKpis, yieldYear, type YieldYear } from "@/lib/yield";
 
@@ -8,7 +8,7 @@ const INTEREST = "SCHULDZINSEN";
 
 /**
  * Rendite eines Objekts: Ist-Werte der letzten Jahre (Einnahmen wie Anlage V, Kosten aus den
- * Kostenpositionen, Zins/Tilgung aus den Darlehen bzw. Kostenart Schuldzinsen) und Kennzahlen.
+ * Kostenpositionen, Zins/Tilgung aus den gebuchten Umsätzen der Darlehen, sonst nach Zahlungsplan bzw. Kostenart Schuldzinsen) und Kennzahlen.
  * Kennzahlen aus dem letzten abgeschlossenen Jahr, Bruttorendite aus der aktuellen Soll-Kaltmiete.
  * Kaufpreisrente: Zahlungen des Vertrags sind keine Kosten, sondern Zins (Ertragsanteil) und Tilgung.
  */
@@ -17,7 +17,7 @@ export async function computePropertyYield(tenantId: string, propertyId: string,
     where: { id: propertyId, tenantId },
     select: {
       purchasePrice: true, purchaseCosts: true, purchaseDate: true,
-      loans: { orderBy: { startDate: "asc" }, include: { contract: { select: { id: true, name: true } } } },
+      loans: { orderBy: { startDate: "asc" }, include: { contract: { select: { id: true, name: true } }, payments: { orderBy: { date: "desc" } } } },
       buildings: { select: { units: { select: { leases: { select: { rentCold: true, rentColdStart: true, startDate: true, endDate: true, adjustments: { select: { type: true, effectiveDate: true, newRentCold: true, applied: true, status: true } } } } } } } },
     },
   });
@@ -81,14 +81,7 @@ export async function computePropertyYield(tenantId: string, propertyId: string,
     const inc = (k: string) => av?.income.find((r) => r.key === k)?.amount ?? 0;
     const yc = costs.filter((c) => c.year === year);
     const sum = (f: (c: (typeof yc)[number]) => boolean) => yc.filter(f).reduce((s, c) => s + Number(c.amount), 0);
-    // Rate unter dem Zins (z. B. per API angelegt): Darlehen ohne Tilgung statt Fehlerseite
-    const loanYears = regular.map((l) => {
-      try {
-        return loanYear(l, year);
-      } catch {
-        return loanYear({ ...l, monthlyPayment: 0 }, year);
-      }
-    });
+    const loanYears = regular.map((l) => loanActualYear(l, year));
     const hasLoans = regular.length > 0;
     const annYears = annuities.map((l) => annuityYear(annuityPaid(l.contractId!, year), l.interestRate));
     // als Kosten gebuchte Rente nicht doppelt zählen

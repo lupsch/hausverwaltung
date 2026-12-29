@@ -1,6 +1,7 @@
 import "server-only";
 import type { LetterStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { atBuilding, BUILDING_PLACE } from "@/lib/building-address";
 import { decryptSecret } from "@/lib/crypto";
 import { readFile, saveFile } from "@/lib/storage";
 import { deleteDocumentStorage } from "@/lib/document-file";
@@ -376,14 +377,15 @@ export async function letterRecipients(tenantId: string, personIds?: string[]) {
       id: true, firstName: true, lastName: true, address: true,
       renters: {
         where: { lease: { startDate: { lte: now }, OR: [{ endDate: null }, { endDate: { gte: now } }] } },
-        select: { lease: { select: { unit: { select: { building: { select: { property: { select: { street: true, zip: true, city: true } } } } } } } } },
+        select: { lease: { select: { unit: { select: { building: { select: { ...BUILDING_PLACE, property: { select: { street: true, zip: true, city: true } } } } } } } } },
         take: 1,
       },
     },
   });
   return persons.map((p) => {
     const name = `${p.firstName} ${p.lastName}`.trim();
-    const prop = p.renters[0]?.lease.unit.building.property;
+    const home = p.renters[0]?.lease.unit.building;
+    const prop = home && atBuilding(home);
     const own = (p.address ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     const address = own.length ? own : prop ? [prop.street, `${prop.zip} ${prop.city}`] : [];
     return { id: p.id, label: `${p.lastName}${p.firstName ? `, ${p.firstName}` : ""}`, address: [name, ...address] };

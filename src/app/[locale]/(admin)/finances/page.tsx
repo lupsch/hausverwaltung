@@ -13,7 +13,8 @@ import { prisma } from "@/lib/prisma";
 import { chargeOpen, chargePaid, isWaived, smallRests } from "@/lib/charge-open";
 import { monthTotals } from "@/lib/open-items";
 import { ResumeButton, WaiveDialog } from "@/components/waive-dialog";
-import { BankConnectButton, SyncAllButton, SyncLinkButton } from "@/components/bank-sync";
+import { BankConnectButton, SyncLinkButton } from "@/components/bank-sync";
+import { BankSyncAll } from "@/components/bank-sync-all";
 import { Pager } from "@/components/pager";
 import type { Prisma } from "@prisma/client";
 import { compareSortValues, parseSort, unitSortKey, type SortValue } from "@/lib/data-table";
@@ -549,8 +550,8 @@ export default async function FinancesPage({
               {money(txnSummary.outTotal, locale, currency)} · {t("finances.transNet")}: {money(txnSummary.net, locale, currency)}
               {txnFiltered && ` · ${t("finances.txnFound", { count: paymentCount })}`}
             </span>
-            <div className="ml-auto flex items-center gap-2">
-              {canWrite && bankLinks.length > 0 && <SyncAllButton variant="outline" />}
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {canWrite && <BankSyncAll tenantId={user.tenantId} />}
               {canWrite && <NewPaymentDialog accounts={accountOpts} />}
               <div className="flex rounded-lg border p-0.5 text-xs" data-testid="assign-toggle">
                 {[false, true].map((d) => {

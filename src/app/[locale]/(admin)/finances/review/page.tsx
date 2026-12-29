@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { requireRole, WRITE_ROLES } from "@/lib/rbac";
 import { ReviewWorkspace } from "@/components/review-workspace";
+import { BankSyncAll } from "@/components/bank-sync-all";
 import { FinanceTabs } from "@/components/finance-tabs";
 import { reviewSelection } from "@/server/review-selection";
 import { getLocale } from "next-intl/server";
@@ -19,9 +20,12 @@ export default async function PaymentReviewPage({ searchParams }: { searchParams
   const { list, selected } = await reviewSelection(user.tenantId, items, sp.id);
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("finances.title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("finances.subtitle")}</p>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("finances.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("finances.subtitle")}</p>
+        </div>
+        <BankSyncAll tenantId={user.tenantId} />
       </div>
       <FinanceTabs active="review" reviewCount={counts.open} />
       <ReviewWorkspace

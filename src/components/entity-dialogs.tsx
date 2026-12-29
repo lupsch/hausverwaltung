@@ -256,7 +256,7 @@ export async function BuildingDialog({
   building,
 }: {
   propertyId: string;
-  building?: { id: string; name: string };
+  building?: { id: string; name: string; street: string | null; zip: string | null; city: string | null; buildYear: number | null };
 }) {
   const t = await getTranslations();
   const edit = !!building;
@@ -273,6 +273,12 @@ export async function BuildingDialog({
         <input type="hidden" name="propertyId" value={propertyId} />
       )}
       <TextField name="name" label={t("fields.name")} defaultValue={building?.name} />
+      <TextField name="street" label={t("fields.street")} required={false} defaultValue={building?.street ?? undefined} />
+      <div className="grid grid-cols-3 gap-4">
+        <TextField name="zip" label={t("fields.zip")} required={false} defaultValue={building?.zip ?? undefined} />
+        <TextField name="city" label={t("fields.city")} required={false} defaultValue={building?.city ?? undefined} />
+        <TextField name="buildYear" label={t("tax.buildYear")} type="number" step="1" required={false} defaultValue={building?.buildYear ?? undefined} />
+      </div>
     </CrudDialog>
   );
 }

@@ -2,6 +2,7 @@ import { sortOptions } from "@/lib/data-table";
 import { getTranslations } from "next-intl/server";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
+import { placeLabel } from "@/lib/building-address";
 import { Card, CardContent } from "@/components/ui/card";
 import { NoteCards, NoteDialog } from "@/components/notes";
 
@@ -31,7 +32,7 @@ export default async function NotesPage({
         ],
       },
       include: {
-        property: { select: { name: true } },
+        property: { select: { name: true } }, building: { select: { name: true } },
         unit: { select: { label: true } },
         person: { select: { firstName: true, lastName: true } },
         contract: { select: { name: true } },
@@ -91,7 +92,7 @@ export default async function NotesPage({
               ...n,
               documentCount: n._count.documents,
               linkedHref: n.leaseId ? `/leases/${n.leaseId}?tab=notes` : n.contractId ? `/contracts/${n.contractId}` : n.unitId ? `/units/${n.unitId}?tab=notes` : n.personId ? `/persons/${n.personId}` : n.propertyId ? `/properties/${n.propertyId}` : undefined,
-              linked: [n.property?.name, n.unit?.label, n.person ? `${n.person.firstName} ${n.person.lastName}`.trim() : null, n.contract?.name,
+              linked: [placeLabel(n), n.unit?.label, n.person ? `${n.person.firstName} ${n.person.lastName}`.trim() : null, n.contract?.name,
                 n.lease ? [n.lease.unit.label, n.lease.renters.map((r) => `${r.person.firstName} ${r.person.lastName}`.trim()).join(", ")].filter(Boolean).join(" ") : null]
                 .filter(Boolean)
                 .join(" · "),

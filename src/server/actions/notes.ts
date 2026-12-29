@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { placeBuilding } from "@/lib/building-scope";
 import { requireWriter } from "@/lib/rbac";
 import { noteSchema, type ActionState } from "@/lib/schemas";
 import { sanitizeMailHtml } from "@/server/mail-sanitize";
@@ -22,12 +23,16 @@ async function parseNote(fd: FormData, tenantId: string) {
     return { error: "Einheit nicht gefunden" };
   if (personId && !(await prisma.person.findFirst({ where: { id: personId, tenantId }, select: { id: true } })))
     return { error: "Person nicht gefunden" };
+  const place = await placeBuilding(tenantId, r.data);
+  if ("error" in place) return { error: place.error };
   return {
     data: {
       title: r.data.title,
       body: sanitizeMailHtml(r.data.body),
       pinned: r.data.pinned,
       propertyId: propertyId ?? null,
+      // am Vertrag sendet das Formular kein Haus mit
+      ...(contractId || leaseId ? {} : place),
       unitId: unitId ?? null,
       personId: personId ?? null,
       // nur wenn das Formular den (Miet-)Vertrag mitschickt, sonst bleibt die Zuordnung

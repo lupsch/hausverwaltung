@@ -22,7 +22,7 @@ import type { PaymentState } from "@/lib/payment-suggest";
 import type { DetailLine } from "@/server/assign-detail";
 import { AssignDetail } from "@/components/assign-detail";
 import {
-  acceptNewAmount, confirmAutoAssigned, reviewCost, reviewAttachInvoice, reviewDone, reviewFlag, reviewPartner, reviewRent, reviewSkip, reviewTransfer, reviewUndo, type ReviewResult,
+  acceptNewAmount, confirmAutoAssigned, reviewCost, reviewAttachInvoice, reviewDone, reviewFlag, reviewLoan, reviewPartner, reviewRent, reviewSkip, reviewTransfer, reviewUndo, type ReviewResult,
 } from "@/server/actions/payment-review";
 
 type State = PaymentState | "suggested" | "flagged";
@@ -39,7 +39,7 @@ export type Selected = {
   suggestion: { kind: "rent"; leaseId: string; deposit: boolean; text: string } | { kind: Target["kind"]; target: Target; text: string } | null;
   options: Options;
 };
-type Kind = "rent" | "cost" | "transfer" | "partner" | "none";
+type Kind = "rent" | "cost" | "loan" | "transfer" | "partner" | "none";
 type Action = (fd: FormData) => Promise<ReviewResult>;
 type Run = (action: Action, fd: FormData, o?: { undo?: boolean; stay?: boolean }) => void;
 
@@ -278,10 +278,11 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
   const o = s.options;
   const kinds: Kind[] = [
     ...(s.inbound ? (["rent"] as const) : []), "cost",
+    ...(o.loans.length ? (["loan"] as const) : []),
     "transfer" as const,
     ...(o.partners.length ? (["partner"] as const) : []), "none",
   ];
-  const [kind, setKind] = useState<Kind>(s.suggestion && kinds.includes(s.suggestion.kind) ? s.suggestion.kind : s.inbound ? "rent" : "cost");
+  const [kind, setKind] = useState<Kind>(s.suggestion && kinds.includes(s.suggestion.kind) ? s.suggestion.kind : s.inbound ? "rent" : o.loans.some((l) => l.hit) ? "loan" : "cost");
   const [flagging, setFlagging] = useState(false);
   const [flagNote, setFlagNote] = useState(s.flagNote);
   const [flagDue, setFlagDue] = useState(s.flagDue);
@@ -519,6 +520,12 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
                     {t("invoices.attachOnBook", { name: s.invoices[0].name })}
                   </label>
                 )}
+                {foot}
+              </form>
+            )}
+            {kind === "loan" && (
+              <form ref={formRef} onSubmit={submit(reviewLoan)} className="space-y-4" data-testid="review-loan">
+                <LoanFields s={s} locale={locale} />
                 {foot}
               </form>
             )}
@@ -774,6 +781,44 @@ function RentForm({ s, formRef, run, pending, foot, locale, currency }: {
   );
 }
 
+/** Darlehen: Zins und Tilgung ergeben zusammen immer den Umsatz; vorgeschlagen ist der Zins auf die Restschuld. */
+function LoanFields({ s, locale }: { s: Selected; locale: string }) {
+  const t = useTranslations("review");
+  const { loans, accountOptions, accounts } = s.options;
+  const show = (n: number) => (locale.startsWith("en") ? n.toFixed(2) : n.toFixed(2).replace(".", ","));
+  const past = s.suggestion?.kind !== "rent" && s.suggestion?.target.kind === "loan" ? s.suggestion.target.loanId : "";
+  const [loanId, setLoanId] = useState(past || loans.find((l) => l.hit)?.id || (loans.length === 1 ? loans[0].id : ""));
+  const pair = (interest: number) => ({ interest: show(interest), principal: show(splitRest(s.amount, [interest])) });
+  const [parts, setParts] = useState(() => pair(loans.find((l) => l.id === loanId)?.interest ?? 0));
+  const interestAccounts = accountOptions.filter((x) => x.value === "type:SCHULDZINSEN" || accounts.some((a) => `acc:${a.id}` === x.value && a.costType === "SCHULDZINSEN"));
+  const edit = (k: "interest" | "principal") => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const n = parseAmount(e.target.value);
+    const rest = n == null || n < 0 || n > s.amount ? null : show(splitRest(s.amount, [n]));
+    setParts({ ...parts, [k === "interest" ? "principal" : "interest"]: rest ?? parts[k === "interest" ? "principal" : "interest"], [k]: e.target.value });
+  };
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Select
+        name="loanId" label={t("kind.loan")} options={loans.map((l) => ({ value: l.id, label: l.label }))} value={loanId}
+        onChange={(v) => { setLoanId(v); setParts(pair(loans.find((l) => l.id === v)?.interest ?? 0)); }}
+      />
+      {s.inbound ? (
+        <div className="self-end pb-2 text-sm">{t("loanPayout")}</div>
+      ) : (
+        <>
+          <Select name="account" label={t("interestAccount")} options={interestAccounts} value={interestAccounts.find((x) => x.value.startsWith("acc:"))?.value ?? "type:SCHULDZINSEN"} />
+          {(["interest", "principal"] as const).map((k) => (
+            <label key={k} className="grid gap-1 text-sm">
+              {t(k)}
+              <input name={k} inputMode="decimal" required value={parts[k]} onChange={edit(k)} className={cn(FIELD, "text-right tabular-nums")} />
+            </label>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
 type Line = { account: string; place: string; measureId: string; /** leer = Rest (letzte Zeile) */ amount: string };
 
 /**
@@ -792,7 +837,7 @@ function CostFields({ s, locale, currency }: { s: Selected; locale: string; curr
   const set = (i: number, x: Partial<Line>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...x } : l)));
   // Maßnahme nur bei Instandhaltung anbieten; eine schon gewählte bleibt sichtbar
   const upkeep = (account: string) => account === "type:INSTANDHALTUNG" || o.accounts.some((a) => `acc:${a.id}` === account && a.costType === "INSTANDHALTUNG");
-  const withMeasure = (l: Line) => !s.inbound && o.measures.length > 0 && (upkeep(l.account) || !!l.measureId);
+  const withMeasure = (l: Line) => o.measures.length > 0 && (upkeep(l.account) || !!l.measureId);
 
   // das letzte leere Betragsfeld zeigt den Rest, sobald alle anderen ausgefüllt sind
   const given = lines.map((l) => parseAmount(l.amount));
@@ -802,7 +847,7 @@ function CostFields({ s, locale, currency }: { s: Selected; locale: string; curr
   const rest = splitRest(s.amount, amounts.map((x) => x ?? 0));
 
   const { account, place } = lines[0];
-  const propertyId = place.startsWith("u:") ? o.properties.find((p) => p.units.some((u) => `u:${u.id}` === place))?.id : place.slice(2);
+  const propertyId = place.startsWith("u:") ? o.properties.find((p) => p.units.some((u) => `u:${u.id}` === place))?.id : place.startsWith("b:") ? o.properties.find((p) => p.buildings.some((b) => `b:${b.id}` === place))?.id : place.slice(2);
   const defaults = useMemo(() => accountDefaults(o.accounts, o.types, o.overrides.filter((x) => x.propertyId === propertyId)), [o, propertyId]);
   const d = defaults[account];
   const keyName = (enc: string | null | undefined) =>
@@ -831,6 +876,7 @@ function CostFields({ s, locale, currency }: { s: Selected; locale: string; curr
                 {o.properties.map((p) => (
                   <optgroup key={p.id} label={p.name}>
                     <option value={`p:${p.id}`}>{o.properties.length > 1 ? `${p.name} · ${t("review.wholeProperty")}` : t("review.wholeProperty")}</option>
+                    {p.buildings.map((b) => <option key={b.id} value={`b:${b.id}`}>{b.name}</option>)}
                     {p.units.map((u) => <option key={u.id} value={`u:${u.id}`}>{u.label}</option>)}
                   </optgroup>
                 ))}

@@ -1,3 +1,4 @@
+import { BuildingField } from "@/components/building-field";
 import { Fold } from "@/components/fold";
 import { FileSection, FileSectionBar } from "@/components/file-sections";
 import { UnitYearsCard, UnitsCompareCard } from "@/components/unit-years";
@@ -9,6 +10,11 @@ import { Camera, ListChecks, Download, FileText, Hammer, Megaphone, MessageSquar
 import { prisma } from "@/lib/prisma";
 import { Link } from "@/i18n/navigation";
 import { money, date } from "@/lib/format";
+import { MeasurePaymentField, MeasurePayments } from "@/components/measure-payment-field";
+import { atBuilding } from "@/lib/building-address";
+import { accountLabel } from "@/lib/cost-account";
+import { measureRest } from "@/lib/measure-cost";
+import { costTypeLabels } from "@/server/cost-type-label";
 import {
   FEATURES,
   FEATURE_GROUPS,
@@ -57,6 +63,9 @@ import {
 
 const iso = (d: Date | null | undefined) =>
   d ? d.toISOString().slice(0, 10) : undefined;
+// Konto, auf dem der Umsatz einer Maßnahme gebucht ist
+const BOOKED = { select: { type: true, account: { select: { number: true, name: true } } } } as const;
+const MEASURE_COST_INCLUDE = { payment: { select: { costEntry: BOOKED, costBookings: { select: { costEntry: BOOKED } } } } } as const;
 type Fmt = { locale: string; currency: string; df: string };
 /** Akte einer Einheit (Wohnungsakte) oder des ganzen Hauses (Hausakte). */
 type Scope = { unitId: string } | { propertyId: string };
@@ -87,7 +96,7 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
           select: {
             features: true,
             leases: { select: { id: true } },
-            building: { select: { propertyId: true, property: { select: { features: true } } } },
+            building: { select: { propertyId: true, features: true, property: { select: { features: true } } } },
           },
         })
       : null,
@@ -95,7 +104,7 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
       ? null
       : prisma.property.findFirst({
           where: { id: scope.propertyId, tenantId },
-          select: { features: true, wohnlage: true },
+          select: { features: true, wohnlage: true, buildings: { orderBy: { name: "asc" }, select: { id: true, name: true, features: true } } },
         }),
   ]);
   if (isUnit ? !unit : !property) return null;
@@ -107,11 +116,12 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
       prisma.unitMeasure.findMany({
         where: { ...where, tenantId },
         include: {
-          costs: { orderBy: { date: "asc" } },
+          costs: { orderBy: { date: "asc" }, include: MEASURE_COST_INCLUDE },
           comments: { orderBy: [{ date: "asc" }, { createdAt: "asc" }] },
           contractor: { select: { name: true } },
           ticket: { select: { title: true } },
           unit: { select: { id: true, label: true } },
+          building: { select: { name: true } },
           documents: { select: { id: true, name: true, category: true, mime: true, photoPhase: true }, orderBy: { createdAt: "asc" } },
         },
         orderBy: { startDate: "desc" },
@@ -138,18 +148,21 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
       prisma.payment.findMany({
         where: {
           tenantId,
-          direction: "AUSGANG",
-          measureCosts: { none: {} },
+          splitFromId: null,
           splits: { none: {} },
+          // Eingänge nur, soweit sie keine Miete, Umbuchung oder Einlage sind
+          OR: [{ direction: "AUSGANG" }, { chargeId: null, transferAccountId: null, partnerEntry: { is: null }, loanPayment: { is: null } }],
         },
         orderBy: { date: "desc" },
-        take: 200,
+        take: 400,
         select: {
           id: true,
           date: true,
           amount: true,
+          direction: true,
           counterparty: true,
           reference: true,
+          measureCosts: { select: { amount: true } },
         },
       }),
     ]);
@@ -170,9 +183,10 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
   });
   const t = await getTranslations();
   const m = (x: number) => money(x, fmt.locale, fmt.currency);
-  const payOpts = payments.map((p) => ({
+  const payOpts = payments.filter((p) => measureRest(p) !== 0).map((p) => ({
     value: p.id,
-    label: `${date(p.date, fmt.df)} · ${m(Number(p.amount))} · ${(p.counterparty || p.reference || "").slice(0, 50)}`,
+    // Gutschrift negativ; bei Teilbeträgen der noch freie Rest
+    label: `${date(p.date, fmt.df)} · ${m(measureRest(p))} · ${(p.counterparty || p.reference || "").slice(0, 50)}`,
   }));
   const ctx = {
     contractors: contractors.map((c) => ({
@@ -232,7 +246,7 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
           <FeaturesCard
             scope={scope}
             own={own("unit")}
-            {...withHouseFeatures(own("unit"), (unit!.building.property.features as Features) ?? {})}
+            {...withHouseFeatures(own("unit"), (atBuilding(unit!.building).features as Features) ?? {})}
             groups={FEATURE_GROUPS}
             editGroups={UNIT_FEATURE_GROUPS}
             canWrite={canWrite}
@@ -251,6 +265,20 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
           />
         )}
         </Fold>
+        {!isUnit && property!.buildings.length > 1 && property!.buildings.map((b) => (
+          <Fold key={b.id} id={`house-features-${b.id}`}>
+            <FeaturesCard
+              scope={scope}
+              building={b}
+              own={(b.features as Features) ?? {}}
+              features={(b.features as Features) ?? {}}
+              inherited={[]}
+              groups={PROPERTY_FEATURE_GROUPS}
+              canWrite={canWrite}
+              df={fmt.df}
+            />
+          </Fold>
+        ))}
         {dossier && listing && (
           <Fold id="unit-listing" defaultOpen={false}><ListingCard unitId={dossier.unit.id} text={listing.text} edited={dossier.listingText != null} /></Fold>
         )}
@@ -271,14 +299,16 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
       <FileSection id="measures" ids={sectionIds} fallback={fb}>
         {!isUnit && <Fold id="house-status"><HouseStatusCard measures={measures} house df={fmt.df} /></Fold>}
         <Fold id={`${isUnit ? "unit" : "house"}-measures`}>
+        <MeasurePayments value={payOpts}>
         <MeasuresCard
+          tenantId={tenantId}
           scope={scope}
           measures={measures}
           canWrite={canWrite}
           fmt={fmt}
-          payOpts={payOpts}
           ctx={ctx}
         />
+        </MeasurePayments>
         </Fold>
       </FileSection>
       <FileSection id="files" ids={sectionIds} fallback={fb}>
@@ -348,6 +378,7 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
 
 async function FeaturesCard({
   scope,
+  building,
   own,
   features,
   inherited,
@@ -358,6 +389,8 @@ async function FeaturesCard({
   df,
 }: {
   scope: Scope;
+  /** eigene Angaben eines Hauses statt des ganzen Objekts */
+  building?: { id: string; name: string };
   /** eigene Angaben (Vorbelegung im Dialog) */
   own: Features;
   /** angezeigte Angaben, bei Einheiten inklusive der vom Haus vererbten */
@@ -380,7 +413,8 @@ async function FeaturesCard({
     if (k === "energyValue") return `${String(v).replace(".", ",")} kWh/(m²·a)`;
     return String(v);
   };
-  const cert = energyCertStatus(features, new Date());
+  // Haus ohne eigenen Energieausweis: es gilt der des Objekts
+  const cert = building && !FEATURES.some((f) => f.group === "energy" && features[f.key] != null) ? "OK" : energyCertStatus(features, new Date());
   const empty = !Object.keys(features).length && !wohnlage;
   const house = "propertyId" in scope;
   return (
@@ -389,6 +423,7 @@ async function FeaturesCard({
         <CardTitle className="flex items-center gap-2 text-base">
           <ListChecks className="size-4" />
           {t("unitFile.features")}
+          {building && `: ${building.name}`}
         </CardTitle>
         {canWrite && (
           <CrudDialog
@@ -403,7 +438,8 @@ async function FeaturesCard({
             submitLabel={t("common.save")}
           >
             <ScopeInput scope={scope} />
-            {house && (
+            {building && <input type="hidden" name="buildingId" value={building.id} />}
+            {house && !building && (
               <SelectField ordered
                 name="wohnlage"
                 label={t("rentIndex.location")}
@@ -527,11 +563,12 @@ type MeasureRow = Awaited<
   ReturnType<
     typeof prisma.unitMeasure.findMany<{
       include: {
-        costs: true;
+        costs: { include: typeof MEASURE_COST_INCLUDE };
         comments: true;
         contractor: { select: { name: true } };
         ticket: { select: { title: true } };
         unit: { select: { id: true; label: true } };
+        building: { select: { name: true } };
         documents: { select: { id: true; name: true; category: true; mime: true; photoPhase: true } };
       };
     }>
@@ -539,24 +576,27 @@ type MeasureRow = Awaited<
 >[number];
 
 async function MeasuresCard({
+  tenantId,
   scope,
   measures,
   canWrite,
   fmt,
-  payOpts,
   ctx,
 }: {
+  tenantId: string;
   scope: Scope;
   measures: MeasureRow[];
   canWrite: boolean;
   fmt: Fmt;
-  payOpts: { value: string; label: string }[];
   ctx: {
     contractors: { value: string; label: string }[];
     tickets: { value: string; label: string }[];
   };
 }) {
   const t = await getTranslations();
+  const costLabel = await costTypeLabels(tenantId);
+  const accountsOf = (p: MeasureRow["costs"][number]["payment"]) =>
+    [...new Set([p?.costEntry, ...(p?.costBookings.map((b) => b.costEntry) ?? [])].flatMap((e) => (e ? [e.account ? accountLabel(e.account) : costLabel(e.type)] : [])))].join(", ");
   const m = (x: number) => money(x, fmt.locale, fmt.currency);
   const tl = timeline(measures);
   return (
@@ -597,7 +637,7 @@ async function MeasuresCard({
                       <span className="font-medium">{x.title}</span>
                       {"propertyId" in scope && (
                         <Badge variant="secondary">
-                          {x.unit ? x.unit.label : t("unitFile.house")}
+                          {x.unit ? x.unit.label : (x.building?.name ?? t("unitFile.house"))}
                         </Badge>
                       )}
                       <Badge variant="outline">
@@ -678,15 +718,7 @@ async function MeasuresCard({
                         submitLabel={t("common.save")}
                       >
                         <input type="hidden" name="measureId" value={x.id} />
-                        <SelectField
-                          name="paymentId"
-                          label={t("unitFile.fromPayment")}
-                          defaultValue=""
-                          options={[
-                            { value: "", label: t("unitFile.manual") },
-                            ...payOpts,
-                          ]}
-                        />
+                        <MeasurePaymentField label={t("unitFile.fromPayment")} manual={t("unitFile.manual")} />
                         <div className="grid grid-cols-2 gap-4">
                           <TextField
                             name="amount"
@@ -781,9 +813,9 @@ async function MeasuresCard({
                             <span className="flex-1">
                               {c.note}
                               {c.paymentId && (
-                                <Badge variant="outline" className="ml-1">
-                                  {t("unitFile.bank")}
-                                </Badge>
+                                <Link href={`/finances/review?id=${c.paymentId}`} className="ml-1" data-testid={`cost-account-${c.id}`}>
+                                  <Badge variant="outline">{accountsOf(c.payment) || t("unitFile.notBooked")}</Badge>
+                                </Link>
                               )}
                             </span>
                             <span>{m(Number(c.amount))}</span>
@@ -923,6 +955,7 @@ async function MeasureDialog({
           ]}
         />
       </div>
+      {"propertyId" in scope && <BuildingField defaultValue={measure?.buildingId} />}
       <TextAreaField
         name="note"
         label={t("unitFile.note")}
@@ -975,6 +1008,7 @@ async function PhotosCard({
     >
       <ScopeInput scope={scope} />
       <input type="hidden" name="kind" value={kind} />
+      {"propertyId" in scope && <BuildingField />}
       <div className="space-y-2">
         <Label htmlFor={`files-${kind}`}>{t("unitFile.files")}</Label>
         <Input

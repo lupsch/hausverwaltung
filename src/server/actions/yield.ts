@@ -41,11 +41,14 @@ const loanSchema = z.object({
   propertyId: z.string().min(1),
   lender: z.string().trim().min(1),
   amount: num.refine((v) => v != null && v > 0, "Darlehensbetrag fehlt"),
-  interestRate: num.refine((v) => v != null, "Zinssatz fehlt"),
+  interestRate: num,
   monthlyPayment: num,
   initialRepayment: num, // alternativ: anfängliche Tilgung % → Rate
   startDate: z.coerce.date(),
   fixedUntil: dateOrNull,
+  accountNo: z.string().trim().max(20).optional().transform((v) => v || null),
+  knownBalance: num,
+  knownBalanceDate: dateOrNull,
   note: z.string().trim().optional().transform((v) => v || null),
 });
 
@@ -55,7 +58,8 @@ export async function saveLoan(_p: ActionState, fd: FormData): Promise<ActionSta
   if (!r.success) return fail(r.error.issues[0]?.message);
   const { id, initialRepayment, monthlyPayment, ...rest } = r.data;
   const amount = rest.amount!;
-  const rate = rest.interestRate!;
+  const rate = rest.interestRate ?? 0;
+  if ((rest.knownBalance == null) !== (rest.knownBalanceDate == null)) return fail("Restschuld und Datum gehören zusammen");
   const payment = monthlyPayment ?? (initialRepayment != null ? annuityFromInitialRepayment(amount, rate, initialRepayment) : 0);
   const data = { ...rest, amount, interestRate: rate, monthlyPayment: payment };
   // Rate muss den Zins decken (sonst wächst die Schuld)
@@ -108,6 +112,7 @@ export async function saveAnnuity(_p: ActionState, fd: FormData): Promise<Action
 
 export async function deleteLoan(fd: FormData): Promise<void> {
   const user = await requireWriter();
-  await prisma.loan.deleteMany({ where: { id: String(fd.get("id") ?? ""), tenantId: user.tenantId } });
+  // mit zugeordneten Umsätzen erst dort lösen, sonst blieben sie ohne Tilgung als Zins stehen
+  await prisma.loan.deleteMany({ where: { id: String(fd.get("id") ?? ""), tenantId: user.tenantId, payments: { none: {} } } });
   revalidatePath("/", "layout");
 }

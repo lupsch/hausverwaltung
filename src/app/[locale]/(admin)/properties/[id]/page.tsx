@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
 import { PropertyPartnersCard } from "@/components/property-partners";
 import { prisma } from "@/lib/prisma";
+import { atBuilding } from "@/lib/building-address";
 import { NoteCards, NoteDialog } from "@/components/notes";
 import { money, date, decimal } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
@@ -380,10 +381,13 @@ export default async function PropertyDetailPage({
         property.buildings.map((b) => (
           <Card key={b.id}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-base">{b.name}</CardTitle>
+              <CardTitle className="text-base">
+                {b.name}
+                {(b.street || b.zip || b.city) && <span className="block text-sm font-normal text-muted-foreground">{atBuilding({ ...b, property }).street}, {atBuilding({ ...b, property }).zip} {atBuilding({ ...b, property }).city}</span>}
+              </CardTitle>
               <div className="flex items-center gap-1">
                 <UnitDialog buildingId={b.id} customDefs={unitDefs} />
-                <BuildingDialog propertyId={property.id} building={{ id: b.id, name: b.name }} />
+                <BuildingDialog propertyId={property.id} building={b} />
                 <DeleteButton action={deleteBuilding} id={b.id} />
               </div>
             </CardHeader>

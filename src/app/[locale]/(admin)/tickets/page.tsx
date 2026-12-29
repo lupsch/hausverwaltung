@@ -1,6 +1,7 @@
 import { getTranslations, getLocale } from "next-intl/server";
 import { requireUser } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
+import { placeLabel } from "@/lib/building-address";
 import { date } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +31,7 @@ export default async function TicketsPage() {
     prisma.ticket.findMany({
       where: { tenantId },
       include: {
-        property: true, unit: true, contractor: true, assignee: true, _count: { select: { documents: true } },
+        property: true, building: { select: { name: true } }, unit: true, contractor: true, assignee: true, _count: { select: { documents: true } },
         // Verlauf (#119): Oberfläche, Portal, REST-API und MCP
         updates: { orderBy: { createdAt: "desc" }, select: { id: true, createdAt: true, author: true, status: true, visitAt: true, message: true } },
       },
@@ -39,7 +40,7 @@ export default async function TicketsPage() {
     prisma.contractor.findMany({ where: { tenantId }, orderBy: { name: "asc" } }),
     prisma.maintenanceContract.findMany({
       where: { tenantId },
-      include: { property: true, contractor: true, _count: { select: { documents: true } } },
+      include: { property: true, building: { select: { name: true } }, contractor: true, _count: { select: { documents: true } } },
       orderBy: { nextDue: "asc" },
     }),
     prisma.property.findMany({ where: { tenantId }, orderBy: { createdAt: "asc" }, select: { id: true, name: true } }),
@@ -98,7 +99,10 @@ export default async function TicketsPage() {
                   const dueKey = tk.dueDate ? tk.dueDate.toISOString().slice(0, 10) : "9999";
                   return (
                     <DataRow key={tk.id} sort={{ title: tk.title, cat: t(`ticketCategory.${tk.category}`), prio: prRank, status: `${stRank}|${2 - prRank}|${dueKey}`, due: tk.dueDate?.getTime() ?? null, assignee: tk.assignee?.name ?? null, time: tk.timeSpentMin }} search={`${tk.title} ${tk.description ?? ""} ${t(`ticketCategory.${tk.category}`)} ${t(`ticketStatus.${tk.status}`)} ${tk.assignee?.name ?? ""}`} filter={{ status: tk.status, prio: tk.priority, cat: tk.category }}>
-                      <TableCell className="font-medium">{tk.title}</TableCell>
+                      <TableCell className="font-medium">
+                        {tk.title}
+                        {tk.building && <span className="block text-xs font-normal text-muted-foreground">{placeLabel(tk)}</span>}
+                      </TableCell>
                       <TableCell className="text-muted-foreground">{t(`ticketCategory.${tk.category}`)}</TableCell>
                       <TableCell>
                         <Badge variant={prioVariant(tk.priority)}>{t(`ticketPriority.${tk.priority}`)}</Badge>
@@ -143,6 +147,7 @@ export default async function TicketsPage() {
                               priority: tk.priority,
                               status: tk.status,
                               propertyId: tk.propertyId,
+                              buildingId: tk.buildingId,
                               unitId: tk.unitId,
                               contractorId: tk.contractorId,
                               assigneeId: tk.assigneeId,
@@ -180,7 +185,7 @@ export default async function TicketsPage() {
                 <div className="text-sm">
                   <span className="font-medium">{m.title}</span>
                   <div className="text-xs text-muted-foreground">
-                    {m.property.name} · {t("tickets.nextDue")}: {date(m.nextDue, df)}
+                    {placeLabel(m)} · {t("tickets.nextDue")}: {date(m.nextDue, df)}
                     {m.nextDue < now && (
                       <Badge variant="destructive" className="ml-2">
                         {t("tickets.overdue")}

@@ -14,7 +14,9 @@ import { payerMatches } from "@/lib/bank-booking";
 import { ibanKey } from "@/lib/payment-suggest";
 import { unassignPayment } from "@/server/payment-unassign";
 import { accountChoice, parseAccountChoice, parseKey } from "@/lib/cost-account";
+import { costBuildingError } from "@/lib/building-scope";
 import { splitFits } from "@/lib/cost-split";
+import { parseAmount } from "@/lib/transactions";
 import { parseDue } from "@/lib/flag-due";
 import { KEY_METHODS } from "@/server/key-fields";
 import { lockUnbooked, prepareCostLines, type CostLine } from "@/server/cost-lines";
@@ -230,6 +232,7 @@ export async function reviewCost(fd: FormData): Promise<ReviewResult> {
   const { tenantId } = user;
   const p = await paymentOf(tenantId, fd);
   if (!p) return back(fd, "Buchung nicht gefunden");
+  if (await prisma.loanPayment.count({ where: { paymentId: p.id } })) return back(fd, "Die Buchung ist schon einem Darlehen zugeordnet");
   if ((await prisma.costEntry.count({ where: { paymentId: p.id } })) || (await prisma.costBooking.count({ where: { tenantId, paymentId: p.id } })))
     return back(fd, "Die Buchung hat schon eine Kostenposition");
   // eine zugeordnete Mietzahlung darf nicht zusätzlich als Kostenposition landen
@@ -248,20 +251,22 @@ export async function reviewCost(fd: FormData): Promise<ReviewResult> {
 
   const lines: (CostLine & { measureId: string | null })[] = [];
   for (const l of input) {
-    // ein Feld „Objekt / Wohnung“: p:<Objekt> oder u:<Wohnung>
+    // ein Feld „Objekt / Wohnung“: p:<Objekt>, b:<Haus> oder u:<Wohnung>
+    const buildingId = l.place.startsWith("b:") ? l.place.slice(2) : null;
     const unitId = l.place.startsWith("u:") ? l.place.slice(2) : null;
     const property = await prisma.property.findFirst({
-      where: { tenantId, ...(unitId ? { buildings: { some: { units: { some: { id: unitId } } } } } : { id: l.place.replace(/^p:/, "") }) }, select: { id: true },
+      where: { tenantId, ...(unitId ? { buildings: { some: { units: { some: { id: unitId } } } } } : buildingId ? { buildings: { some: { id: buildingId } } } : { id: l.place.replace(/^p:/, "") }) }, select: { id: true },
     });
     if (!property) return back(fd, "Objekt auswählen");
+    const houseError = await costBuildingError(tenantId, property.id, buildingId);
+    if (houseError) return back(fd, houseError);
     const choice = parseAccountChoice(l.account);
     if (!choice) return back(fd, "Kostenart oder Konto auswählen");
     const account = "accountId" in choice ? await prisma.costAccount.findFirst({ where: { id: choice.accountId, tenantId }, select: { id: true, costType: true } }) : null;
     if ("accountId" in choice && !account) return back(fd, "Konto nicht gefunden");
     if (l.measureId && !(await prisma.unitMeasure.count({ where: { id: l.measureId, tenantId } }))) return back(fd, "Maßnahme nicht gefunden");
-    if (l.measureId && sign < 0) return back(fd, "Nur Ausgänge können Kosten einer Maßnahme sein");
     lines.push({
-      propertyId: property.id, unitId, costType: account?.costType ?? (choice as { type: CostType }).type, accountId: account?.id ?? null,
+      propertyId: property.id, unitId, buildingId, costType: account?.costType ?? (choice as { type: CostType }).type, accountId: account?.id ?? null,
       amount: Math.round(l.amount * 100 * sign) / 100, measureId: l.measureId || null,
       ...(single ? { method: method || undefined, umlagefaehig: u === "1" ? true : u === "0" ? false : undefined } : {}),
     });
@@ -270,6 +275,8 @@ export async function reviewCost(fd: FormData): Promise<ReviewResult> {
   if (contractId && !(await prisma.contract.findFirst({ where: { id: contractId, tenantId }, select: { id: true } }))) return back(fd, "Vertrag nicht gefunden");
   const asRule = fd.get("rule") === "1" && p.direction === "AUSGANG" && !!(p.counterpartyIban || p.counterparty);
   if (asRule && lines.some((l) => l.propertyId !== lines[0].propertyId)) return back(fd, "Eine Regel gilt nur für ein Objekt");
+  const houses = new Set(lines.filter((l) => !l.unitId).map((l) => l.buildingId ?? ""));
+  if (asRule && houses.size > 1) return back(fd, "Eine Regel gilt nur für ein Haus");
 
   const note = str(fd.get("note")) || [p.counterparty, p.reference].filter(Boolean).join(" · ").slice(0, 300) || null;
   const book = await prepareCostLines(tenantId, p, lines, note);
@@ -313,7 +320,7 @@ async function saveRule(tx: Prisma.TransactionClient, tenantId: string, p: Payme
   const key = first.method ? parseKey(first.method) : null;
   const match = { matchIban: p.counterpartyIban, matchName: p.counterpartyIban ? null : p.counterparty, matchText };
   const data = {
-    propertyId: first.propertyId, costType: first.costType, accountId: first.accountId,
+    propertyId: first.propertyId, buildingId: lines.find((l) => !l.unitId)?.buildingId ?? null, costType: first.costType, accountId: first.accountId,
     keyFromAccount: !key && first.umlagefaehig == null, ...(key ? { method: key.method as AllocationMethodDb, keyId: key.keyId } : {}),
     umlagefaehig: first.umlagefaehig ?? (await resolveAccountDefault(tenantId, first.propertyId, accountChoice({ accountId: first.accountId, type: first.costType })))?.umlagefaehig !== "false",
     expectedAmount: Number(p.amount), contractId, provisional: false, active: true,
@@ -327,6 +334,37 @@ async function saveRule(tx: Prisma.TransactionClient, tenantId: string, p: Payme
   }
   const rule = await tx.expenseRule.create({ data: { tenantId, name: p.counterparty || p.counterpartyIban || "Regel", ...match, ...data, parts: { create: parts } }, select: { id: true } });
   return rule.id;
+}
+
+/**
+ * Darlehen: Ausgang in Zins (Kosten, Schuldzinsen) und Tilgung (ergebnisneutral, mindert die Restschuld) aufteilen;
+ * nur Tilgung = Sondertilgung. Ein Eingang ist die Auszahlung und bleibt ergebnisneutral.
+ */
+export async function reviewLoan(fd: FormData): Promise<ReviewResult> {
+  const user = await requireWriter();
+  const { tenantId } = user;
+  const p = await paymentOf(tenantId, fd);
+  if (!p) return back(fd, "Buchung nicht gefunden");
+  if (p.chargeId || (await prisma.payment.count({ where: { splitFromId: p.id } }))) return back(fd, "Die Buchung ist schon einer Sollstellung zugeordnet");
+  const loan = await prisma.loan.findFirst({ where: { id: str(fd.get("loanId")), tenantId, kind: "LOAN" }, select: { id: true, propertyId: true } });
+  if (!loan) return back(fd, "Darlehen auswählen");
+  const total = Number(p.amount);
+  const [interest, principal] = p.direction === "EINGANG" ? [0, 0] : [parseAmount(str(fd.get("interest")) || "0"), parseAmount(str(fd.get("principal")) || "0")];
+  if (interest == null || principal == null || interest < 0 || principal < 0) return back(fd, "Ungültiger Betrag");
+  if (p.direction === "AUSGANG" && !splitFits(total, [interest, principal])) return back(fd, "Zins und Tilgung ergeben nicht den Betrag der Buchung");
+  const choice = parseAccountChoice(str(fd.get("account")) || "type:SCHULDZINSEN");
+  const account = choice && "accountId" in choice ? await prisma.costAccount.findFirst({ where: { id: choice.accountId, tenantId, costType: "SCHULDZINSEN" }, select: { id: true } }) : null;
+  if (!choice || ("accountId" in choice && !account)) return back(fd, "Konto nicht gefunden");
+  const note = [p.counterparty, p.reference].filter(Boolean).join(" · ").slice(0, 300) || null;
+  const book = interest > 0 ? await prepareCostLines(tenantId, p, [{ propertyId: loan.propertyId, unitId: null, costType: "SCHULDZINSEN", accountId: account?.id ?? null, amount: interest, umlagefaehig: false }], note) : null;
+  const booked = await prisma.$transaction(async (tx) => {
+    if (!(await lockUnbooked(tx, p.id)) || (await tx.loanPayment.count({ where: { paymentId: p.id } }))) return false;
+    await book?.(tx);
+    await tx.loanPayment.create({ data: { tenantId, loanId: loan.id, paymentId: p.id, date: p.date, interest, principal } });
+    await tx.payment.update({ where: { id: p.id }, data: { reviewedAt: new Date(), skippedAt: null, ...flagData(fd), expectedAmount: null } });
+    return true;
+  });
+  return back(fd, booked ? undefined : "Die Buchung ist schon zugeordnet");
 }
 
 /** Einlage, Entnahme oder Erstattung eines Gesellschafters. */

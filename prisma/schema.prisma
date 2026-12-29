@@ -407,16 +407,31 @@ model SubcommunityPlan {
 }
 
 model Building {
-  id          String      @id @default(cuid())
-  tenantId    String
-  name        String
-  propertyId  String
-  property    Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  units       Unit[]
+  id           String                @id @default(cuid())
+  tenantId     String
+  name         String
+  propertyId   String
+  property     Property              @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  units        Unit[]
+  // eigene Anschrift, Baujahr und Ausstattung (Energieausweis); leer = wie das Objekt
+  street       String?
+  zip          String?
+  city         String?
+  buildYear    Int?
+  features     Json                  @default("{}")
+  insurances   Insurance[]
+  expenseRules ExpenseRule[]
+  contracts    Contract[]
+  maintenance  MaintenanceContract[]
+  tickets      Ticket[]
+  measures     UnitMeasure[]
+  documents    Document[]
+  appointments Appointment[]
+  noteEntries  Note[]
   // Kosten und Haupt-/Allgemeinzähler nur dieses Gebäudes (Objekt mit mehreren Häusern)
-  costEntries CostEntry[]
-  meters      Meter[]
-  createdAt   DateTime    @default(now())
+  costEntries  CostEntry[]
+  meters       Meter[]
+  createdAt    DateTime              @default(now())
 
   @@index([tenantId])
   @@index([propertyId])
@@ -723,6 +738,8 @@ model Note {
   pinned     Boolean    @default(false)
   propertyId String?
   property   Property?  @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  buildingId String? // Haus bei Objekten mit mehreren Gebäuden; leer = ganzes Objekt
+  building   Building?  @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   unitId     String?
   unit       Unit?      @relation(fields: [unitId], references: [id], onDelete: SetNull)
   personId   String?
@@ -1045,6 +1062,7 @@ model Payment {
   splits            Payment[]         @relation("PaymentSplit")
   documents         Document[] // verknüpfte Belege/Dokumente (Rechnungen etc.)
   measureCosts      MeasureCost[] // Kosten von Maßnahmen, je Teil einer aufgeteilten Buchung
+  loanPayment       LoanPayment? // Zins und Tilgung eines Darlehens
   partnerEntry      PartnerEntry? // Einlage, Entnahme oder Erstattung eines Gesellschafters
   // Wiederkehrende Ausgabe (Issue 03): erkannte Regel und ggf. daraus erfasste Kostenposition
   expenseRuleId     String?
@@ -1205,6 +1223,8 @@ model Contract {
   tenantId      String
   propertyId    String?
   property      Property?     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  buildingId    String? // Haus bei Objekten mit mehreren Gebäuden; leer = ganzes Objekt
+  building      Building?     @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   kind          ContractKind  @default(DIENSTLEISTUNG)
   name          String
   contractorId  String?
@@ -1298,6 +1318,8 @@ model Ticket {
   tenantId     String
   propertyId   String?
   property     Property?      @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  buildingId   String? // Haus bei Objekten mit mehreren Gebäuden; leer = ganzes Objekt
+  building     Building?      @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   unitId       String?
   unit         Unit?          @relation(fields: [unitId], references: [id], onDelete: SetNull)
   contractorId String?
@@ -1343,6 +1365,8 @@ model MaintenanceContract {
   tenantId       String
   propertyId     String
   property       Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  buildingId     String? // Haus bei Objekten mit mehreren Gebäuden; leer = ganzes Objekt
+  building       Building?   @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   contractorId   String?
   contractor     Contractor? @relation(fields: [contractorId], references: [id], onDelete: SetNull)
   title          String
@@ -1379,6 +1403,8 @@ model Document {
   tenantId              String
   propertyId            String?
   property              Property?                @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  buildingId            String? // Haus bei Objekten mit mehreren Gebäuden; leer = ganzes Objekt
+  building              Building?                @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   name                  String
   category              DocumentCategory         @default(SONSTIGES)
   unitId                String?
@@ -1608,6 +1634,8 @@ model Appointment {
   note       String?
   propertyId String?
   property   Property?       @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  buildingId String? // Haus bei Objekten mit mehreren Gebäuden; leer = ganzes Objekt
+  building   Building?       @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   unitId     String? // Einheit, z. B. Übergabe oder Besichtigung
   unit       Unit?           @relation(fields: [unitId], references: [id], onDelete: SetNull)
   leaseId    String? // Mietvertrag, z. B. Übergabe beim Ein- oder Auszug
@@ -1844,6 +1872,8 @@ model ExpenseRule {
   name           String
   propertyId     String
   property       Property            @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  buildingId     String? // Haus bei Objekten mit mehreren Gebäuden; leer = ganzes Objekt
+  building       Building?           @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   costType       CostType
   accountId      String? // Konto aus dem Kontenplan (#202)
   account        CostAccount?        @relation(fields: [accountId], references: [id], onDelete: SetNull)
@@ -1922,6 +1952,8 @@ model Insurance {
   tenantId   String
   propertyId String
   property   Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  buildingId String? // Haus bei Objekten mit mehreren Gebäuden; leer = ganzes Objekt
+  building   Building?     @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   type       InsuranceType
   insurer    String
   policyNo   String?
@@ -1944,24 +1976,46 @@ enum LoanKind {
 }
 
 model Loan {
-  id             String    @id @default(cuid())
-  tenantId       String
-  propertyId     String
-  property       Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  kind           LoanKind  @default(LOAN)
-  lender         String
-  amount         Decimal   @db.Decimal(14, 2) // Darlehensbetrag; Rente: Barwert
-  interestRate   Decimal   @db.Decimal(6, 3) // Sollzins % p. a.; Rente: Ertragsanteil %
-  contractId     String? // Rente: Vertrag, dessen Zahlungen die Rente sind
-  contract       Contract? @relation(fields: [contractId], references: [id], onDelete: SetNull)
-  monthlyPayment Decimal   @db.Decimal(12, 2) // Rate Zins + Tilgung; 0 = endfällig
-  startDate      DateTime // Auszahlung
-  fixedUntil     DateTime? // Ende der Zinsbindung
-  note           String?
-  createdAt      DateTime  @default(now())
+  id               String        @id @default(cuid())
+  tenantId         String
+  propertyId       String
+  property         Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  kind             LoanKind      @default(LOAN)
+  lender           String
+  amount           Decimal       @db.Decimal(14, 2) // Darlehensbetrag; Rente: Barwert
+  interestRate     Decimal       @db.Decimal(6, 3) // Sollzins % p. a.; Rente: Ertragsanteil %
+  contractId       String? // Rente: Vertrag, dessen Zahlungen die Rente sind
+  contract         Contract?     @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  monthlyPayment   Decimal       @db.Decimal(12, 2) // Rate Zins + Tilgung; 0 = endfällig
+  startDate        DateTime // Auszahlung
+  fixedUntil       DateTime? // Ende der Zinsbindung
+  accountNo        String? // Tilgungskonto im Kontenrahmen, z. B. 0650
+  knownBalance     Decimal?      @db.Decimal(14, 2) // Restschuld laut Bank an diesem Tag; Ausgangspunkt der Restschuld
+  knownBalanceDate DateTime?
+  payments         LoanPayment[]
+  note             String?
+  createdAt        DateTime      @default(now())
 
   @@index([tenantId])
   @@index([propertyId])
+}
+
+// Bankumsatz eines Darlehens: Zins (zusätzlich als Kosten gebucht) und Tilgung (ergebnisneutral, mindert die Restschuld).
+// Auszahlung (Eingang): beide 0.
+model LoanPayment {
+  id        String   @id @default(cuid())
+  tenantId  String
+  loanId    String
+  loan      Loan     @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  paymentId String   @unique
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  date      DateTime
+  interest  Decimal  @db.Decimal(12, 2)
+  principal Decimal  @db.Decimal(12, 2)
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([loanId])
 }
 
 // Grundsteuer (Reform 2025): Werte je Objekt, Jahresbetrag = Messbetrag * Hebesatz/100.
@@ -2171,27 +2225,27 @@ model PartnerEntry {
 
 // Vorgang je Einheit: altes und neues Mietverhältnis, Termine, Checkliste (Aufgaben) und Übergabeprotokolle.
 model TenantChange {
-  id             String             @id @default(cuid())
-  tenantId       String
-  unitId         String
-  unit           Unit               @relation(fields: [unitId], references: [id], onDelete: Cascade)
-  oldLeaseId     String?
-  oldLease       Lease?             @relation("ChangeOld", fields: [oldLeaseId], references: [id], onDelete: SetNull)
-  newLeaseId     String?
-  newLease       Lease?             @relation("ChangeNew", fields: [newLeaseId], references: [id], onDelete: SetNull)
-  noticeReceived DateTime? // Zugang der Kündigung
-  noticeEnd      DateTime? // Kündigungstermin (berechnet, änderbar)
-  moveOut        DateTime?
-  moveIn         DateTime?
-  note           String?
+  id                String             @id @default(cuid())
+  tenantId          String
+  unitId            String
+  unit              Unit               @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  oldLeaseId        String?
+  oldLease          Lease?             @relation("ChangeOld", fields: [oldLeaseId], references: [id], onDelete: SetNull)
+  newLeaseId        String?
+  newLease          Lease?             @relation("ChangeNew", fields: [newLeaseId], references: [id], onDelete: SetNull)
+  noticeReceived    DateTime? // Zugang der Kündigung
+  noticeEnd         DateTime? // Kündigungstermin (berechnet, änderbar)
+  moveOut           DateTime?
+  moveIn            DateTime?
+  note              String?
   // Neue Miete (Neuvermietung): Entscheidung im Assistenten, Mietpreisbremse und Ausnahme nach § 556f
-  newRentCold    Decimal?           @db.Decimal(10, 2)
-  newRentExempt  String? // MODERNISIERUNG | NEUBAU
+  newRentCold       Decimal?           @db.Decimal(10, 2)
+  newRentExempt     String? // MODERNISIERUNG | NEUBAU
   checklistTemplate String? // id der Checklisten-Vorlage des Objekts (leer = Standard)
-  closedAt       DateTime?
-  tasks          Task[]
-  protocols      HandoverProtocol[]
-  createdAt      DateTime           @default(now())
+  closedAt          DateTime?
+  tasks             Task[]
+  protocols         HandoverProtocol[]
+  createdAt         DateTime           @default(now())
 
   @@index([tenantId])
   @@index([unitId])
@@ -2245,6 +2299,8 @@ model UnitMeasure {
   unit          Unit?            @relation(fields: [unitId], references: [id], onDelete: Cascade)
   propertyId    String
   property      Property         @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  buildingId    String? // Haus bei Objekten mit mehreren Gebäuden; leer = ganzes Objekt
+  building      Building?        @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   title         String
   kind          MeasureKind
   component     String? // Bauteil bzw. Raum

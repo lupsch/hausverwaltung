@@ -1,3 +1,4 @@
+import { BuildingField } from "@/components/building-field";
 import { LinkedDocsButton } from "@/components/linked-docs-button";
 import { Upload, Pencil, Paperclip } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -14,6 +15,7 @@ type DocData = {
   name: string;
   category: string;
   propertyId: string | null;
+  buildingId: string | null;
   unitId: string | null;
   personId: string | null;
   link?: string; // Vorgang "<art>:<id>" (#99)
@@ -95,6 +97,7 @@ export async function DocumentDialog({
           <input type="hidden" name="propertyId" value={preset.propertyId ?? ""} />
           <input type="hidden" name="unitId" value={preset.unitId ?? ""} />
           <input type="hidden" name="personId" value={preset.personId ?? ""} />
+          {!preset.unitId && !preset.link && <BuildingField />}
         </>
       ) : (
         <>
@@ -112,6 +115,7 @@ export async function DocumentDialog({
             options={[{ value: "", label: t("documents.allProperties") }, ...properties]}
             defaultValue={doc?.propertyId ?? ""}
           />
+          <BuildingField defaultValue={doc?.buildingId} />
           <SelectField
             name="unitId"
             label={t("documents.unit")}

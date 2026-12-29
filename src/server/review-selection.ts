@@ -61,9 +61,10 @@ export async function reviewSelection(tenantId: string, items: ReviewItem[], sel
       ...(p.charge ? [`${chargeText(p.charge)}: ${m(Number(p.amount))}`] : p.splits.length ? [`${t("review.rest")}: ${m(Number(p.amount))}`] : []),
       ...p.splits.map((s) => `${s.charge ? chargeText(s.charge) : t("review.rest")}: ${m(Number(s.amount))}`),
       ...(parts.length
-        ? parts.map((c) => [accountText(c.label, c.costType), c.unit || c.property].join(" · ") + (parts.length > 1 ? `: ${m(c.amount)}` : ""))
+        ? parts.map((c) => [accountText(c.label, c.costType), c.unit || c.building || c.property].join(" · ") + (parts.length > 1 ? `: ${m(c.amount)}` : ""))
         : p.expenseRule ? [t("review.ruleHit", { name: p.expenseRule.name })] : []),
-      ...p.measureCosts.map((c) => `${t("review.measure")}: ${c.measure.title}${p.measureCosts.length > 1 || parts.length > 1 ? `: ${m(Number(c.amount))}` : ""}`),
+      ...p.measureCosts.map((c) => `${t("review.measure")}: ${c.measure.title}${p.measureCosts.length > 1 || parts.length > 1 ? `: ${m(Math.abs(Number(c.amount)))}` : ""}`),
+      ...(p.loanPayment ? [`${t(p.direction === "EINGANG" ? "review.loanPayout" : "review.principal")} · ${p.loanPayment.loan.lender}: ${m(p.direction === "EINGANG" ? Number(p.amount) : Number(p.loanPayment.principal))}`] : []),
       ...(p.partnerEntry ? [`${t(`partners.type.${p.partnerEntry.type}`)} · ${person(p.partnerEntry.partner.person)}`] : []),
       ...(p.transferAccount ? [`${t("review.transfer")}: ${p.transferAccount.name}`] : []),
     ];
@@ -75,6 +76,7 @@ export async function reviewSelection(tenantId: string, items: ReviewItem[], sel
     if (i.assigned || p.reviewedAt) {
       const c = p.charge ?? p.splits.find((x) => x.charge)?.charge;
       if (c) return [t("review.kind.rent"), c.lease?.unit.label, month(c.period)].filter(Boolean).join(" · ");
+      if (p.loanPayment) return `${t("review.kind.loan")} · ${p.loanPayment.loan.lender}`;
       const parts = costPartsOf(p);
       return (parts.length > 1 ? partsText(parts) : linesOf(i)[0]) ?? t("review.kind.none");
     }
@@ -153,7 +155,7 @@ export async function reviewSelection(tenantId: string, items: ReviewItem[], sel
                   // Regel des Absenders vor früherer Buchung: ausdrücklich so eingerichtet
                   : ruleHit ? {
                     kind: "cost",
-                    target: { kind: "cost", parts: [{ propertyId: ruleHit.propertyId!, property: ruleHit.property?.name ?? "", unitId: "", unit: "", account: `acc:${ruleHit.accountId}`, label: ruleHit.account ? accountLabel(ruleHit.account) : "", costType: null, amount }] },
+                    target: { kind: "cost", parts: [{ propertyId: ruleHit.propertyId!, property: ruleHit.property?.name ?? "", unitId: "", unit: "", buildingId: "", building: "", account: `acc:${ruleHit.accountId}`, label: ruleHit.account ? accountLabel(ruleHit.account) : "", costType: null, amount }] },
                     text: t("invoices.byRule", { sender: ruleHit.sender }),
                   }
                   : s?.kind === "past" ? { kind: s.target.kind, target: s.target, text: t("review.why.past", { date: date(s.date, df) }) }

@@ -15,6 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
+import { BuildingsProvider } from "@/components/building-field";
 import { SearchBox } from "@/components/search-box";
 
 export default async function AdminLayout({
@@ -28,12 +29,16 @@ export default async function AdminLayout({
 
   const locale = await getLocale();
   const t = await getTranslations();
-  const [tenant, notifs, unread, wegCount] = await Promise.all([
+  const [tenant, notifs, unread, wegCount, buildings] = await Promise.all([
     prisma.tenant.findUnique({ where: { id: user.tenantId }, select: { name: true, brandColor: true, logoKey: true, currency: true } }),
     prisma.notification.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 20 }),
     prisma.notification.count({ where: { userId: user.id, read: false } }),
     prisma.property.count({ where: { tenantId: user.tenantId, management: "WEG" } }),
+    prisma.building.findMany({ where: { tenantId: user.tenantId }, orderBy: [{ name: "asc" }, { createdAt: "asc" }], select: { id: true, name: true, propertyId: true, property: { select: { management: true } } } }),
   ]);
+  const houses = buildings
+    .filter((b) => buildings.some((x) => x.propertyId === b.propertyId && x.id !== b.id))
+    .map((b) => ({ id: b.id, name: b.name, propertyId: b.propertyId, weg: b.property.management === "WEG" }));
   // eigenes Logo auch als Browser-Symbol; der Schlüssel im Link erneuert den Cache nach einem Wechsel
   const logoUrl = tenant?.logoKey ? `/api/logo?v=${encodeURIComponent(tenant.logoKey.split("/").pop() ?? "")}` : undefined;
   const dtf = new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" });
@@ -77,7 +82,7 @@ export default async function AdminLayout({
             <UserMenu name={user.name} email={user.email} role={user.role} />
           </div>
         </header>
-        <main className="flex-1 p-4 md:p-6">{children}</main>
+        <main className="flex-1 p-4 md:p-6"><BuildingsProvider value={houses}>{children}</BuildingsProvider></main>
       </SidebarInset>
     </SidebarProvider>
   );

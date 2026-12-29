@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { atBuilding } from "@/lib/building-address";
 import { computePropertyYield } from "@/server/yield";
 import { monthlyPrepaymentAt, rentColdAt } from "@/lib/rent-components";
 import { measureTotal, withHouseFeatures, type Features } from "@/lib/unit-file";
@@ -36,7 +37,7 @@ export async function loadUnitDossier(tenantId: string, unitId: string, now = ne
     },
   });
   if (!unit) return null;
-  const property = unit.building.property;
+  const property = atBuilding(unit.building);
   const { features } = withHouseFeatures((unit.features as Features) ?? {}, (property.features as Features) ?? {});
   const area = Number(unit.area);
   const totalArea = property.buildings.reduce((s, b) => s + b.units.reduce((t, u) => t + Number(u.area), 0), 0);

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { placeBuilding } from "@/lib/building-scope";
 import { requireWriter } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
 import { parseAccountChoice } from "@/lib/cost-account";
@@ -23,6 +24,7 @@ const contractSchema = z.object({
   kind: z.enum(CONTRACT_KINDS),
   name: z.string().trim().min(1, "Bezeichnung fehlt"),
   propertyId: opt,
+  buildingId: opt,
   contractorId: opt,
   customerNo: opt,
   contractNo: opt,
@@ -44,6 +46,9 @@ export async function saveContract(_p: ActionState, fd: FormData): Promise<Actio
   const { id, ...data } = r.data;
   if (data.startDate && data.endDate && data.endDate < data.startDate) return fail("Ende liegt vor Beginn");
   if (data.propertyId && !(await prisma.property.findFirst({ where: { id: data.propertyId, tenantId: user.tenantId }, select: { id: true } }))) return fail("Objekt nicht gefunden");
+  const place = await placeBuilding(user.tenantId, data);
+  if ("error" in place) return place;
+  data.buildingId = place.buildingId;
   if (data.contractorId && !(await prisma.contractor.findFirst({ where: { id: data.contractorId, tenantId: user.tenantId }, select: { id: true } }))) return fail("Dienstleister nicht gefunden");
   if (data.accountChoice && !parseAccountChoice(data.accountChoice)) return fail("Konto nicht gefunden");
   if (id) {

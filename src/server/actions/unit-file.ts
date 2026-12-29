@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import type { Prisma } from "@prisma/client";
+import { measurePart, measureRest } from "@/lib/measure-cost";
 import { prisma } from "@/lib/prisma";
+import { placeBuilding } from "@/lib/building-scope";
 import { requireWriter } from "@/lib/rbac";
 import { saveFile } from "@/lib/storage";
 import { deleteDocumentStorage } from "@/lib/document-file";
@@ -57,6 +59,12 @@ export async function saveFeatures(
       // Energieausweis nur am Haus
       data: { features: unitOnlyFeatures(f) as Prisma.InputJsonValue },
     });
+    return done();
+  }
+  const place = await placeBuilding(user.tenantId, { ...scope, buildingId: str(fd.get("buildingId")) });
+  if ("error" in place) return place;
+  if (place.buildingId) {
+    await prisma.building.update({ where: { id: place.buildingId }, data: { features: f as Prisma.InputJsonValue } });
     return done();
   }
   const wohnlage = str(fd.get("wohnlage"));
@@ -115,8 +123,11 @@ export async function saveMeasure(
     }))
   )
     return { error: "Ticket nicht gefunden" };
+  const place = await placeBuilding(user.tenantId, { ...scope, buildingId: str(fd.get("buildingId")) });
+  if ("error" in place) return place;
   const data = {
     title,
+    ...place,
     kind: kind as (typeof MEASURE_KINDS)[number],
     component: str(fd.get("component")).slice(0, 100) || null,
     startDate,
@@ -150,7 +161,10 @@ export async function deleteMeasure(fd: FormData): Promise<void> {
   revalidatePath("/", "layout");
 }
 
-/** Kosten zu einer Maßnahme: aus einer Bankbuchung (Ausgang, Betrag übernommen) oder manuell. */
+/**
+ * Kosten zu einer Maßnahme: aus einem Umsatz (ganz oder als Teilbetrag, auf mehrere Maßnahmen verteilbar; ein
+ * Eingang ist eine Gutschrift und mindert die Kosten) oder manuell, negativ = Gutschrift.
+ */
 export async function addMeasureCost(
   _p: ActionState,
   fd: FormData,
@@ -163,32 +177,36 @@ export async function addMeasureCost(
   const paymentId = str(fd.get("paymentId"));
   if (paymentId) {
     const p = await prisma.payment.findFirst({
-      where: { id: paymentId, tenantId: user.tenantId },
-      include: { measureCosts: { select: { id: true } }, costEntry: { select: { id: true } }, partnerEntry: { select: { id: true } }, _count: { select: { costBookings: true } } },
+      where: { id: paymentId, tenantId: user.tenantId, splitFromId: null },
+      include: { measureCosts: { select: { amount: true } }, splits: { select: { id: true } }, costEntry: { select: { id: true } }, partnerEntry: { select: { id: true } }, loanPayment: { select: { id: true } }, _count: { select: { costBookings: true } } },
     });
     if (!p) return { error: "Buchung nicht gefunden" };
-    if (p.direction !== "AUSGANG")
-      return { error: "Nur Ausgänge können Kosten sein" };
-    if (p.measureCosts.length)
-      return { error: "Die Buchung ist schon einer Maßnahme zugeordnet" };
+    if (p.chargeId || p.splits.length)
+      return { error: "Die Buchung ist schon einer Sollstellung zugeordnet" };
+    const raw = str(fd.get("amount"));
+    const input = raw ? parseDecimal(raw) : null;
+    if (input != null && !Number.isFinite(input)) return { error: "Ungültiger Betrag" };
+    const amount = measurePart(p, input);
+    if (amount == null)
+      return { error: measureRest(p) === 0 ? "Der Umsatz ist schon ganz auf Maßnahmen verteilt" : "Der Betrag übersteigt den noch nicht verteilten Teil des Umsatzes" };
     await prisma.measureCost.create({
       data: {
         tenantId: user.tenantId,
         measureId: m.id,
         date: p.date,
-        amount: p.amount,
+        amount,
         note: str(fd.get("note")) || p.counterparty || p.reference || null,
         paymentId: p.id,
       },
     });
     // noch nicht als Kosten gebucht: im Assistenten offen halten, sonst fehlt der Betrag in Anlage V und Abrechnung
-    if (!p.costEntry && !p._count.costBookings && !p.partnerEntry && !p.transferAccountId)
+    if (!p.costEntry && !p._count.costBookings && !p.partnerEntry && !p.loanPayment && !p.transferAccountId)
       await prisma.payment.update({ where: { id: p.id }, data: { reviewedAt: null, skippedAt: null } });
     return done();
   }
   const amount = parseDecimal(str(fd.get("amount")));
   const date = day(fd.get("date"));
-  if (!(amount > 0) || !date)
+  if (!(Math.abs(amount) >= 0.005) || !date)
     return { error: "Betrag und Datum oder eine Bankbuchung angeben" };
   await prisma.measureCost.create({
     data: {
@@ -259,6 +277,8 @@ export async function uploadUnitPhotos(
     }))
   )
     return { error: "Maßnahme nicht gefunden" };
+  const place = await placeBuilding(user.tenantId, { ...scope, buildingId: str(fd.get("buildingId")) });
+  if ("error" in place) return place;
   const phase = ["VORHER", "NACHHER"].includes(str(fd.get("photoPhase")))
     ? str(fd.get("photoPhase"))
     : null;
@@ -279,6 +299,7 @@ export async function uploadUnitPhotos(
         tenantId: user.tenantId,
         propertyId: scope.propertyId,
         unitId: scope.unitId,
+        ...place,
         measureId,
         category: plan ? "GRUNDRISS" : "FOTO",
         name: f.name.slice(0, 200),
@@ -303,7 +324,7 @@ export async function addMeasureFiles(_p: ActionState, fd: FormData): Promise<Ac
   const user = await requireWriter();
   const category = MEASURE_FILE_KINDS.find((k) => k === str(fd.get("category")));
   if (!category) return { error: "Ungültige Auswahl" };
-  const m = await prisma.unitMeasure.findFirst({ where: { id: str(fd.get("measureId")), tenantId: user.tenantId }, select: { id: true, unitId: true, propertyId: true } });
+  const m = await prisma.unitMeasure.findFirst({ where: { id: str(fd.get("measureId")), tenantId: user.tenantId }, select: { id: true, unitId: true, buildingId: true, propertyId: true } });
   if (!m) return { error: "Maßnahme nicht gefunden" };
   const files = fd.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
   if (!files.length) return { error: "Bitte Dateien wählen" };
@@ -315,7 +336,7 @@ export async function addMeasureFiles(_p: ActionState, fd: FormData): Promise<Ac
   for (const f of files)
     await prisma.document.create({
       data: {
-        tenantId: user.tenantId, propertyId: m.propertyId, unitId: m.unitId, measureId: m.id, category,
+        tenantId: user.tenantId, propertyId: m.propertyId, unitId: m.unitId, buildingId: m.buildingId, measureId: m.id, category,
         name: f.name.slice(0, 200), mime: f.type, size: f.size, storageKey: await saveFile(Buffer.from(await f.arrayBuffer()), f.name),
         photoPhase: photo && ["VORHER", "NACHHER"].includes(phase) ? phase : null,
       },

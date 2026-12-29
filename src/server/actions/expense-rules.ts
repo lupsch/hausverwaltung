@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { placeBuilding } from "@/lib/building-scope";
 import { requireWriter } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
 import { applyExpenseRules, ruleEntryData } from "@/server/expense-rules";
@@ -21,6 +22,7 @@ const ruleSchema = z
     id: z.string().optional(),
     name: z.string().trim().min(1),
     propertyId: z.string().min(1),
+    buildingId: opt,
     costType: z.enum(COST_TYPES),
     umlagefaehig: bool,
     provisional: bool,
@@ -80,6 +82,9 @@ export async function saveExpenseRule(_p: ActionState, fd: FormData): Promise<Ac
     rest.expectedAmount = Math.round(parts.rows.reduce((s, x) => s + x.amount, 0) * 100) / 100;
   }
   if (!(await prisma.property.findFirst({ where: { id: rest.propertyId, tenantId: user.tenantId }, select: { id: true } }))) return fail("Objekt nicht gefunden");
+  const place = await placeBuilding(user.tenantId, { ...rest, cost: true });
+  if ("error" in place) return place;
+  rest.buildingId = place.buildingId;
   // Schlüssel: leer = beim Buchen laut Konto/Objekt, sonst fest an der Regel
   const fromAccount = !String(fd.get("method") ?? "");
   let keys: KeyFields = { method: "AREA", keyId: null, method2: null, key2Id: null, share1Pct: null };
@@ -131,7 +136,7 @@ export async function bookAnnualInvoice(_p: ActionState, fd: FormData): Promise<
   if (!rule) return fail("Regel nicht gefunden");
   await prisma.costEntry.create({
     data: {
-      tenantId: user.tenantId, propertyId: rule.propertyId, year: r.data.year, type: rule.costType, accountId: rule.accountId, amount: r.data.amount,
+      tenantId: user.tenantId, propertyId: rule.propertyId, buildingId: rule.buildingId, year: r.data.year, type: rule.costType, accountId: rule.accountId, amount: r.data.amount,
       ...(await ruleEntryData(user.tenantId, rule, r.data.amount)), note: r.data.note ?? `${rule.name} · Jahresrechnung ${r.data.year}`,
     },
   });

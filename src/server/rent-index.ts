@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { atBuilding, BUILDING_PLACE } from "@/lib/building-address";
 import { rentColdAt } from "@/lib/rent-components";
 import { lastRentChange, type RentStep } from "@/lib/rent-increase";
 import { capBaseFor, initialRent } from "@/lib/rent-increase-db";
@@ -60,6 +61,7 @@ const leaseSelect = {
       compRentDate: true,
       building: {
         select: {
+          ...BUILDING_PLACE,
           property: {
             select: {
               id: true,
@@ -94,7 +96,7 @@ function evaluate(
 ) {
   if (l.indexBase != null || l.adjustments.some((a) => a.type === "INDEX" || (a.type === "STAFFEL" && a.effectiveDate > now)))
     return null;
-  const p = l.unit.building.property;
+  const p = atBuilding(l.unit.building);
   const area = Number(l.unit.area);
   const current = rentColdAt(l.rentCold, l.adjustments, now, l.rentColdStart);
   const steps: RentStep[] = l.adjustments
@@ -177,7 +179,7 @@ export async function rentCheckForLease(
     return null;
   return evaluate(
     l,
-    await rentIndexFor(tenantId, l.unit.building.property.city, now),
+    await rentIndexFor(tenantId, atBuilding(l.unit.building).city, now),
     now,
   );
 }
@@ -205,7 +207,7 @@ export async function rentIncreaseCandidates(
   const out: RentCheck[] = [];
   const blocked: RentBlocked[] = [];
   for (const l of leases) {
-    const city = l.unit.building.property.city.trim().toLowerCase();
+    const city = atBuilding(l.unit.building).city.trim().toLowerCase();
     if (!indexes.has(city))
       indexes.set(city, await rentIndexFor(tenantId, city, now));
     const r = evaluate(l, indexes.get(city)!, now);
@@ -236,12 +238,12 @@ export async function unitComparative(tenantId: string, unitId: string, at = new
       compRentSqm: true,
       compRentSource: true,
       compRentDate: true,
-      building: { select: { property: { select: { city: true, buildYear: true, wohnlage: true } } } },
+      building: { select: { ...BUILDING_PLACE, property: { select: { city: true, buildYear: true, wohnlage: true } } } },
     },
   });
   const area = Number(u?.area ?? 0);
   if (!u || !(area > 0)) return null;
-  const p = u.building.property;
+  const p = atBuilding(u.building);
   const index = await rentIndexFor(tenantId, p.city, at);
   const field = index ? findRentIndexField(index.fields, { buildYear: p.buildYear, area, location: u.wohnlage ?? p.wohnlage }) : null;
   // ohne Mietspiegel bzw. passendes Feld: eigene Vergleichsmiete der Einheit

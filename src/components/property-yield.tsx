@@ -9,6 +9,8 @@ import { DeleteButton } from "@/components/delete-button";
 import { money, date, decimal } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import { computePropertyYield } from "@/server/yield";
+import { loanBalance, type LoanBooking, type TrackedLoan } from "@/lib/loan";
+import { Link } from "@/i18n/navigation";
 import { prisma } from "@/lib/prisma";
 import { updatePurchase, saveLoan, saveAnnuity, deleteLoan } from "@/server/actions/yield";
 
@@ -37,7 +39,7 @@ async function PurchaseDialog({ propertyId, price, costs, purchaseDate }: { prop
   );
 }
 
-type LoanData = { id: string; lender: string; amount: string; interestRate: string; monthlyPayment: string; startDate: Date; fixedUntil: Date | null; note: string | null };
+type LoanData = { id: string; lender: string; amount: string; interestRate: string; monthlyPayment: string; startDate: Date; fixedUntil: Date | null; note: string | null; accountNo: string | null; knownBalance: string | null; knownBalanceDate: Date | null };
 
 async function LoanDialog({ propertyId, loan }: { propertyId: string; loan?: LoanData }) {
   const t = await getTranslations();
@@ -64,11 +66,14 @@ async function LoanDialog({ propertyId, loan }: { propertyId: string; loan?: Loa
       <TextField name="lender" label={t("yield.lender")} defaultValue={loan?.lender} />
       <div className="grid grid-cols-2 gap-4">
         <TextField name="amount" label={t("yield.loanAmount")} type="number" step="0.01" defaultValue={loan?.amount} />
-        <TextField name="interestRate" label={t("yield.interestRate")} type="number" step="0.001" defaultValue={loan?.interestRate} />
+        <TextField name="interestRate" label={t("yield.interestRate")} type="number" step="0.001" required={false} defaultValue={loan?.interestRate} />
         <TextField name="monthlyPayment" label={t("yield.monthlyPayment")} type="number" step="0.01" required={false} defaultValue={loan?.monthlyPayment} />
         <TextField name="initialRepayment" label={t("yield.initialRepayment")} type="number" step="0.01" required={false} />
         <TextField name="startDate" label={t("yield.startDate")} type="date" defaultValue={iso(loan?.startDate)} />
         <TextField name="fixedUntil" label={t("yield.fixedUntil")} type="date" required={false} defaultValue={iso(loan?.fixedUntil)} />
+        <TextField name="knownBalance" label={t("yield.knownBalance")} type="number" step="0.01" required={false} defaultValue={loan?.knownBalance ?? undefined} />
+        <TextField name="knownBalanceDate" label={t("yield.knownBalanceDate")} type="date" required={false} defaultValue={iso(loan?.knownBalanceDate)} />
+        <TextField name="accountNo" label={t("yield.accountNo")} required={false} defaultValue={loan?.accountNo ?? undefined} />
       </div>
     </CrudDialog>
   );
@@ -106,6 +111,36 @@ async function AnnuityDialog({ propertyId, contracts, annuity }: { propertyId: s
         <SelectField name="contractId" label={t("yield.contract")} options={[{ value: "", label: "–" }, ...contracts]} defaultValue={annuity?.contractId ?? ""} />
       </div>
     </CrudDialog>
+  );
+}
+
+/** Tatsächliche Restschuld und die zugeordneten Umsätze (Zins, Tilgung). */
+async function LoanBalance({ loan, m, df }: { loan: Omit<TrackedLoan, "payments"> & { payments: (LoanBooking & { id: string; paymentId: string })[] }; m: (n: number) => string; df: Awaited<ReturnType<typeof getDateLocale>> }) {
+  const t = await getTranslations();
+  const balance = `${t("yield.balanceNow")}: ${m(loanBalance(loan, new Date()))}`;
+  if (!loan.payments.length) return <span className="block text-muted-foreground" data-testid="loan-balance">{balance}</span>;
+  return (
+    <details data-testid="loan-balance">
+      <summary className="cursor-pointer">{balance}</summary>
+      <Table className="mt-1 w-auto text-xs">
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("fields.date")}</TableHead>
+            <TableHead className="text-right">{t("review.interest")}</TableHead>
+            <TableHead className="text-right">{t("review.principal")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loan.payments.map((p) => (
+            <TableRow key={p.id}>
+              <TableCell><Link href={`/finances/review?id=${p.paymentId}`} className="hover:underline">{date(p.date, df)}</Link></TableCell>
+              <TableCell className="text-right tabular-nums">{m(Number(p.interest))}</TableCell>
+              <TableCell className="text-right tabular-nums">{m(Number(p.principal))}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </details>
   );
 }
 
@@ -179,13 +214,14 @@ export async function PropertyYieldCard({ tenantId, propertyId, currency, canWri
                   </span>
                 ) : (
                   <span>
-                    <span className="font-medium">{l.lender}</span> · {m(Number(l.amount))} · {decimal(Number(l.interestRate), locale)} % ·{" "}
+                    <span className="font-medium">{l.lender}</span> · {m(Number(l.amount))}{Number(l.interestRate) > 0 && ` · ${decimal(Number(l.interestRate), locale)} %`} ·{" "}
                     {Number(l.monthlyPayment) > 0 ? t("yield.ratePerMonth", { rate: m(Number(l.monthlyPayment)) }) : t("yield.interestOnly")}
                     {l.fixedUntil && (
                       <span className={l.fixedUntil.getTime() - now.getTime() < 365 * 86_400_000 ? "ml-1 text-amber-600 dark:text-amber-400" : "ml-1 text-muted-foreground"}>
                         · {t("yield.fixedUntilShort", { date: date(l.fixedUntil, df) })}
                       </span>
                     )}
+                    <LoanBalance loan={l} m={m} df={df} />
                   </span>
                 )}
                 {canWrite && (
@@ -199,10 +235,10 @@ export async function PropertyYieldCard({ tenantId, propertyId, currency, canWri
                     ) : (
                       <LoanDialog
                         propertyId={propertyId}
-                        loan={{ id: l.id, lender: l.lender, amount: String(l.amount), interestRate: String(l.interestRate), monthlyPayment: String(l.monthlyPayment), startDate: l.startDate, fixedUntil: l.fixedUntil, note: l.note }}
+                        loan={{ id: l.id, lender: l.lender, amount: String(l.amount), interestRate: String(l.interestRate), monthlyPayment: String(l.monthlyPayment), startDate: l.startDate, fixedUntil: l.fixedUntil, note: l.note, accountNo: l.accountNo, knownBalance: s(l.knownBalance) ?? null, knownBalanceDate: l.knownBalanceDate }}
                       />
                     )}
-                    <DeleteButton action={deleteLoan} id={l.id} />
+                    {l.payments.length === 0 && <DeleteButton action={deleteLoan} id={l.id} />}
                   </span>
                 )}
               </div>

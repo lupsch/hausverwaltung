@@ -7,6 +7,7 @@ import { CALENDAR_GROUPS, deadlineGroup, type CalendarGroup } from "@/lib/deadli
 import { cn } from "@/lib/utils";
 import { CalendarFeedCard } from "@/components/calendar-feed-card";
 import { prisma } from "@/lib/prisma";
+import { placeLabel } from "@/lib/building-address";
 import { date, intlLocale } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import { Link } from "@/i18n/navigation";
@@ -52,7 +53,7 @@ export default async function CalendarPage({
     prisma.appointment.findMany({
       where: { tenantId, start: { gte: first, lte: last } },
       include: {
-        property: { select: { name: true } },
+        property: { select: { name: true } }, building: { select: { name: true } },
         unit: { select: { label: true } },
         lease: { select: { id: true, renters: { select: { person: { select: { firstName: true, lastName: true } } } } } },
         persons: { select: { id: true, firstName: true, lastName: true }, orderBy: { lastName: "asc" } },
@@ -272,7 +273,7 @@ export default async function CalendarPage({
                     </span>
                     <div className="text-xs text-muted-foreground">
                       {date(a.start, df)}
-                      {a.property ? ` · ${a.property.name}` : ""}
+                      {a.property ? ` · ${placeLabel(a)}` : ""}
                       {a.unit ? ` · ${a.unit.label}` : ""}
                       {a.location ? ` · ${a.location}` : ""}
                       {a.lease && (
@@ -315,6 +316,7 @@ export default async function CalendarPage({
                       end: a.end ? a.end.toISOString() : null,
                       location: a.location,
                       propertyId: a.propertyId,
+                      buildingId: a.buildingId,
                       unitId: a.unitId,
                       leaseId: a.leaseId,
                       note: a.note,

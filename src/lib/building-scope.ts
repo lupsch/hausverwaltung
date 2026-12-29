@@ -22,3 +22,13 @@ export async function buildingInProperty(tenantId: string, propertyId: string | 
   if (!propertyId) return false;
   return !!(await prisma.building.findFirst({ where: { id: buildingId, tenantId, propertyId }, select: { id: true } }));
 }
+
+/**
+ * Gebäude eines Vorgangs (Ticket, Vertrag, Dokument …): mit Einheit überflüssig, sonst muss es zum Objekt gehören.
+ * `cost`: Kosten des Vorgangs werden umgelegt, bei WEG grenzt dafür die Untergemeinschaft ab.
+ */
+export async function placeBuilding(tenantId: string, x: { propertyId?: string | null; unitId?: string | null; buildingId?: string | null; cost?: boolean }): Promise<{ buildingId: string | null } | { error: string }> {
+  if (!x.buildingId || x.unitId) return { buildingId: null };
+  const error = x.cost ? await costBuildingError(tenantId, x.propertyId, x.buildingId) : (await buildingInProperty(tenantId, x.propertyId, x.buildingId)) ? null : BUILDING_NOT_FOUND;
+  return error ? { error } : { buildingId: x.buildingId };
+}

@@ -51,7 +51,7 @@ export async function applyExpenseRulesDetailed(tenantId: string, since?: Date):
   if (!rules.length) return { applied: 0, deviations: 0 };
   const payments = await prisma.payment.findMany({
     where: {
-      tenantId, direction: "AUSGANG", expenseRuleId: null, costEntry: null, chargeId: null, costBookings: { none: {} }, partnerEntry: null, transferAccountId: null,
+      tenantId, direction: "AUSGANG", expenseRuleId: null, costEntry: null, chargeId: null, costBookings: { none: {} }, loanPayment: null, partnerEntry: null, transferAccountId: null,
       measureCosts: { none: {} }, splitFromId: null, splits: { none: {} }, ...(since ? { createdAt: { gte: since } } : {}),
     },
     select: { id: true, date: true, amount: true, direction: true, reference: true, counterparty: true, counterpartyIban: true, reviewedAt: true },
@@ -80,7 +80,7 @@ export async function applyExpenseRulesDetailed(tenantId: string, since?: Date):
       const one = rule.parts.length === 1;
       const book = await prepareCostLines(
         tenantId, p,
-        rule.parts.map((x) => ({ propertyId: rule.propertyId, costType: x.costType, accountId: x.accountId, unitId: x.unitId, amount: one ? amount : Number(x.amount),
+        rule.parts.map((x) => ({ propertyId: rule.propertyId, costType: x.costType, accountId: x.accountId, unitId: x.unitId, buildingId: x.unitId ? null : rule.buildingId, amount: one ? amount : Number(x.amount),
           umlagefaehig: rule.umlagefaehig, ...(rule.keyFromAccount ? {} : { method: encodeKey(rule.method, rule.keyId) }) })),
         `${rule.name} · ${day}`,
       );
@@ -93,7 +93,7 @@ export async function applyExpenseRulesDetailed(tenantId: string, since?: Date):
         const [part] = rule.parts;
         const manual = one
           ? await tx.costEntry.findFirst({
-              where: { tenantId, propertyId: rule.propertyId, year, type: part.costType, amount, ...BY_HAND, ...(part.unitId ? { unitShares: { some: { unitId: part.unitId } } } : {}) }, select: { id: true },
+              where: { tenantId, propertyId: rule.propertyId, buildingId: part.unitId ? null : rule.buildingId, year, type: part.costType, amount, ...BY_HAND, ...(part.unitId ? { unitShares: { some: { unitId: part.unitId } } } : {}) }, select: { id: true },
             })
           : null;
         if (manual) await tx.costEntry.update({ where: { id: manual.id }, data: { paymentId: p.id } });
@@ -119,12 +119,12 @@ export async function applyExpenseRulesDetailed(tenantId: string, since?: Date):
       });
       if (rule.provisional) return true;
       // Von Hand erfasste Kostenposition gleicher Art und Höhe ohne Zahlung: übernehmen statt doppelt anlegen
-      const manual = await tx.costEntry.findFirst({ where: { tenantId, propertyId: rule.propertyId, year, type: rule.costType, amount, ...BY_HAND }, select: { id: true } });
+      const manual = await tx.costEntry.findFirst({ where: { tenantId, propertyId: rule.propertyId, buildingId: rule.buildingId, year, type: rule.costType, amount, ...BY_HAND }, select: { id: true } });
       if (manual) await tx.costEntry.update({ where: { id: manual.id }, data: { paymentId: p.id } });
       else
         await tx.costEntry.create({
           data: {
-            tenantId, propertyId: rule.propertyId, year, type: rule.costType, accountId: rule.accountId, amount,
+            tenantId, propertyId: rule.propertyId, buildingId: rule.buildingId, year, type: rule.costType, accountId: rule.accountId, amount,
             ...keys,
             paymentId: p.id,
             note: `${rule.name} · ${day}${off && dev != null ? ` · ${dev > 0 ? "+" : ""}${dev} % ggü. erwartet` : ""}`,

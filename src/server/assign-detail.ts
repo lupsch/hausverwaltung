@@ -6,6 +6,7 @@ import { getDateLocale } from "@/lib/date-locale";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { billingPeriod, billingYearOf, serviceShare } from "@/lib/billing-period";
 import { accountLabel, numbered } from "@/lib/cost-account";
+import { placeLabel } from "@/lib/building-address";
 import { loadCostTypes } from "@/server/cost-types";
 import { costTypeLabels } from "@/server/cost-type-label";
 
@@ -16,7 +17,7 @@ const DETAIL_ENTRY = {
   select: {
     id: true, type: true, year: true, amount: true, method: true, umlagefaehig: true, serviceStart: true, serviceEnd: true, propertyId: true,
     account: { select: { id: true, number: true, name: true } }, key: { select: { name: true } },
-    property: { select: { name: true, billingStartMonth: true } }, unitShares: { select: { unit: { select: { label: true } } } },
+    building: { select: { name: true } }, property: { select: { name: true, billingStartMonth: true } }, unitShares: { select: { unit: { select: { label: true } } } },
   },
 } as const;
 const DETAIL_CHARGE = {
@@ -34,6 +35,7 @@ export const DETAIL_INCLUDE = {
   costBookings: { select: { amount: true, costEntry: DETAIL_ENTRY }, orderBy: [{ amount: "desc" }, { id: "asc" }] },
   measureCosts: { select: { amount: true, measure: { select: { title: true } } } },
   partnerEntry: { select: { type: true, partner: { select: { person: { select: { firstName: true, lastName: true } } } } } },
+  loanPayment: { select: { interest: true, principal: true, loan: { select: { lender: true, accountNo: true, propertyId: true, property: { select: { name: true } } } } } },
   transferAccount: { select: { name: true } },
 } satisfies Prisma.PaymentInclude;
 
@@ -41,7 +43,7 @@ type DetailRow = Prisma.PaymentGetPayload<{ include: typeof DETAIL_INCLUDE }>;
 type Entry = NonNullable<DetailRow["costEntry"]>;
 
 export type DetailLine = {
-  /** rent | cost | measure | partner | transfer */
+  /** rent | cost | measure | loan | partner | transfer */
   kind: string;
   title: string;
   amount: string;
@@ -55,7 +57,7 @@ export type DetailLine = {
 };
 
 /** Filter „Zuordnung“ in den Kontobewegungen. */
-export const ASSIGN_KINDS = ["rent", "cost", "measure", "partner", "transfer", "none"] as const;
+export const ASSIGN_KINDS = ["rent", "cost", "measure", "loan", "partner", "transfer", "none"] as const;
 export type AssignKind = (typeof ASSIGN_KINDS)[number];
 
 export function assignWhere(kind: string | undefined, year: string | undefined): Prisma.PaymentWhereInput {
@@ -64,12 +66,13 @@ export function assignWhere(kind: string | undefined, year: string | undefined):
   if (kind === "rent") and.push({ OR: [{ chargeId: { not: null } }, { splits: { some: { chargeId: { not: null } } } }] });
   if (kind === "cost") and.push(cost);
   if (kind === "measure") and.push({ measureCosts: { some: {} } });
+  if (kind === "loan") and.push({ loanPayment: { isNot: null } });
   if (kind === "partner") and.push({ partnerEntry: { isNot: null } });
   if (kind === "transfer") and.push({ transferAccountId: { not: null } });
   if (kind === "none")
     and.push({
       chargeId: null, splits: { none: { chargeId: { not: null } } }, costEntry: { is: null }, costBookings: { none: {} },
-      measureCosts: { none: {} }, partnerEntry: { is: null }, transferAccountId: null,
+      measureCosts: { none: {} }, loanPayment: { is: null }, partnerEntry: { is: null }, transferAccountId: null,
     });
   const y = Number(year);
   if (Number.isInteger(y) && y > 1990) {
@@ -132,7 +135,7 @@ export async function detailFormatter(tenantId: string) {
       kind: "cost",
       title: c.account ? accountLabel(c.account) : numbered(typeNumber.get(c.type), costLabel(c.type)),
       amount: m(amount),
-      facts: [c.property.name, units, `${t("assign.key")}: ${method}`, t(c.umlagefaehig ? "review.umlageYes" : "review.umlageNo")].filter(Boolean),
+      facts: [placeLabel(c), units, `${t("assign.key")}: ${method}`, t(c.umlagefaehig ? "review.umlageYes" : "review.umlageNo")].filter(Boolean),
       service: c.serviceStart && c.serviceEnd ? `${t("assign.service")}: ${date(c.serviceStart, df)} – ${date(c.serviceEnd, df)}` : undefined,
       periods: periodsOf(c, amount),
       href: eaHref(c, year),
@@ -149,7 +152,13 @@ export async function detailFormatter(tenantId: string) {
       ...p.costBookings.filter((b) => b.costEntry.id !== p.costEntry?.id).map((b) => ({ c: b.costEntry, amount: Number(b.amount) })),
     ];
     for (const { c, amount } of entries) out.push(costLine(c, cents(amount * sign), p.date.getUTCFullYear()));
-    for (const x of p.measureCosts) out.push({ kind: "measure", title: `${t("review.measure")}: ${x.measure.title}`, amount: m(Number(x.amount)), facts: [], periods: [] });
+    for (const x of p.measureCosts) out.push({ kind: "measure", title: `${t("review.measure")}: ${x.measure.title}`, amount: m(cents(Number(x.amount) * sign)), facts: [], periods: [] });
+    // Zins steht als Kosten darüber; hier die ergebnisneutrale Tilgung bzw. Auszahlung
+    if (p.loanPayment && (sign < 0 || Number(p.loanPayment.principal)))
+      out.push({
+        kind: "loan", title: `${[p.loanPayment.loan.accountNo, t(sign < 0 ? "review.loanPayout" : "review.principal")].filter(Boolean).join(" ")} · ${p.loanPayment.loan.lender}`,
+        amount: m(sign < 0 ? Number(p.amount) : Number(p.loanPayment.principal)), facts: [p.loanPayment.loan.property.name], periods: [], href: `/properties/${p.loanPayment.loan.propertyId}`,
+      });
     if (p.partnerEntry)
       out.push({ kind: "partner", title: `${t(`partners.type.${p.partnerEntry.type}`)} · ${person(p.partnerEntry.partner.person)}`, amount: m(Number(p.amount)), facts: [], periods: [] });
     if (p.transferAccount) out.push({ kind: "transfer", title: `${t("review.transfer")}: ${p.transferAccount.name}`, amount: m(Number(p.amount)), facts: [], periods: [] });

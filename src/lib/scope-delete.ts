@@ -6,5 +6,5 @@ export const buildingHasCosts = async (tenantId: string, buildingId: string) => 
 
 /** Regeln für einzelne Einheiten anhalten, bevor diese gelöscht werden: ohne Einheit gälten sie fürs ganze Haus. */
 export async function pauseUnitRules(tenantId: string, unit: { id: string } | { buildingId: string }) {
-  await prisma.expenseRule.updateMany({ where: { tenantId, parts: { some: { unit } } }, data: { active: false } });
+  await prisma.expenseRule.updateMany({ where: { tenantId, OR: [{ parts: { some: { unit } } }, ...("buildingId" in unit ? [{ buildingId: unit.buildingId }] : [])] }, data: { active: false } });
 }

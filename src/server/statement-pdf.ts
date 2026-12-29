@@ -2,6 +2,7 @@ import { costTypeLabels } from "@/server/cost-type-label";
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
+import { atBuilding, BUILDING_PLACE } from "@/lib/building-address";
 import type { Currency } from "@/lib/currency";
 import { money } from "@/lib/format";
 import { mergeLetterPdf } from "@/lib/pdf-merge";
@@ -264,6 +265,14 @@ export async function statementPdfFor(tenantId: string, propertyId: string, year
   const meterLabel = await getTranslations({ locale: "de", namespace: "meterType" });
   const keyLabel = await getTranslations({ locale: "de", namespace: "allocationMethod" });
   const propertyLine = `${st.property.name}, ${st.property.street}, ${st.property.zip} ${st.property.city}`;
+  // Haus der Einheit bei Objekten mit mehreren Anschriften
+  const homes = new Map(
+    (await prisma.unit.findMany({ where: { tenantId, id: { in: units.map((u) => u.id) } }, select: { id: true, building: { select: BUILDING_PLACE } } })).map((u) => [u.id, u.building]),
+  );
+  const unitLine = (unitId: string) => {
+    const p = atBuilding({ ...homes.get(unitId), property: st.property! });
+    return `${p.name}, ${p.street}, ${p.zip} ${p.city}`;
+  };
   const recipients = new Map(
     (await letterRecipients(tenantId, [...new Set(units.flatMap((u) => u.renterPersonIds))])).map((r) => [r.id, r.address]),
   );
@@ -308,7 +317,7 @@ export async function statementPdfFor(tenantId: string, propertyId: string, year
       place,
       date,
       year: label,
-      propertyLine,
+      propertyLine: unitLine(u.id),
       unitLabel: u.label,
       renterNames: u.renterNames.join(", "),
       periods: {

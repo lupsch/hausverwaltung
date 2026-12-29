@@ -2,6 +2,7 @@ import { getTenantCurrency } from "@/lib/tenant-currency";
 import { getTranslations, getLocale } from "next-intl/server";
 import { requireUser } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
+import { placeLabel } from "@/lib/building-address";
 import { money, date } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import { Badge } from "@/components/ui/badge";
@@ -26,7 +27,7 @@ export default async function InsurancePage() {
   const [insurances, properties] = await Promise.all([
     prisma.insurance.findMany({
       where: { tenantId },
-      include: { property: { select: { name: true } }, _count: { select: { documents: true } } },
+      include: { property: { select: { name: true } }, building: { select: { name: true } }, _count: { select: { documents: true } } },
       orderBy: [{ property: { name: "asc" } }, { type: "asc" }],
     }),
     prisma.property.findMany({ where: { tenantId }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
@@ -63,8 +64,8 @@ export default async function InsurancePage() {
               </TableHeader>
               <DataBody colSpan={7}>
                 {insurances.map((i) => (
-                  <DataRow key={i.id} sort={{ property: i.property.name, type: t(`insuranceType.${i.type}`), insurer: i.insurer, policy: i.policyNo, premium: Number(i.premium), end: i.endDate?.getTime() ?? null }} search={`${i.property.name} ${t(`insuranceType.${i.type}`)} ${i.insurer} ${i.policyNo ?? ""}`} filter={{ type: i.type }}>
-                    <TableCell className="font-medium">{i.property.name}</TableCell>
+                  <DataRow key={i.id} sort={{ property: i.property.name, type: t(`insuranceType.${i.type}`), insurer: i.insurer, policy: i.policyNo, premium: Number(i.premium), end: i.endDate?.getTime() ?? null }} search={`${placeLabel(i)} ${t(`insuranceType.${i.type}`)} ${i.insurer} ${i.policyNo ?? ""}`} filter={{ type: i.type }}>
+                    <TableCell className="font-medium">{placeLabel(i)}</TableCell>
                     <TableCell>{t(`insuranceType.${i.type}`)}</TableCell>
                     <TableCell>{i.insurer}</TableCell>
                     <TableCell className="text-muted-foreground">{i.policyNo ?? t("common.none")}</TableCell>
