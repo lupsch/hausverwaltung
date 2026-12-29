@@ -377,7 +377,7 @@ export const occupancySchema = z.object({
 
 export const accountSchema = z.object({
   name: z.string().trim().min(1),
-  type: z.enum(["BANK", "KAUTION", "RUECKLAGE", "SACHKONTO"]),
+  type: z.enum(["BANK", "KAUTION", "RUECKLAGE", "SACHKONTO", "VERRECHNUNG"]),
   // Prüfziffer gegen Tippfehler (#322)
   iban: optionalStr
     .transform((v) => (v ? v.replace(/\s/g, "").toUpperCase() : undefined))

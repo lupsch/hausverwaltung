@@ -1110,7 +1110,8 @@
     "BANK": "Conta bancária",
     "KAUTION": "Conta de caução",
     "RUECKLAGE": "Conta de reserva",
-    "SACHKONTO": "Conta contábil"
+    "SACHKONTO": "Conta contábil",
+    "VERRECHNUNG": "Conta de compensação"
   },
   "chargeType": {
     "MIETE": "Aluguel",
@@ -3094,7 +3095,10 @@
     "contractEnded": "Pagamento após o fim do contrato: {name} terminou em {date}",
     "offRent": "aluguel mensal {amount}",
     "depositAtLease": "Criar a caução no contrato",
-    "bookWaive": "Lançar, não cobrar o resto de {amount}"
+    "bookWaive": "Lançar, não cobrar o resto de {amount}",
+    "addLease": "Adicionar outro contrato",
+    "removeLease": "Remover contrato",
+    "newClearing": "Conta de compensação (nova)"
   },
   "keys": {
     "method": "Chave de rateio",

@@ -278,7 +278,7 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
   const o = s.options;
   const kinds: Kind[] = [
     ...(s.inbound ? (["rent"] as const) : []), "cost",
-    ...(o.ownAccounts.length ? (["transfer"] as const) : []),
+    "transfer" as const,
     ...(o.partners.length ? (["partner"] as const) : []), "none",
   ];
   const [kind, setKind] = useState<Kind>(s.suggestion && kinds.includes(s.suggestion.kind) ? s.suggestion.kind : s.inbound ? "rent" : "cost");
@@ -525,7 +525,11 @@ function Detail({ s, item, view, pending, run, skip, formRef, locale, currency }
             {kind === "transfer" && (
               <form ref={formRef} onSubmit={submit(reviewTransfer)} className="space-y-4" data-testid="review-transfer">
                 <Select
-                  name="transferAccountId" label={t("review.toAccount")} options={o.ownAccounts.map((x) => ({ value: x.id, label: x.name }))}
+                  name="transferAccountId" label={t("review.toAccount")} options={[
+                    ...o.ownAccounts.map((x) => ({ value: x.id, label: x.name })),
+                    // Überzahlung/Rückzahlung (#308): Verrechnungskonto, beim ersten Gebrauch angelegt
+                    ...(o.ownAccounts.some((x) => x.type === "VERRECHNUNG") ? [] : [{ value: "new:VERRECHNUNG", label: t("review.newClearing") }]),
+                  ]}
                   value={s.suggestion?.kind !== "rent" && s.suggestion?.target.kind === "transfer" ? s.suggestion.target.accountId : o.ownAccounts.length === 1 ? o.ownAccounts[0].id : ""}
                 />
                 {foot}
@@ -590,32 +594,84 @@ function RentForm({ s, formRef, run, pending, foot, locale, currency }: {
   const show = (n: number) => (de ? n.toFixed(2).replace(".", ",") : n.toFixed(2));
   const month = s.day.slice(0, 7);
   const deposit = s.suggestion?.kind === "rent" && s.suggestion.deposit;
-  const fill = (id: string, mode: RentMode = deposit ? "deposit" : "auto") => {
+  // Beträge je Vertrag und Posten: Schlüssel „Vertrag|Posten“ (neue Monate heißen bei jedem Vertrag gleich)
+  const key = (leaseId: string, rowId: string) => `${leaseId}|${rowId}`;
+  const fill = (id: string, mode: RentMode = deposit ? "deposit" : "auto", amount = s.amount) => {
     const l = leases.find((x) => x.id === id);
-    return Object.fromEntries(Object.entries(l ? allocateRent(s.amount, s.day, l.rows, mode) : {}).map(([k, v]) => [k, show(v)]));
+    return Object.fromEntries(Object.entries(l && amount > 0 ? allocateRent(amount, s.day, l.rows, mode) : {}).map(([k, v]) => [key(id, k), show(v)]));
   };
   const first = s.suggestion?.kind === "rent" && leases.some((l) => l.id === (s.suggestion as { leaseId: string }).leaseId) ? s.suggestion.leaseId : "";
   const [leaseId, setLease] = useState(first);
+  // Sammelüberweisung (#307): weitere Verträge desselben Eingangs
+  const [extra, setExtra] = useState<string[]>([]);
   const [vals, setVals] = useState<Record<string, string>>(() => fill(first));
   const [later, setLater] = useState(false);
   const lease = leases.find((l) => l.id === leaseId);
-  const num = (id: string) => parseAmount(vals[id]) ?? 0;
-  const sum = Math.round((lease?.rows ?? []).reduce((a, r) => a + num(r.id), 0) * 100) / 100;
+  const all = [leaseId, ...extra].map((id) => leases.find((l) => l.id === id)).filter((l) => l !== undefined);
+  const num = (lid: string, id: string) => parseAmount(vals[key(lid, id)]) ?? 0;
+  const sum = Math.round(all.reduce((a, l) => a + l.rows.reduce((b, r) => b + num(l.id, r.id), 0), 0) * 100) / 100;
   const rest = Math.round((s.amount - sum) * 100) / 100;
-  const months = [...new Set((lease?.rows ?? []).map((r) => r.month))].filter((x) => (deposit ? lease?.rows.some((r) => r.month === x && r.type === "KAUTION") : later) || (!deposit && x <= month) || lease?.rows.some((r) => r.month === x && num(r.id) > 0));
-  const hasLater = !deposit && (lease?.rows ?? []).some((r) => r.month > month && !num(r.id));
+  const n1 = (id: string) => num(leaseId, id);
+  const months = [...new Set((lease?.rows ?? []).map((r) => r.month))].filter((x) => (deposit ? lease?.rows.some((r) => r.month === x && r.type === "KAUTION") : later) || (!deposit && x <= month) || lease?.rows.some((r) => r.month === x && n1(r.id) > 0));
+  const hasLater = !deposit && (lease?.rows ?? []).some((r) => r.month > month && !n1(r.id));
   const hasArrears = !deposit && (lease?.rows ?? []).some((r) => r.month < month) && (lease?.rows ?? []).some((r) => r.month === month);
   // geringer Rest der bezahlten Monate: auf Wunsch mit abschließen
-  const monthRests = [...new Set((lease?.rows ?? []).filter((r) => RENT.includes(r.type) && num(r.id) > 0).map((r) => r.month))].map((x) => ({
-    open: (lease?.rows ?? []).filter((r) => r.month === x && RENT.includes(r.type)).reduce((a, r) => a + Math.max(0, r.open - num(r.id)), 0), due: lease?.due[x] ?? 0,
-  })).filter((x) => x.open > 0.004);
+  const monthRests = all.flatMap((l) => [...new Set(l.rows.filter((r) => RENT.includes(r.type) && num(l.id, r.id) > 0).map((r) => r.month))].map((x) => ({
+    open: l.rows.filter((r) => r.month === x && RENT.includes(r.type)).reduce((a, r) => a + Math.max(0, r.open - num(l.id, r.id)), 0), due: l.due[x] ?? 0,
+  }))).filter((x) => x.open > 0.004);
   const waivable = Math.abs(rest) < 0.005 && monthRests.length > 0 && monthRests.every((x) => isSmallRest(x.open, x.due)) ? monthRests.reduce((a, x) => a + x.open, 0) : 0;
   const waive = useRef(false);
   const monthName = (x: string) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${x}-01T00:00:00Z`));
-  const cols = [
+  const colsOf = (l: (typeof leases)[number]) => [
     { key: "MIETE", label: t("review.cold") }, { key: "NEBENKOSTEN", label: t("review.nk") },
-    ...(lease?.rows.some((r) => r.type !== "MIETE" && r.type !== "NEBENKOSTEN") ? [{ key: "*", label: t("review.misc") }] : []),
+    ...(l.rows.some((r) => r.type !== "MIETE" && r.type !== "NEBENKOSTEN") ? [{ key: "*", label: t("review.misc") }] : []),
   ];
+  // gleiche Mieter zuerst (Wohnung + Stellplatz)
+  const others = leases.filter((l) => l.id !== leaseId && !extra.includes(l.id) && !deposit).sort((a, b) => Number(b.who === lease?.who) - Number(a.who === lease?.who));
+
+  const table = (l: (typeof leases)[number], list: string[], extraIdx: number | null) => {
+    const cols = colsOf(l);
+    const tid = (x: string) => (extraIdx == null ? x : `x${extraIdx}-${x}`);
+    return (
+      <div className="overflow-x-auto rounded-lg border">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-left text-muted-foreground">
+              <th className="px-3 py-2 font-normal">{t("review.month")}</th>
+              {cols.map((c) => <th key={c.key} className="px-3 py-2 text-right font-normal">{c.label}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((mo) => {
+              const rows = l.rows.filter((r) => r.month === mo);
+              return (
+                <tr key={mo} className="border-b last:border-0" data-testid={tid(`rent-${mo}`)}>
+                  <td className="whitespace-nowrap px-3 py-2">
+                    {monthName(mo)}
+                    {rows.some((r) => r.isNew) && <span className="ml-2 text-xs text-muted-foreground">{t("review.new")}</span>}
+                  </td>
+                  {cols.map((c) => (
+                    <td key={c.key} className="px-3 py-1.5">
+                      {rows.filter((r) => (c.key === "*" ? r.type !== "MIETE" && r.type !== "NEBENKOSTEN" : r.type === c.key)).map((r) => (
+                        <div key={r.id} className="flex items-center justify-end gap-2">
+                          <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">{t("review.of", { amount: m(r.open) })}</span>
+                          <input
+                            value={vals[key(l.id, r.id)] ?? ""} onChange={(e) => setVals({ ...vals, [key(l.id, r.id)]: e.target.value })} inputMode="decimal" placeholder="0"
+                            aria-label={`${monthName(mo)} ${c.label}`} data-testid={tid(`rent-${mo}-${r.type}`)}
+                            className="h-8 w-24 rounded-lg border border-input bg-transparent px-2 text-right tabular-nums dark:bg-input/30"
+                          />
+                        </div>
+                      ))}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
 
   return (
     <form
@@ -627,7 +683,7 @@ function RentForm({ s, formRef, run, pending, foot, locale, currency }: {
         for (const k of ["flag", "flagNote", "flagDue"]) fd.set(k, String(form.get(k) ?? ""));
         fd.set("paymentId", s.id);
         fd.set("leaseId", leaseId);
-        fd.set("rows", JSON.stringify((lease?.rows ?? []).map((r) => ({ id: r.id, amount: num(r.id) })).filter((r) => r.amount > 0)));
+        fd.set("rows", JSON.stringify(all.flatMap((l) => l.rows.map((r) => ({ id: r.id, amount: num(l.id, r.id), leaseId: l.id }))).filter((r) => r.amount > 0)));
         if (waive.current) fd.set("waive", "1");
         waive.current = false;
         run(reviewRent, fd, { undo: true });
@@ -637,6 +693,7 @@ function RentForm({ s, formRef, run, pending, foot, locale, currency }: {
         name="leaseId" label={t("review.lease")} value={leaseId} options={leases.map((l) => ({ value: l.id, label: [l.label, l.who].filter(Boolean).join(" · ") }))}
         onChange={(id) => {
           setLease(id);
+          setExtra([]);
           setVals(fill(id));
         }}
       />
@@ -645,53 +702,55 @@ function RentForm({ s, formRef, run, pending, foot, locale, currency }: {
       )}
       {lease && !(deposit && months.length === 0) && (
         <div className="space-y-2">
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="px-3 py-2 font-normal">{t("review.month")}</th>
-                  {cols.map((c) => <th key={c.key} className="px-3 py-2 text-right font-normal">{c.label}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {months.map((mo) => {
-                  const rows = lease.rows.filter((r) => r.month === mo);
-                  return (
-                    <tr key={mo} className="border-b last:border-0" data-testid={`rent-${mo}`}>
-                      <td className="whitespace-nowrap px-3 py-2">
-                        {monthName(mo)}
-                        {rows.some((r) => r.isNew) && <span className="ml-2 text-xs text-muted-foreground">{t("review.new")}</span>}
-                      </td>
-                      {cols.map((c) => (
-                        <td key={c.key} className="px-3 py-1.5">
-                          {rows.filter((r) => (c.key === "*" ? r.type !== "MIETE" && r.type !== "NEBENKOSTEN" : r.type === c.key)).map((r) => (
-                            <div key={r.id} className="flex items-center justify-end gap-2">
-                              <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">{t("review.of", { amount: m(r.open) })}</span>
-                              <input
-                                value={vals[r.id] ?? ""} onChange={(e) => setVals({ ...vals, [r.id]: e.target.value })} inputMode="decimal" placeholder="0"
-                                aria-label={`${monthName(mo)} ${c.label}`} data-testid={`rent-${mo}-${r.type}`}
-                                className="h-8 w-24 rounded-lg border border-input bg-transparent px-2 text-right tabular-nums dark:bg-input/30"
-                              />
-                            </div>
-                          ))}
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          {table(lease, months, null)}
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="flex gap-2">
               {hasArrears && (
                 <>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setVals(fill(leaseId, "arrears"))}>{t("review.arrearsFirst")}</Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setVals(fill(leaseId, "month"))}>{t("review.onlyMonth", { month: monthName(month) })}</Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setVals({ ...vals, ...Object.fromEntries(lease.rows.map((r) => [key(leaseId, r.id), ""])), ...fill(leaseId, "arrears", s.amount - (sum - lease.rows.reduce((a, r) => a + n1(r.id), 0))) })}>{t("review.arrearsFirst")}</Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setVals({ ...vals, ...Object.fromEntries(lease.rows.map((r) => [key(leaseId, r.id), ""])), ...fill(leaseId, "month", s.amount - (sum - lease.rows.reduce((a, r) => a + n1(r.id), 0))) })}>{t("review.onlyMonth", { month: monthName(month) })}</Button>
                 </>
               )}
               {hasLater && !later && <Button type="button" size="sm" variant="ghost" onClick={() => setLater(true)}>{t("review.laterMonths")}</Button>}
             </span>
+          </div>
+          {extra.map((id, i) => {
+            const l = leases.find((x) => x.id === id);
+            if (!l) return null;
+            const list = [...new Set(l.rows.map((r) => r.month))].filter((x) => x <= month || l.rows.some((r) => r.month === x && num(l.id, r.id) > 0));
+            return (
+              <div key={id} className="space-y-2" data-testid={`rent-extra-${i}`}>
+                <div className="flex items-center justify-between gap-2 text-sm font-medium">
+                  <span>{[l.label, l.who].filter(Boolean).join(" · ")}</span>
+                  <Button
+                    type="button" size="icon" variant="ghost" aria-label={t("review.removeLease")} title={t("review.removeLease")}
+                    onClick={() => {
+                      setExtra(extra.filter((x) => x !== id));
+                      setVals(Object.fromEntries(Object.entries(vals).filter(([k]) => !k.startsWith(`${id}|`))));
+                    }}
+                  >
+                    <X className="size-4" />
+                  </Button>
+                </div>
+                {table(l, list, i)}
+              </div>
+            );
+          })}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            {others.length > 0 ? (
+              <select
+                value="" onChange={(e) => {
+                  const id = e.target.value;
+                  if (!id) return;
+                  setExtra([...extra, id]);
+                  setVals({ ...vals, ...fill(id, "auto", Math.max(0, rest)) });
+                }}
+                className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm dark:bg-input/30" data-testid="rent-add-lease"
+              >
+                <option value="">{t("review.addLease")}</option>
+                {others.map((l) => <option key={l.id} value={l.id}>{[l.label, l.who].filter(Boolean).join(" · ")}</option>)}
+              </select>
+            ) : <span />}
             <span className={cn("tabular-nums", rest < 0 ? "text-destructive" : rest > 0 && "text-amber-600 dark:text-amber-400")} data-testid="rent-rest">
               {t("review.sumRest", { sum: m(sum), rest: m(rest) })}
             </span>

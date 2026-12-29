@@ -64,7 +64,7 @@ export async function AccountDialog({
         name="type"
         label={t("fields.type")}
         defaultValue={account?.type ?? "BANK"}
-        options={await opts("accountType", ["BANK", "KAUTION", "RUECKLAGE", "SACHKONTO"])}
+        options={await opts("accountType", ["BANK", "KAUTION", "RUECKLAGE", "SACHKONTO", "VERRECHNUNG"])}
       />
       <TextField name="iban" label={t("fields.iban")} required={false} defaultValue={account?.iban ?? undefined} />
       <TextField name="holder" label={t("finances.accountHolder")} required={false} defaultValue={extra?.holder ?? undefined} />

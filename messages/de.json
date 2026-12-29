@@ -1110,7 +1110,8 @@
     "BANK": "Bankkonto",
     "KAUTION": "Kautionskonto",
     "RUECKLAGE": "Rücklagenkonto",
-    "SACHKONTO": "Sachkonto"
+    "SACHKONTO": "Sachkonto",
+    "VERRECHNUNG": "Verrechnungskonto"
   },
   "chargeType": {
     "MIETE": "Miete",
@@ -3094,7 +3095,10 @@
     "contractEnded": "Zahlung nach Vertragsende: {name} endete am {date}",
     "offRent": "Monatsmiete {amount}",
     "depositAtLease": "Kaution am Mietvertrag anlegen",
-    "bookWaive": "Buchen, Rest {amount} nicht verfolgen"
+    "bookWaive": "Buchen, Rest {amount} nicht verfolgen",
+    "addLease": "Weiteren Vertrag hinzufügen",
+    "removeLease": "Vertrag entfernen",
+    "newClearing": "Verrechnungskonto (neu)"
   },
   "keys": {
     "method": "Umlageschlüssel",

@@ -1110,7 +1110,8 @@
     "BANK": "Bank account",
     "KAUTION": "Deposit account",
     "RUECKLAGE": "Reserve account",
-    "SACHKONTO": "Ledger account"
+    "SACHKONTO": "Ledger account",
+    "VERRECHNUNG": "Clearing account"
   },
   "chargeType": {
     "MIETE": "Rent",
@@ -3094,7 +3095,10 @@
     "contractEnded": "Payment after the contract ended: {name} ended on {date}",
     "offRent": "monthly rent {amount}",
     "depositAtLease": "Create the deposit on the lease",
-    "bookWaive": "Book, do not pursue remaining {amount}"
+    "bookWaive": "Book, do not pursue remaining {amount}",
+    "addLease": "Add another lease",
+    "removeLease": "Remove lease",
+    "newClearing": "Clearing account (new)"
   },
   "keys": {
     "method": "Allocation key",
