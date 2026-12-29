@@ -80,7 +80,7 @@ export const actorOf = (p: ApiPrincipal): SessionUser => ({ id: p.userId, tenant
 const db = prisma as any;
 
 export const REGISTRY: Record<string, Def> = {
-  property: { model: "property", create: S.propertySchema, update: S.propertySchema, relations: { landlordId: "person" }, custom: true },
+  property: { model: "property", create: S.propertyApiSchema, update: S.propertyApiSchema, relations: { landlordId: "person" }, custom: true },
   building: { model: "building", create: S.buildingSchema, update: S.buildingSchema, relations: { propertyId: "property" } },
   unit: { model: "unit", create: S.unitSchema, update: S.unitSchema, relations: { buildingId: "building" }, custom: true },
   // Zählernummer/Art und Ablesungen korrigieren (#139); Zählerwechsel über die Operation exchange_meter (#141)
@@ -167,6 +167,8 @@ export const ENTITIES = Object.keys(REGISTRY);
 function requireWrite(p: ApiPrincipal) {
   if (!roleAllows(p.role, WRITE_ROLES)) throw new ApiWriteError("Keine Schreibberechtigung", 403);
 }
+
+const PROPERTY_NULLABLE = ["purchasePrice", "purchaseCosts", "purchaseDate", "buildYear", "afaBasis", "afaStart", "afaRate", "rentBrakeUntil", "landlordId"];
 
 // JSON-Werte zu Strings, damit die FormData-orientierten Schemas greifen.
 function normalize(body: Record<string, unknown>, custom: boolean) {
@@ -402,6 +404,8 @@ export async function apiUpdate(p: ApiPrincipal, entity: string, id: string, bod
   if (def.special === "cost" && body && "accountId" in body && !body.accountId) data.accountId = null; // Zuordnung lösen (#203)
   sanitizeHtmlFields(entity, data);
   if ((entity === "cost" || entity === "meter") && body && "buildingId" in body && !body.buildingId) data.buildingId = null; // ganzes Objekt
+  // Objekt: Kaufdaten und Steuerwerte mit null leeren (sonst verwirft normalize den Wert)
+  if (entity === "property") for (const k of PROPERTY_NULLABLE) if (body && k in body && body[k] === null) data[k] = null;
   await checkRelations(p.tenantId, def.relations, data);
   if (def.special === "costAccount" && "number" in data) await accountNumberFree(p.tenantId, data.number as number | null, id);
   const before = def.special === "cost"

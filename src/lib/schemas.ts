@@ -85,6 +85,14 @@ export const propertySchema = z.object({
   rentBrakeUntil: optionalDate.transform((v) => v ?? null),
 });
 
+/** Objekt über API/MCP: zusätzlich Kaufdaten der Rendite (Kaufpreis bzw. Wert der Gegenleistung, Nebenkosten, Datum).
+ *  Nicht im Objektdialog, der sie sonst beim Speichern leeren würde; dort gibt es den Dialog „Kaufdaten“. */
+export const propertyApiSchema = propertySchema.extend({
+  purchasePrice: optionalNum.transform((v) => v ?? null),
+  purchaseCosts: optionalNum.transform((v) => v ?? null),
+  purchaseDate: optionalDate.transform((v) => v ?? null),
+});
+
 export const buildingSchema = z.object({
   propertyId: z.string().min(1),
   name: z.string().trim().min(1),

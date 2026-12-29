@@ -47,6 +47,9 @@ export async function getProperty(tenantId: string, id: string) {
     type: p.type,
     management: p.management,
     meaTotal: p.meaTotal,
+    // Rendite: Kaufpreis bzw. Wert der Gegenleistung, Nebenkosten, Datum; Steuer: AfA
+    purchasePrice: num(p.purchasePrice), purchaseCosts: num(p.purchaseCosts), purchaseDate: day(p.purchaseDate),
+    buildYear: p.buildYear, afaBasis: num(p.afaBasis), afaStart: day(p.afaStart), afaRate: num(p.afaRate), afaDegressive: p.afaDegressive,
     buildings: p.buildings.map((b) => ({
       id: b.id,
       name: b.name,
