@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { annuityFromInitialRepayment, loanYear } from "./loan";
+import { annuityFromInitialRepayment, annuityYear, loanYear } from "./loan";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 
@@ -36,5 +36,12 @@ describe("loanYear", () => {
 describe("annuityFromInitialRepayment", () => {
   it("300.000 € zu 3,6 % mit 2 % Tilgung", () => {
     expect(annuityFromInitialRepayment(300000, 3.6, 2)).toBe(1400);
+  });
+});
+
+describe("annuityYear", () => {
+  it("teilt die gezahlte Rente nach Ertragsanteil", () => {
+    expect(annuityYear(60000, 12)).toEqual({ interest: 7200, principal: 52800 });
+    expect(annuityYear(0, 12)).toEqual({ interest: 0, principal: 0 });
   });
 });

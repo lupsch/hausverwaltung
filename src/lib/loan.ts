@@ -43,3 +43,9 @@ export function loanYear(loan: LoanLike, year: number): LoanYear {
 export function annuityFromInitialRepayment(amount: number, interestPct: number, repaymentPct: number): number {
   return r2((amount * (interestPct + repaymentPct)) / 100 / 12);
 }
+
+/** Kaufpreisrente: gezahlte Rente eines Jahres in Zinsanteil (Ertragsanteil %) und Tilgung. */
+export function annuityYear(paid: number, sharePct: unknown): { interest: number; principal: number } {
+  const interest = r2((paid * Number(sharePct)) / 100);
+  return { interest, principal: r2(paid - interest) };
+}

@@ -33,7 +33,7 @@ export async function getProperty(tenantId: string, id: string) {
     where: { id, tenantId },
     include: {
       buildings: { include: { units: true } }, subcommunities: { select: { id: true, name: true, units: { select: { id: true } } } },
-      landParcels: { orderBy: { createdAt: "asc" } }, landEntries: { orderBy: [{ section: "asc" }, { createdAt: "asc" }] }, acquisition: true,
+      loans: { orderBy: { startDate: "asc" } }, landParcels: { orderBy: { createdAt: "asc" } }, landEntries: { orderBy: [{ section: "asc" }, { createdAt: "asc" }] }, acquisition: true,
     },
   });
   if (!p) return null;
@@ -59,6 +59,11 @@ export async function getProperty(tenantId: string, id: string) {
     })),
     // Untergemeinschaften (#134): IDs für subcommunityId an Kosten, Rücklagen, Beschlüssen
     subcommunities: p.subcommunities.map((s) => ({ id: s.id, name: s.name, unitIds: s.units.map((u) => u.id) })),
+    // Finanzierung (loan): Darlehen bzw. Kaufpreisrente (kind ANNUITY: amount = Barwert, interestRate = Ertragsanteil %, contractId)
+    loans: p.loans.map((l) => ({
+      id: l.id, kind: l.kind, lender: l.lender, amount: num(l.amount), interestRate: num(l.interestRate), monthlyPayment: num(l.monthlyPayment),
+      startDate: day(l.startDate), fixedUntil: day(l.fixedUntil), contractId: l.contractId, note: l.note,
+    })),
     // Grundbuch: Flurstücke (land-parcel), Abteilung II/III (land-register-entry), Erwerb (acquisition)
     landParcels: p.landParcels.map((x) => ({
       id: x.id, court: x.court, district: x.district, sheet: x.sheet, entryNo: x.entryNo, gemarkung: x.gemarkung, flur: x.flur, parcel: x.parcel, use: x.use, area: num(x.area),

@@ -66,8 +66,40 @@ export async function saveLoan(_p: ActionState, fd: FormData): Promise<ActionSta
   }
   if (!(await prisma.property.findFirst({ where: { id: data.propertyId, tenantId: user.tenantId }, select: { id: true } }))) return fail("Objekt nicht gefunden");
   if (id) {
-    const n = await prisma.loan.updateMany({ where: { id, tenantId: user.tenantId }, data });
+    const n = await prisma.loan.updateMany({ where: { id, tenantId: user.tenantId, kind: "LOAN" }, data });
     if (!n.count) return fail("Darlehen nicht gefunden");
+  } else {
+    await prisma.loan.create({ data: { ...data, tenantId: user.tenantId } });
+  }
+  return done();
+}
+
+const annuitySchema = z.object({
+  id: z.string().optional(),
+  propertyId: z.string().min(1),
+  lender: z.string().trim().min(1),
+  amount: num.refine((v) => v != null && v > 0, "Barwert fehlt"),
+  interestRate: num.refine((v) => v != null && v <= 100, "Ertragsanteil fehlt"),
+  startDate: z.coerce.date(),
+  contractId: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || null),
+});
+
+/** Kaufpreisrente: Barwert, Ertragsanteil %, Beginn und der Vertrag, über den sie gezahlt wird. */
+export async function saveAnnuity(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireWriter();
+  const r = annuitySchema.safeParse(Object.fromEntries(fd));
+  if (!r.success) return fail(r.error.issues[0]?.message);
+  const { id, ...rest } = r.data;
+  const data = { ...rest, amount: rest.amount!, interestRate: rest.interestRate!, kind: "ANNUITY" as const, monthlyPayment: 0, fixedUntil: null };
+  if (!(await prisma.property.findFirst({ where: { id: data.propertyId, tenantId: user.tenantId }, select: { id: true } }))) return fail("Objekt nicht gefunden");
+  if (data.contractId && !(await prisma.contract.findFirst({ where: { id: data.contractId, tenantId: user.tenantId }, select: { id: true } }))) return fail("Vertrag nicht gefunden");
+  if (id) {
+    const n = await prisma.loan.updateMany({ where: { id, tenantId: user.tenantId, kind: "ANNUITY" }, data });
+    if (!n.count) return fail("Rente nicht gefunden");
   } else {
     await prisma.loan.create({ data: { ...data, tenantId: user.tenantId } });
   }

@@ -4,12 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CrudDialog } from "@/components/crud-dialog";
-import { TextField } from "@/components/form-fields";
+import { SelectField, TextField } from "@/components/form-fields";
 import { DeleteButton } from "@/components/delete-button";
 import { money, date, decimal } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import { computePropertyYield } from "@/server/yield";
-import { updatePurchase, saveLoan, deleteLoan } from "@/server/actions/yield";
+import { prisma } from "@/lib/prisma";
+import { updatePurchase, saveLoan, saveAnnuity, deleteLoan } from "@/server/actions/yield";
 
 const iso = (d?: Date | null) => (d ? d.toISOString().slice(0, 10) : undefined);
 const s = (v: unknown) => (v == null ? undefined : String(v));
@@ -73,6 +74,41 @@ async function LoanDialog({ propertyId, loan }: { propertyId: string; loan?: Loa
   );
 }
 
+type AnnuityData = { id: string; lender: string; amount: string; interestRate: string; startDate: Date; contractId: string | null };
+
+async function AnnuityDialog({ propertyId, contracts, annuity }: { propertyId: string; contracts: { value: string; label: string }[]; annuity?: AnnuityData }) {
+  const t = await getTranslations();
+  return (
+    <CrudDialog
+      trigger={
+        annuity ? (
+          <Button variant="ghost" size="icon" aria-label={t("common.edit")} title={t("common.edit")} data-row-edit="">
+            <Pencil className="size-4" />
+          </Button>
+        ) : (
+          <Button size="sm" variant="outline" data-testid="add-annuity">
+            <Plus className="size-4" />
+            {t("yield.addAnnuity")}
+          </Button>
+        )
+      }
+      title={annuity ? t("yield.editAnnuity") : t("yield.addAnnuity")}
+      action={saveAnnuity}
+      submitLabel={t("common.save")}
+    >
+      <input type="hidden" name="propertyId" value={propertyId} />
+      {annuity && <input type="hidden" name="id" value={annuity.id} />}
+      <TextField name="lender" label={t("yield.annuityName")} defaultValue={annuity?.lender} />
+      <div className="grid grid-cols-2 gap-4">
+        <TextField name="amount" label={t("yield.presentValue")} type="number" step="0.01" defaultValue={annuity?.amount} />
+        <TextField name="interestRate" label={t("yield.interestShare")} type="number" step="0.001" defaultValue={annuity?.interestRate} />
+        <TextField name="startDate" label={t("yield.annuityStart")} type="date" defaultValue={iso(annuity?.startDate)} />
+        <SelectField name="contractId" label={t("yield.contract")} options={[{ value: "", label: "–" }, ...contracts]} defaultValue={annuity?.contractId ?? ""} />
+      </div>
+    </CrudDialog>
+  );
+}
+
 /** Rendite und Finanzierung eines Objekts (Kaufdaten, Darlehen, Ist-Werte je Jahr, Kennzahlen). */
 export async function PropertyYieldCard({ tenantId, propertyId, currency, canWrite }: { tenantId: string; propertyId: string; currency: string; canWrite: boolean }) {
   const t = await getTranslations();
@@ -81,6 +117,9 @@ export async function PropertyYieldCard({ tenantId, propertyId, currency, canWri
   const data = await computePropertyYield(tenantId, propertyId);
   if (!data) return null;
   const { property, loans, years, kpis, basisYear, annualRentPlanned } = data;
+  const contracts = canWrite
+    ? (await prisma.contract.findMany({ where: { tenantId, OR: [{ propertyId }, { propertyId: null }] }, select: { id: true, name: true } })).map((c) => ({ value: c.id, label: c.name }))
+    : [];
   const m = (n: number) => money(n, locale, currency);
   const pct = (n: number | null) => (n == null ? "–" : `${decimal(n, locale)} %`);
   const now = new Date();
@@ -112,6 +151,7 @@ export async function PropertyYieldCard({ tenantId, propertyId, currency, canWri
           <div className="flex gap-2">
             <PurchaseDialog propertyId={propertyId} price={s(property.purchasePrice)} costs={s(property.purchaseCosts)} purchaseDate={property.purchaseDate} />
             <LoanDialog propertyId={propertyId} />
+            <AnnuityDialog propertyId={propertyId} contracts={contracts} />
           </div>
         )}
       </CardHeader>
@@ -129,24 +169,39 @@ export async function PropertyYieldCard({ tenantId, propertyId, currency, canWri
 
         {loans.length > 0 && (
           <div className="space-y-1.5">
-            <div className="text-sm font-medium">{t("yield.loans")}</div>
+            <div className="text-sm font-medium">{t(loans.some((l) => l.kind === "ANNUITY") ? "yield.financing" : "yield.loans")}</div>
             {loans.map((l) => (
               <div key={l.id} className="flex items-center justify-between gap-2 rounded-md border px-3 py-1.5 text-sm">
-                <span>
-                  <span className="font-medium">{l.lender}</span> · {m(Number(l.amount))} · {decimal(Number(l.interestRate), locale)} % ·{" "}
-                  {Number(l.monthlyPayment) > 0 ? t("yield.ratePerMonth", { rate: m(Number(l.monthlyPayment)) }) : t("yield.interestOnly")}
-                  {l.fixedUntil && (
-                    <span className={l.fixedUntil.getTime() - now.getTime() < 365 * 86_400_000 ? "ml-1 text-amber-600 dark:text-amber-400" : "ml-1 text-muted-foreground"}>
-                      · {t("yield.fixedUntilShort", { date: date(l.fixedUntil, df) })}
-                    </span>
-                  )}
-                </span>
+                {l.kind === "ANNUITY" ? (
+                  <span data-testid="annuity-row">
+                    <span className="font-medium">{l.lender}</span> · {t("yield.annuityLine", { amount: m(Number(l.amount)), pct: decimal(Number(l.interestRate), locale) })} · {date(l.startDate, df)}
+                    {l.contract && <span className="text-muted-foreground"> · {l.contract.name}</span>}
+                  </span>
+                ) : (
+                  <span>
+                    <span className="font-medium">{l.lender}</span> · {m(Number(l.amount))} · {decimal(Number(l.interestRate), locale)} % ·{" "}
+                    {Number(l.monthlyPayment) > 0 ? t("yield.ratePerMonth", { rate: m(Number(l.monthlyPayment)) }) : t("yield.interestOnly")}
+                    {l.fixedUntil && (
+                      <span className={l.fixedUntil.getTime() - now.getTime() < 365 * 86_400_000 ? "ml-1 text-amber-600 dark:text-amber-400" : "ml-1 text-muted-foreground"}>
+                        · {t("yield.fixedUntilShort", { date: date(l.fixedUntil, df) })}
+                      </span>
+                    )}
+                  </span>
+                )}
                 {canWrite && (
                   <span className="flex items-center">
-                    <LoanDialog
-                      propertyId={propertyId}
-                      loan={{ id: l.id, lender: l.lender, amount: String(l.amount), interestRate: String(l.interestRate), monthlyPayment: String(l.monthlyPayment), startDate: l.startDate, fixedUntil: l.fixedUntil, note: l.note }}
-                    />
+                    {l.kind === "ANNUITY" ? (
+                      <AnnuityDialog
+                        propertyId={propertyId}
+                        contracts={contracts}
+                        annuity={{ id: l.id, lender: l.lender, amount: String(l.amount), interestRate: String(l.interestRate), startDate: l.startDate, contractId: l.contractId }}
+                      />
+                    ) : (
+                      <LoanDialog
+                        propertyId={propertyId}
+                        loan={{ id: l.id, lender: l.lender, amount: String(l.amount), interestRate: String(l.interestRate), monthlyPayment: String(l.monthlyPayment), startDate: l.startDate, fixedUntil: l.fixedUntil, note: l.note }}
+                      />
+                    )}
                     <DeleteButton action={deleteLoan} id={l.id} />
                   </span>
                 )}

@@ -45,7 +45,7 @@ const TOOLS: Tool[] = [
   },
   {
     name: "get_property",
-    description: "Ein Objekt mit Gebäuden, Einheiten (inkl. subcommunityId), Untergemeinschaften (subcommunities: id, name, unitIds), Kaufdaten der Rendite (purchasePrice, purchaseCosts, purchaseDate; ändern mit update_record property) und AfA-Werten.",
+    description: "Ein Objekt mit Gebäuden, Einheiten (inkl. subcommunityId), Untergemeinschaften (subcommunities: id, name, unitIds), Kaufdaten der Rendite (purchasePrice, purchaseCosts, purchaseDate; ändern mit update_record property), Finanzierung (loans: Darlehen bzw. kind ANNUITY = Kaufpreisrente mit amount = Barwert, interestRate = Ertragsanteil %, contractId = Vertrag der Rentenzahlungen; anlegen/ändern mit entity loan) und AfA-Werten.",
     inputSchema: obj({ id: str }, ["id"]),
     run: (p, a) => data.getProperty(p.tenantId, String(a.id)),
   },

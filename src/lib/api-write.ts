@@ -151,6 +151,7 @@ export const REGISTRY: Record<string, Def> = {
   },
   maintenance: { model: "maintenanceContract", create: S.maintenanceSchema, update: S.maintenanceSchema, relations: { propertyId: "property", contractorId: "contractor" } },
   insurance: { model: "insurance", create: S.insuranceSchema, update: S.insuranceSchema, relations: { propertyId: "property" } },
+  loan: { model: "loan", create: S.loanApiSchema, update: S.loanApiSchema, relations: { propertyId: "property", contractId: "contract" } },
   "property-tax": { model: "propertyTax", create: S.propertyTaxSchema, relations: { propertyId: "property" }, upsertBy: ["propertyId"] },
   "land-parcel": { model: "landParcel", create: S.landParcelSchema, update: S.landParcelSchema, relations: { propertyId: "property" } },
   "land-register-entry": { model: "landRegisterEntry", create: S.landRegisterEntrySchema, update: S.landRegisterEntrySchema, relations: { propertyId: "property", documentId: "document" } },
@@ -406,6 +407,7 @@ export async function apiUpdate(p: ApiPrincipal, entity: string, id: string, bod
   if ((entity === "cost" || entity === "meter") && body && "buildingId" in body && !body.buildingId) data.buildingId = null; // ganzes Objekt
   // Objekt: Kaufdaten und Steuerwerte mit null leeren (sonst verwirft normalize den Wert)
   if (entity === "property") for (const k of PROPERTY_NULLABLE) if (body && k in body && body[k] === null) data[k] = null;
+  if (entity === "loan") for (const k of ["contractId", "fixedUntil", "note"]) if (body && k in body && body[k] === null) data[k] = null;
   await checkRelations(p.tenantId, def.relations, data);
   if (def.special === "costAccount" && "number" in data) await accountNumberFree(p.tenantId, data.number as number | null, id);
   const before = def.special === "cost"

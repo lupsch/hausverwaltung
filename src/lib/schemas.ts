@@ -589,6 +589,20 @@ export const insuranceSchema = z.object({
   note: optionalStr,
 });
 
+// Finanzierung über die API: Darlehen (Zins, Rate) oder Kaufpreisrente (Barwert, Ertragsanteil %, Vertrag)
+export const loanApiSchema = z.object({
+  propertyId: z.string().min(1),
+  kind: z.enum(["LOAN", "ANNUITY"]).default("LOAN"),
+  lender: z.string().trim().min(1),
+  amount: z.coerce.number().positive(),
+  interestRate: z.coerce.number().min(0).max(100),
+  monthlyPayment: z.coerce.number().nonnegative().default(0),
+  startDate: z.coerce.date(),
+  fixedUntil: nullableDate,
+  contractId: nullableStr,
+  note: nullableStr,
+});
+
 export const propertyTaxSchema = z.object({
   propertyId: z.string().min(1),
   aktenzeichen: optionalStr,
