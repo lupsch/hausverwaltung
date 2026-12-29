@@ -2885,10 +2885,18 @@
   },
   "unitYears": {
     "coldSqm": "Aluguel base médio por m²",
-    "coldSqmEnd": "Aluguel líquido por m² fim do ano/atual",
+    "coldSqmEnd": "Aluguel líquido por m² atual",
     "coldSqmTab": "Aluguel líquido por m²",
     "staffel": "Escalonamento a partir de",
     "staffelShort": "Escalonamento",
+    "short": {
+      "legendAvg": "Ø",
+      "legendEnd": "atual",
+      "coldSqmEnd": "€/m² atual",
+      "vacancyMonths": "Vacância (meses)",
+      "costsVacancy": "Custos vacância",
+      "costsOther": "Não repassável"
+    },
     "title": "Avaliação anual",
     "compareTitle": "Unidades comparadas",
     "metric": "Indicador",

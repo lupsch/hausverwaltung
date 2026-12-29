@@ -110,5 +110,7 @@ export async function UnitsCompareCard({ tenantId, propertyId, fmt }: { tenantId
   const current = new Date().getUTCFullYear();
   const initial = years.includes(current) ? current : years[0];
   const labels = Object.fromEntries((["unit", "metric", "rentPaid", "coldSqm", "coldSqmEnd", "coldSqmTab", "staffel", "staffelShort", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const).map((k) => [k, t(k)]));
+  // Vergleich: kurze Spaltenköpfe und Legende
+  for (const k of ["legendAvg", "legendEnd", "coldSqmEnd", "vacancyMonths", "costsVacancy", "costsOther"] as const) labels[k] = t(`short.${k}`);
   return <UnitsCompareTable title={t("compareTitle")} labels={labels} rows={rows} years={years} initial={initial} fmt={fmt} />;
 }

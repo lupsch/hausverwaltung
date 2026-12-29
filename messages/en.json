@@ -2885,10 +2885,18 @@
   },
   "unitYears": {
     "coldSqm": "Avg. base rent per m²",
-    "coldSqmEnd": "Cold rent per m² year-end/current",
+    "coldSqmEnd": "Cold rent per m² current",
     "coldSqmTab": "Cold rent per m²",
     "staffel": "Step rent from",
     "staffelShort": "Step rent",
+    "short": {
+      "legendAvg": "Ø",
+      "legendEnd": "current",
+      "coldSqmEnd": "€/m² current",
+      "vacancyMonths": "Vacancy (mo.)",
+      "costsVacancy": "Vacancy costs",
+      "costsOther": "Non-recoverable"
+    },
     "title": "Yearly evaluation",
     "compareTitle": "Units compared",
     "metric": "Metric",

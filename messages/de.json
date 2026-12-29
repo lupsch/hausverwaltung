@@ -2885,10 +2885,18 @@
   },
   "unitYears": {
     "coldSqm": "Ø Kaltmiete je m²",
-    "coldSqmEnd": "Kaltmiete je m² Jahresende/aktuell",
+    "coldSqmEnd": "Kaltmiete je m² aktuell",
     "coldSqmTab": "Kaltmiete je m²",
     "staffel": "Staffel ab",
     "staffelShort": "Staffel",
+    "short": {
+      "legendAvg": "Ø",
+      "legendEnd": "aktuell",
+      "coldSqmEnd": "€/m² aktuell",
+      "vacancyMonths": "Leerstand (Mon.)",
+      "costsVacancy": "BK Leerstand",
+      "costsOther": "Nicht umlegbar"
+    },
     "title": "Auswertung je Jahr",
     "compareTitle": "Einheiten im Vergleich",
     "metric": "Kennzahl",
