@@ -2476,6 +2476,7 @@
       "noBrake": "sem limite de aluguel",
       "rent": "Novo aluguel líquido",
       "open": "ainda não definido",
+      "staffel": "Aluguel escalonado: {count, plural, one {# etapa} other {# etapas}} até {amount} a partir de {date}",
       "overCap": "Acima do limite de {cap}",
       "inLease": "No novo contrato: {amount}",
       "apply": "Aplicar ao contrato"

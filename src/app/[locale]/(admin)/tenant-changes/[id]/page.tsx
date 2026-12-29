@@ -69,7 +69,12 @@ export default async function TenantChangePage({
           components: { select: { type: true, amount: true, effectiveDate: true, endDate: true } },
         },
       },
-      newLease: { include: { renters: { include: { person: true } }, adjustments: { select: { id: true } } } },
+      newLease: {
+        include: {
+          renters: { include: { person: true } },
+          adjustments: { select: { id: true, type: true, effectiveDate: true, newRentCold: true }, orderBy: { effectiveDate: "asc" } },
+        },
+      },
       tasks: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
       protocols: { orderBy: { date: "asc" } },
     },
@@ -99,7 +104,10 @@ export default async function TenantChangePage({
   const prevPrepay = { nk: prevSum("NEBENKOSTEN"), hk: prevSum("HEIZKOSTEN") };
   const cmp = await unitComparative(user.tenantId, c.unitId, c.moveIn ?? now);
   const perM2 = cmp?.comp?.perM2 ?? null;
-  const newRent = c.newRentCold != null ? Number(c.newRentCold) : null;
+  // festgelegt im Mieterwechsel, sonst die Kaltmiete des Nachmieter-Vertrags
+  const newRent = c.newRentCold != null ? Number(c.newRentCold) : c.newLease ? Number(c.newLease.rentCold) : null;
+  const steps = c.newLease?.adjustments.filter((a) => a.type === "STAFFEL") ?? [];
+  const lastStep = steps.at(-1);
   // Mietpreisbremse kommt allein vom Objekt; maßgeblich ist der Einzug (Vertragsschluss)
   const prop = c.unit.building.property;
   const brake = prop.rentBrake && (!prop.rentBrakeUntil || (c.moveIn ?? now) <= prop.rentBrakeUntil);
@@ -287,6 +295,11 @@ export default async function TenantChangePage({
                       {rentChange(prevRent, newRent, cmp?.area ?? 0, locale)}
                     </span>
                   )}
+                  {lastStep && (
+                    <span className="block font-normal text-muted-foreground" data-testid="new-rent-staffel">
+                      {t("tenantChange.rent.staffel", { count: steps.length, amount: m(Number(lastStep.newRentCold)), date: date(lastStep.effectiveDate, df) })}
+                    </span>
+                  )}
                 </span>
               ) : (
                 t("tenantChange.rent.open")
@@ -296,7 +309,7 @@ export default async function TenantChangePage({
           {newRent != null && letting && exceedsCap(newRent, letting) && (
             <p className="text-destructive">{t("tenantChange.rent.overCap", { cap: m(letting.cap!) })}</p>
           )}
-          {newRent != null && c.newLease && (
+          {c.newRentCold != null && newRent != null && c.newLease && (
             <div className="flex items-center gap-3">
               <span className="text-muted-foreground">
                 {t("tenantChange.rent.inLease", { amount: m(Number(c.newLease.rentCold)) })}

@@ -11,6 +11,7 @@ import { UnitsCompareTable } from "@/components/units-compare-table";
 import { YearResultChart } from "@/components/unit-charts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { withinLease } from "@/lib/rent-stages";
 
 type Fmt = { locale: string; currency: string };
 const ROWS: { key: keyof UnitYear; sign?: -1; strong?: true }[] = [
@@ -94,7 +95,7 @@ export async function UnitsCompareCard({ tenantId, propertyId, fmt }: { tenantId
         where: { OR: [{ endDate: null }, { endDate: { gte: now } }] },
         orderBy: { startDate: "asc" },
         select: {
-          startDate: true, rentCold: true,
+          startDate: true, endDate: true, rentCold: true,
           renters: { select: { person: { select: { firstName: true, lastName: true } } } },
           adjustments: { where: { effectiveDate: { gt: now } }, select: { type: true, status: true, effectiveDate: true, newRentCold: true }, orderBy: { effectiveDate: "asc" } },
         },
@@ -118,7 +119,7 @@ export async function UnitsCompareCard({ tenantId, propertyId, fmt }: { tenantId
         ? u.leases.flatMap((l) => [
             ...(l.startDate > now ? [{ date: day(l.startDate), cold: Number(l.rentCold), reason: "NEW" }] : []),
             ...l.adjustments
-              .filter((a) => a.type !== "ZUSTIMMUNG" || a.status === "ZUGESTIMMT")
+              .filter((a) => (a.type !== "ZUSTIMMUNG" || a.status === "ZUGESTIMMT") && withinLease(a.effectiveDate, l.endDate))
               .map((a) => ({ date: day(a.effectiveDate), cold: Number(a.newRentCold), reason: a.type as string })),
           ])
             .sort((a, b) => a.date.localeCompare(b.date))

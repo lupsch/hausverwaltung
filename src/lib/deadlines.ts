@@ -5,6 +5,7 @@
 import { noticeDeadline } from "@/lib/contracts";
 import { lastRentChange, type RentStep } from "@/lib/rent-increase";
 import { billingPeriod } from "@/lib/billing-period";
+import { withinLease } from "@/lib/rent-stages";
 
 export type DeadlineKind =
   | "LEASE_END"
@@ -111,6 +112,7 @@ export function collectDeadlines(input: DeadlineInput, from: Date, to: Date): De
     add({ kind: "LEASE_START", date: day(l.startDate), params: where, href: `/leases/${l.id}`, id: `lease-start-${l.id}` });
     if (l.endDate) add({ kind: "LEASE_END", date: day(l.endDate), params: where, href: `/leases/${l.id}`, id: `lease-end-${l.id}` });
     for (const a of l.adjustments) {
+      if (!withinLease(a.effectiveDate, l.endDate)) continue;
       if (a.type === "STAFFEL" && !a.applied)
         add({ kind: "RENT_STEP", date: day(a.effectiveDate), params: where, href: `/leases/${l.id}`, id: `step-${l.id}-${day(a.effectiveDate).toISOString().slice(0, 10)}` });
       else if (a.type !== "STAFFEL" && (a.applied || a.status === "ZUGESTIMMT"))

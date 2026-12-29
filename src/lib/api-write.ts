@@ -12,6 +12,7 @@ import { editPayment, deletePayment } from "@/lib/payment-edit";
 import { costShares } from "@/lib/cost-shares";
 import { servicePeriodError } from "@/lib/billing-period";
 import { syncCostAmount } from "@/lib/cost-booking-db";
+import { dropStepsAfterEnd } from "@/lib/lease-end";
 import { BUILDING_HAS_COSTS, buildingHasCosts, pauseUnitRules } from "@/lib/scope-delete";
 import { sanitizeMailHtml } from "@/server/mail-sanitize";
 import { reductionError, type RentReductionLike } from "@/lib/rent-components";
@@ -499,6 +500,7 @@ export async function apiUpdate(p: ApiPrincipal, entity: string, id: string, bod
     if (b) await syncCostAmount(p.tenantId, b.costEntryId);
   }
   if (reductions) await syncReductions(p.tenantId, reductions.leaseId, reductions.before);
+  if (def.special === "lease" && data.endDate) await dropStepsAfterEnd(p.tenantId, id);
   if (def.special === "costAccount" && data.costType) {
     await db.$transaction([
       db.costEntry.updateMany({ where: { tenantId: p.tenantId, accountId: id }, data: { type: data.costType } }),

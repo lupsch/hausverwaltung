@@ -60,3 +60,8 @@ export function rentHistory(lease: {
   }
   return out;
 }
+
+/** Anpassung fällt in die Vertragslaufzeit: Staffelstufen u. a. nach dem Vertragsende gelten nicht mehr. */
+export function withinLease(effectiveDate: Date, endDate: Date | null | undefined): boolean {
+  return !endDate || effectiveDate <= endDate;
+}

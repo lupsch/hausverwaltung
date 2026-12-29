@@ -72,9 +72,9 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
     include: {
       unit: { include: { building: { include: { property: true } } } },
       renters: { include: { person: true } },
-      components: { orderBy: [{ type: "asc" }, { effectiveDate: { sort: "asc", nulls: "first" } }] },
-      occupancies: { orderBy: { validFrom: "asc" } },
-      reductions: { orderBy: { from: "asc" } },
+      components: { orderBy: [{ type: "asc" }, { effectiveDate: { sort: "desc", nulls: "last" } }] }, // je Art der neueste oben
+      occupancies: { orderBy: { validFrom: "desc" } },
+      reductions: { orderBy: { from: "desc" } },
       residents: { include: { person: { select: { firstName: true, lastName: true } } }, orderBy: [{ moveIn: { sort: "asc", nulls: "first" } }] },
       documents: { select: { id: true, name: true, category: true, createdAt: true, mime: true }, orderBy: { createdAt: "desc" } },
       notes: { include: { _count: { select: { documents: true } } }, orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }] },
@@ -288,15 +288,6 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
                 <span className="text-sm font-medium">{t("leases.occupancy")}</span>
                 <OccupancyDialog leaseId={lease.id} />
               </div>
-              {/* Eintrag ab Vertragsbeginn (oder früher) ersetzt die Personenzahl des Vertrags: nicht doppelt zeigen */}
-              {!lease.occupancies.some((o) => o.validFrom <= lease.startDate) && (
-                <div className="flex items-center justify-between rounded-md border px-3 py-1.5 text-sm">
-                  <span>
-                    {t("leases.occupancyStart", { date: date(lease.startDate, df) })}
-                  </span>
-                  <span className="font-medium">{t("leases.persons", { count: lease.personCount })}</span>
-                </div>
-              )}
               {lease.occupancies.map((o) => (
                 <div key={o.id} className="flex items-center justify-between gap-2 rounded-md border px-3 py-1.5 text-sm" data-testid="occupancy-row">
                   <span>{o.validFrom <= lease.startDate ? t("leases.occupancyStart", { date: date(lease.startDate, df) }) : t("leases.occupancyFromDate", { date: date(o.validFrom, df) })}</span>
@@ -311,6 +302,15 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
                   </span>
                 </div>
               ))}
+              {/* Eintrag ab Vertragsbeginn (oder früher) ersetzt die Personenzahl des Vertrags: nicht doppelt zeigen */}
+              {!lease.occupancies.some((o) => o.validFrom <= lease.startDate) && (
+                <div className="flex items-center justify-between rounded-md border px-3 py-1.5 text-sm">
+                  <span>
+                    {t("leases.occupancyStart", { date: date(lease.startDate, df) })}
+                  </span>
+                  <span className="font-medium">{t("leases.persons", { count: lease.personCount })}</span>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

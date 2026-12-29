@@ -2476,6 +2476,7 @@
       "noBrake": "keine Mietpreisbremse",
       "rent": "Neue Kaltmiete",
       "open": "noch nicht festgelegt",
+      "staffel": "Staffelmiete: {count, plural, one {# Stufe} other {# Stufen}} bis {amount} ab {date}",
       "overCap": "Über der Obergrenze der Mietpreisbremse von {cap}",
       "inLease": "Im neuen Vertrag: {amount}",
       "apply": "In Vertrag übernehmen"

@@ -2476,6 +2476,7 @@
       "noBrake": "no rent cap",
       "rent": "New base rent",
       "open": "not set yet",
+      "staffel": "Graduated rent: {count, plural, one {# step} other {# steps}} up to {amount} from {date}",
       "overCap": "Above the rent cap limit of {cap}",
       "inLease": "In new lease: {amount}",
       "apply": "Apply to lease"
