@@ -16,6 +16,7 @@ const ROWS: { key: keyof UnitYear; sign?: -1; strong?: true }[] = [
   { key: "rentDue" },
   { key: "rentPaid" },
   { key: "coldSqm" },
+  { key: "coldSqmEnd" },
   { key: "prepayDue" },
   { key: "prepayPaid" },
   { key: "vacancyMonths" },
@@ -31,7 +32,7 @@ function cell(k: keyof UnitYear, v: number | null, fmt: Fmt) {
   if (v == null) return "–";
   if (k === "vacancyMonths") return String(v).replace(".", ",");
   if (k === "yieldPct") return `${String(v).replace(".", ",")} %`;
-  if (k === "coldSqm") return `${sqm(v, fmt.locale)} €/m²`;
+  if (k === "coldSqm" || k === "coldSqmEnd") return `${sqm(v, fmt.locale)} €/m²`;
   return money(v, fmt.locale, fmt.currency);
 }
 
@@ -77,20 +78,37 @@ export async function UnitYearsCard({ tenantId, propertyId, unitId, fmt }: { ten
   );
 }
 
-/** Hausakte: Einheiten des Objekts im Vergleich, Jahr wählbar (Standard: Vorjahr). */
+/** Hausakte: Einheiten des Objekts im Vergleich, Jahr wählbar (Standard: laufendes Jahr). */
 export async function UnitsCompareCard({ tenantId, propertyId, fmt }: { tenantId: string; propertyId: string; fmt: Fmt }) {
   const t = await getTranslations("unitYears");
   const data = await loadUnitYears(tenantId, propertyId);
   if (!data?.size) return null;
-  const units = await prisma.unit.findMany({ where: { tenantId, building: { propertyId } }, select: { id: true, label: true } });
+  const now = new Date();
+  // Künftige Staffeln des heute laufenden Vertrags je Einheit
+  const units = await prisma.unit.findMany({
+    where: { tenantId, building: { propertyId } },
+    select: {
+      id: true, label: true, area: true,
+      leases: {
+        where: { startDate: { lte: now }, OR: [{ endDate: null }, { endDate: { gte: now } }] },
+        select: { adjustments: { where: { type: "STAFFEL", effectiveDate: { gt: now } }, select: { effectiveDate: true, newRentCold: true }, orderBy: { effectiveDate: "asc" } } },
+      },
+    },
+  });
   const rows = units
-    .map((u) => ({ label: u.label, years: data.get(u.id) ?? [] }))
+    .map((u) => ({
+      label: u.label,
+      years: data.get(u.id) ?? [],
+      future: Number(u.area) > 0
+        ? u.leases.flatMap((l) => l.adjustments).map((a) => ({ date: a.effectiveDate.toISOString().slice(0, 10), cold: Number(a.newRentCold), sqm: Math.round((Number(a.newRentCold) / Number(u.area)) * 100) / 100 }))
+        : [],
+    }))
     .filter((r) => r.years.length)
     .sort((a, b) => compareLabels(a.label, b.label));
   const years = [...new Set(rows.flatMap((r) => r.years.map((y) => y.year)))].sort((a, b) => b - a);
   if (!years.length) return null;
   const current = new Date().getUTCFullYear();
-  const initial = years.includes(current - 1) ? current - 1 : years[0];
-  const labels = Object.fromEntries((["unit", "metric", "rentPaid", "coldSqm", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const).map((k) => [k, t(k)]));
+  const initial = years.includes(current) ? current : years[0];
+  const labels = Object.fromEntries((["unit", "metric", "rentPaid", "coldSqm", "coldSqmEnd", "coldSqmTab", "staffel", "staffelShort", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const).map((k) => [k, t(k)]));
   return <UnitsCompareTable title={t("compareTitle")} labels={labels} rows={rows} years={years} initial={initial} fmt={fmt} />;
 }

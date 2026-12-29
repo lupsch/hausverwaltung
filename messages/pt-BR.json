@@ -2885,6 +2885,10 @@
   },
   "unitYears": {
     "coldSqm": "Aluguel base médio por m²",
+    "coldSqmEnd": "Aluguel líquido por m² fim do ano/atual",
+    "coldSqmTab": "Aluguel líquido por m²",
+    "staffel": "Escalonamento a partir de",
+    "staffelShort": "Escalonamento",
     "title": "Avaliação anual",
     "compareTitle": "Unidades comparadas",
     "metric": "Indicador",

@@ -8,14 +8,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CompareBars, type CompareMetric } from "@/components/unit-charts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-const COLS = ["rentPaid", "coldSqm", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const;
+const COLS = ["rentPaid", "coldSqmEnd", "vacancyMonths", "costsVacancy", "costsOther", "measures", "result", "yieldPct"] as const;
 
 export function UnitsCompareTable({
   title, labels, rows, years, initial, fmt,
 }: {
   title: string;
   labels: Record<string, string>;
-  rows: { label: string; years: UnitYear[] }[];
+  rows: { label: string; years: UnitYear[]; future: { date: string; cold: number; sqm: number }[] }[];
   years: number[];
   initial: number;
   fmt: { locale: string; currency: string };
@@ -26,7 +26,7 @@ export function UnitsCompareTable({
     if (v == null) return "–";
     if (k === "vacancyMonths") return String(v).replace(".", ",");
     if (k === "yieldPct") return `${String(v).replace(".", ",")} %`;
-    if (k === "coldSqm") return `${sqm(v, fmt.locale)} €/m²`;
+    if (k === "coldSqmEnd") return `${sqm(v, fmt.locale)} €/m²`;
     return money(v, fmt.locale, fmt.currency);
   };
   return (
@@ -52,7 +52,7 @@ export function UnitsCompareTable({
         <CompareBars
           rows={rows.map((r) => {
             const y = r.years.find((x) => x.year === year);
-            return { label: r.label, values: y ? { result: y.result, rentPaid: y.rentPaid, coldSqm: y.coldSqm, yieldPct: y.yieldPct, vacancyMonths: y.vacancyMonths } : {} };
+            return { label: r.label, future: r.future, values: y ? { result: y.result, rentPaid: y.rentPaid, coldSqm: y.coldSqm, coldSqmEnd: y.coldSqmEnd, yieldPct: y.yieldPct, vacancyMonths: y.vacancyMonths } : {} };
           })}
           fmt={fmt}
           labels={labels}

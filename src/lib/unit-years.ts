@@ -11,6 +11,7 @@ export type UnitYear = {
   prepayPaid: number;
   vacancyMonths: number; // Monate ohne Mietvertrag (anteilig)
   coldSqm: number | null; // Ø Kaltmiete (Soll) je m² und vermietetem Monat
+  coldSqmEnd: number | null; // Kaltmiete je m² am Jahresende, im laufenden Jahr heute; null bei Leerstand
   costsTenants: number; // auf Mieter umgelegte Betriebskosten der Einheit
   costsVacancy: number; // umlagefähige Kosten, die der Eigentümer im Leerstand trägt
   costsOther: number; // nicht umlegbare Kosten, Anteil nach Fläche
@@ -36,6 +37,12 @@ export function vacancyMonths(leases: { startDate: Date; endDate: Date | null }[
 export function coldSqm(rentDue: number, vacancy: number, area: number): number | null {
   const months = 12 - vacancy;
   return area > 0 && months > 0 && rentDue > 0 ? r2(rentDue / months / area) : null;
+}
+
+/** Kaltmiete je m² des Vertrags, der am Stichtag läuft; null ohne Fläche oder bei Leerstand. */
+export function coldSqmAt<L extends { startDate: Date; endDate: Date | null }>(leases: L[], at: Date, area: number, cold: (l: L, at: Date) => number): number | null {
+  const l = leases.find((x) => x.startDate <= at && (!x.endDate || x.endDate >= at));
+  return l && area > 0 ? r2(cold(l, at) / area) : null;
 }
 
 /** Ergebnis und Rendite aus den Summen eines Jahres. */

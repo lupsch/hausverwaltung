@@ -2885,6 +2885,10 @@
   },
   "unitYears": {
     "coldSqm": "Avg. base rent per m²",
+    "coldSqmEnd": "Cold rent per m² year-end/current",
+    "coldSqmTab": "Cold rent per m²",
+    "staffel": "Step rent from",
+    "staffelShort": "Step rent",
     "title": "Yearly evaluation",
     "compareTitle": "Units compared",
     "metric": "Metric",

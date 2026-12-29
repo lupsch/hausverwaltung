@@ -2885,6 +2885,10 @@
   },
   "unitYears": {
     "coldSqm": "Ø Kaltmiete je m²",
+    "coldSqmEnd": "Kaltmiete je m² Jahresende/aktuell",
+    "coldSqmTab": "Kaltmiete je m²",
+    "staffel": "Staffel ab",
+    "staffelShort": "Staffel",
     "title": "Auswertung je Jahr",
     "compareTitle": "Einheiten im Vergleich",
     "metric": "Kennzahl",

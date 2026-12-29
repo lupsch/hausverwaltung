@@ -2,7 +2,8 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { computeStatement } from "@/server/statements";
 import { measureTotal } from "@/lib/unit-file";
-import { coldSqm, unitYear, vacancyMonths, type UnitYear } from "@/lib/unit-years";
+import { rentColdAt } from "@/lib/rent-components";
+import { coldSqm, coldSqmAt, unitYear, vacancyMonths, type UnitYear } from "@/lib/unit-years";
 
 const INTEREST = "SCHULDZINSEN";
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -17,7 +18,7 @@ export async function loadUnitYears(tenantId: string, propertyId: string, now = 
     where: { id: propertyId, tenantId },
     select: {
       purchasePrice: true, purchaseCosts: true, purchaseDate: true,
-      buildings: { select: { units: { select: { id: true, area: true, leases: { select: { id: true, startDate: true, endDate: true } } } } } },
+      buildings: { select: { units: { select: { id: true, area: true, leases: { select: { id: true, startDate: true, endDate: true, rentCold: true, rentColdStart: true, adjustments: { select: { type: true, effectiveDate: true, newRentCold: true, applied: true, status: true } } } } } } } },
     },
   });
   if (!property) return null;
@@ -72,6 +73,8 @@ export async function loadUnitYears(tenantId: string, propertyId: string, now = 
             prepayPaid: paid("NEBENKOSTEN"),
             vacancyMonths: vacancyMonths(u.leases, year),
             coldSqm: coldSqm(due("MIETE"), vacancyMonths(u.leases, year), Number(u.area)),
+            // Stichtag: 31.12. des Jahres, im laufenden Jahr heute
+            coldSqmEnd: coldSqmAt(u.leases, year < current ? new Date(Date.UTC(year, 11, 31)) : now, Number(u.area), (l, at) => rentColdAt(l.rentCold, l.adjustments, at, l.rentColdStart)),
             costsTenants: r2(a.tenants),
             costsVacancy: r2(a.vacancy),
             costsOther: r2(costs.filter((c) => c.year === year).reduce((s, c) => s + Number(c.amount), 0) * share),
