@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { maxRentAt, planRentIncrease } from "./rent-increase-plan";
+import { maxRentAt, planFrom, planRentIncrease } from "./rent-increase-plan";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 const yearly = (from: number, to: number, start: number, step: number) =>
@@ -35,5 +35,23 @@ describe("planRentIncrease", () => {
     const p = planRentIncrease({ current: 800, steps: [], initialRent: 800, lastChange: d("2020-01-01"), earliest: d("2027-03-01"), compMid: 790, capPercent: 15 });
     expect(p.now.raises).toEqual([]);
     expect(p.best).toBe(p.now);
+  });
+});
+
+describe("planFrom", () => {
+  it("frei gewählter Monat: erste Erhöhung dann, danach weitere nach Sperrfrist", () => {
+    const steps = yearly(2018, 2025, 610, 10);
+    const o = { current: 680, steps, initialRent: 600, lastChange: d("2025-01-01"), earliest: d("2027-03-01"), compMid: 1000, capPercent: 15 };
+    const r = planFrom(o, d("2027-06-15"));
+    expect(r.raises[0].date).toEqual(d("2027-07-01"));
+    expect(r.raises[0].rent).toBe(maxRentAt(d("2027-07-01"), o, steps));
+    expect(r.raises.length).toBeGreaterThan(1);
+    expect(+r.raises[1].date).toBeGreaterThanOrEqual(+d("2028-10-01"));
+  });
+
+  it("Mietspiegel erreicht: keine weitere Erhöhung", () => {
+    const steps = yearly(2018, 2025, 610, 10);
+    const r = planFrom({ current: 680, steps, initialRent: 600, lastChange: d("2025-01-01"), earliest: d("2027-03-01"), compMid: 700, capPercent: 15 }, d("2027-03-01"));
+    expect(r.raises).toEqual([{ date: d("2027-03-01"), rent: 700 }]);
   });
 });

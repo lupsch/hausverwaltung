@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
  * - Datei sonst auf der Seite → öffnet den Hochladen-Dialog der Seite (Knopf mit `data-drop-open`)
  *   und legt sie dort hinein.
  * Ohne passendes Ziel öffnet der Browser die Datei nicht mehr (die App bleibt stehen).
+ * Einfügen (Strg+V) einer Datei oder eines Screenshots geht an dieselben Ziele, ausgehend vom Fokus.
  */
 const SCOPE = "[role=dialog], [role=alertdialog], form, [data-drop]";
 const HL = ["ring-2", "ring-primary", "ring-offset-2"];
@@ -33,6 +34,16 @@ function inputFor(target: EventTarget | null): HTMLInputElement | null {
   // offener Dialog mit genau einem Datei-Feld, auch wenn neben den Dialog gezogen wird
   const open = [...document.querySelectorAll<HTMLElement>("[role=dialog]")].flatMap((d) => [...d.querySelectorAll<HTMLInputElement>("input[type=file]:not([disabled])")]);
   return open.length === 1 ? open[0] : null;
+}
+
+/** Eingefügte Bilder heißen im Browser meist „image.png“: mit Zeitstempel eindeutig benennen. */
+function named(files: FileList): FileList {
+  const dt = new DataTransfer();
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`;
+  for (const f of files) dt.items.add(/^image\.\w+$/i.test(f.name) ? new File([f], `Bild ${stamp}.${f.name.split(".").pop()}`, { type: f.type }) : f);
+  return dt.files;
 }
 
 function put(input: HTMLInputElement, files: FileList) {
@@ -82,14 +93,7 @@ export function FileDrop() {
     const leave = (e: DragEvent) => {
       if (!e.relatedTarget) clear();
     };
-    const drop = (e: DragEvent) => {
-      if (!isFiles(e)) return;
-      e.preventDefault();
-      clearTimeout(quiet);
-      clear();
-      const files = e.dataTransfer!.files;
-      if (!files.length) return;
-      const t = target(e);
+    const deliver = (t: HTMLInputElement | "open" | null, files: FileList) => {
       if (t instanceof HTMLInputElement) return put(t, files);
       if (t !== "open") return;
       // Hochladen-Dialog öffnen und warten, bis sein Datei-Feld da ist
@@ -102,13 +106,33 @@ export function FileDrop() {
       };
       requestAnimationFrame(wait);
     };
+    const drop = (e: DragEvent) => {
+      if (!isFiles(e)) return;
+      e.preventDefault();
+      clearTimeout(quiet);
+      clear();
+      const files = e.dataTransfer!.files;
+      if (files.length) deliver(target(e), files);
+    };
+    const paste = (e: ClipboardEvent) => {
+      const files = e.clipboardData?.files;
+      if (!files?.length) return;
+      const focus = document.activeElement;
+      if (focus?.closest("[contenteditable=true]")) return; // Editor fügt Bilder selbst ein
+      const t = inputFor(focus && focus !== document.body ? focus : null) ?? (document.querySelector<HTMLElement>("[data-drop-open]") && !document.querySelector("[role=dialog]") ? "open" : null);
+      if (!t) return;
+      e.preventDefault();
+      deliver(t, named(files));
+    };
     document.addEventListener("dragover", over);
+    document.addEventListener("paste", paste);
     document.addEventListener("dragleave", leave);
     document.addEventListener("drop", drop);
     return () => {
       document.removeEventListener("dragover", over);
       document.removeEventListener("dragleave", leave);
       document.removeEventListener("drop", drop);
+      document.removeEventListener("paste", paste);
     };
   }, []);
   if (!page) return null;

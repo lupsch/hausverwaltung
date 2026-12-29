@@ -65,6 +65,11 @@ function simulate(o: RentPlanInput, start: Date, horizon: number): RentPlanOptio
  * Änderung der letzten drei Jahre aus dem Fenster der Kappungsgrenze fällt. Gewählt wird die Variante mit
  * dem höchsten Mietertrag im Vergleichszeitraum, bei Gleichstand die frühere.
  */
+/** Verlauf ab einem frei gewählten Monat (Dialog „Wirksam ab“): erste Erhöhung frühestens dann, danach wie die Varianten. */
+export function planFrom(o: RentPlanInput, start: Date): RentPlanOption {
+  return simulate(o, firstOfMonth(start), o.horizonMonths ?? 72);
+}
+
 export function planRentIncrease(o: RentPlanInput): RentPlan {
   const horizon = o.horizonMonths ?? 72;
   const from = firstOfMonth(o.earliest);

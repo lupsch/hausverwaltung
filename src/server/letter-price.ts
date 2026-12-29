@@ -7,6 +7,7 @@ import { letterCountry, pingenPrice, type PingenOptions, type PingenPrice } from
 import { dunningTarget } from "@/server/dunning";
 import { dunningLetter, wohnungsgeberLetter } from "@/server/letter-drafts";
 import { statementFor } from "@/server/statement-runs";
+import { activePartners } from "@/server/partners";
 import { statementPdfFor } from "@/server/statement-pdf";
 import {
   buildLetterPdf, fillPersonPlaceholders, greetingFromForm, letterAttachmentDocs, letterProviders, letterRecipients,
@@ -93,6 +94,21 @@ async function statementItems(tenantId: string, propertyId: string, year: number
   return out;
 }
 
+/**
+ * Gesellschafter-Vorlage per Post: die fertige PDF (Seiten wie beim Versand, nur das Anschriftfeld ist je Brief
+ * anders), ein Brief je Gesellschafter mit Anschrift.
+ */
+async function memoItems(tenantId: string, fd: FormData, duplex: boolean): Promise<Item[]> {
+  const doc = await prisma.document.findFirst({ where: { id: s(fd, "documentId"), tenantId }, select: { storageKey: true } });
+  if (!doc) return [];
+  const propertyId = s(fd, "propertyId");
+  const attachments = await letterAttachmentDocs(tenantId, fd.getAll("documentIds").map(String));
+  const pages = await pageCount(await withAttachments(await readFile(doc.storageKey), attachments, duplex));
+  const partners = await activePartners(tenantId, propertyId);
+  const addressees = new Map((await letterRecipients(tenantId, partners.map((p) => p.person.id))).map((r) => [r.id, r]));
+  return partners.flatMap((p) => serialLetters([[p.person.id]], addressees).letters.map((l) => ({ country: letterCountry(l.recipient), pages })));
+}
+
 /** Briefe, die der Dialog verschicken würde: je Brief Land und Seiten. */
 async function letterItems(tenantId: string, fd: FormData, duplex: boolean): Promise<Item[]> {
   switch (s(fd, "priceKind")) {
@@ -110,6 +126,8 @@ async function letterItems(tenantId: string, fd: FormData, duplex: boolean): Pro
       const pdf = await mergeLetterPdf(await buildLetterPdf(tenantId, built.letter), [built.res.pdf], duplex);
       return [{ country: letterCountry(built.letter.recipient), pages: await pageCount(pdf) }];
     }
+    case "memo":
+      return memoItems(tenantId, fd, duplex);
     case "statement":
       return statementItems(tenantId, s(fd, "propertyId"), Number(s(fd, "year")) || new Date().getFullYear());
     default:

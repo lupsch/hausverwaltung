@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { monthlyPrepaymentAt } from "@/lib/rent-components";
 import { initialRent } from "@/lib/rent-increase-db";
 import type { RentStep } from "@/lib/rent-increase";
-import { maxRentAt, planRentIncrease, type RentPlan } from "@/lib/rent-increase-plan";
+import { maxRentAt, planRentIncrease, type RentPlan, type RentPlanInput } from "@/lib/rent-increase-plan";
 import type { RentCheck } from "@/server/rent-index";
 import { nkSuggestion } from "@/server/fixed-texts";
 
@@ -11,6 +11,7 @@ import { nkSuggestion } from "@/server/fixed-texts";
 export type MemoUnit = {
   c: RentCheck;
   plan: RentPlan;
+  input: RentPlanInput; // für den Verlauf ab einem frei gewählten Monat
   nkCurrent: number;
   nkSuggest: { year: number; amount: number } | null;
   /** je Monatserster ab dem frühesten Wirksamwerden: Höchstbetrag, nur Monate mit möglicher Erhöhung */
@@ -52,7 +53,7 @@ export async function memoUnits(tenantId: string, checks: RentCheck[], now = new
   return checks
     .map((c) => {
       const l = c.lease;
-      const input = {
+      const input: RentPlanInput = {
         current: c.current,
         steps: stepsOf(c),
         initialRent: initialRent(Number(l.rentCold), l.adjustments, l.rentColdStart),
@@ -72,6 +73,7 @@ export async function memoUnits(tenantId: string, checks: RentCheck[], now = new
       return {
         c,
         plan,
+        input,
         limits,
         nkCurrent: monthlyPrepaymentAt(components.filter((x) => x.leaseId === l.id), now),
         nkSuggest: nk.get(l.id) ?? null,

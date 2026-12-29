@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { outboxToast } from "@/components/outbox-toast";
-import { FileText, Mailbox, Paperclip, Pencil, Plus, Save, Send, TriangleAlert, RefreshCw, Eye } from "lucide-react";
+import { AttachmentPicker } from "@/components/attachment-picker";
+import { FileText, Mailbox, Pencil, Plus, Save, Send, TriangleAlert, RefreshCw, Eye } from "lucide-react";
 import { bulkLetter, createLetter, letterStatementToTenants, sendLetter, refreshLetters, updateLetter } from "@/server/actions/letters";
 import type { ActionState } from "@/lib/schemas";
 import { Button } from "@/components/ui/button";
@@ -431,22 +432,10 @@ export function LetterDialog({
             <Label htmlFor="lBody">{t("body")}</Label>
             <RichTextEditor key={editorKey} id="lBody" name="body" initialHtml={initialBody} />
           </div>
-          {documents.length > 0 && (
-            <div className="space-y-1.5">
-              <Label className="flex items-center gap-1.5">
-                <Paperclip className="size-4" /> {t("attachments")}
-              </Label>
-              <div className="max-h-40 space-y-1 overflow-auto rounded-lg border p-2">
-                {documents.map((d) => (
-                  <label key={d.id} className="flex items-center gap-2 rounded px-1.5 py-1 text-sm hover:bg-muted">
-                    <input type="checkbox" name="documentIds" value={d.id} defaultChecked={letter?.attachmentIds.includes(d.id)} className="size-4" />
-                    <span className="truncate">{d.name}</span>
-                  </label>
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground">{t("attachmentsHint")}</p>
-            </div>
-          )}
+          <div className="space-y-1.5">
+            <AttachmentPicker docs={documents} attached={documents.filter((d) => letter?.attachmentIds.includes(d.id))} pdfOnly label={t("attachments")} />
+            <p className="text-xs text-muted-foreground">{t("attachmentsHint")}</p>
+          </div>
           <ShippingFields providers={providers} allowNone onProvider={setProvider} />
           {state.error && (
             <p className="flex items-center gap-1 text-sm text-destructive">

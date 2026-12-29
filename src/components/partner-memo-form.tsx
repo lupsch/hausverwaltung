@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { createPartnerMemo, letterPartnerMemo, type PartnerMemoState } from "@/server/actions/partner-memo";
 import { ShippingFields, type ProviderInfo } from "@/components/letter-dialogs";
 import { EmailCompose } from "@/components/email-compose";
+import { AttachmentPicker } from "@/components/attachment-picker";
 import { outboxToast } from "@/components/outbox-toast";
 import type { MemoUnitView } from "@/server/partner-memo-units";
 
@@ -211,13 +212,16 @@ export function PartnerMemoForm({
                         e.preventDefault();
                         const fd = new FormData();
                         lastFd.current?.forEach((v, k) => fd.append(k, v));
-                        new FormData(e.currentTarget).forEach((v, k) => fd.append(k, v));
+                        new FormData(e.currentTarget).forEach((v, k) => { if (k !== "propertyId") fd.append(k, v); });
                         startTransition(() => sendAction(fd));
                       }}
                       className="space-y-2"
                       data-testid="partner-memo-letter"
                     >
-                      <ShippingFields providers={providers} allowNone={false} onProvider={setProvider} />
+                      <input type="hidden" name="documentId" value={state.documentId} />
+                      <input type="hidden" name="propertyId" value={propertyId} />
+                      <AttachmentPicker docs={[]} pdfOnly label={tl("attachments")} />
+                      <ShippingFields providers={providers} allowNone={false} onProvider={setProvider} priceKind="memo" />
                       {sendState.error && <p className="text-sm text-destructive" data-testid="partner-memo-letter-error">{sendState.error}</p>}
                       {sendState.ok && <p className="text-sm text-muted-foreground" data-testid="partner-memo-letter-ok">{t("dlgLettersSent", { n: sendState.sent ?? 0 })}</p>}
                       {providers.length > 0 && (

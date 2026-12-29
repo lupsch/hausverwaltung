@@ -2,12 +2,13 @@
 
 import { useState, type ReactElement } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Paperclip } from "lucide-react";
+import { Plus } from "lucide-react";
 import { createEmail, updateEmail } from "@/server/actions/email";
 import { Button } from "@/components/ui/button";
 import { CrudDialog } from "@/components/crud-dialog";
 import { cn } from "@/lib/utils";
 import { RichTextEditor } from "@/components/rich-text-editor";
+import { AttachmentPicker } from "@/components/attachment-picker";
 import { quoteHtml, templateHtml, textToHtml } from "@/lib/mail-html";
 
 type Person = { id: string; label: string; email: string };
@@ -150,21 +151,7 @@ function ComposeFields({ persons, documents, templates, email, defaultTo, defaul
         <RichTextEditor key={editorKey} id="body" name="html" initialHtml={initialHtml} />
       </div>
 
-      {docs.length > 0 && (
-        <div className="space-y-1.5">
-          <label className="flex items-center gap-1.5 text-sm font-medium">
-            <Paperclip className="size-4" /> {t("email.attachments")}
-          </label>
-          <div className="max-h-40 space-y-1 overflow-auto rounded-lg border p-2">
-            {docs.map((d) => (
-              <label key={d.id} className="flex items-center gap-2 rounded px-1.5 py-1 text-sm hover:bg-muted">
-                <input type="checkbox" name="documentIds" value={d.id} defaultChecked={attached.some((a) => a.id === d.id)} className="size-4" />
-                <span className="truncate">{d.name}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      )}
+      <AttachmentPicker docs={docs} attached={attached} label={t("email.attachments")} />
     </>
   );
 }

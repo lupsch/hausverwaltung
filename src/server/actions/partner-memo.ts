@@ -11,14 +11,14 @@ import { getTenantCurrency } from "@/lib/tenant-currency";
 import { rentColdAt } from "@/lib/rent-components";
 import { mergeLetterPdf } from "@/lib/pdf-merge";
 import { nkContext, renderFixedText, renderRentIncrease, rentIncreaseContext } from "@/lib/fixed-texts";
-import type { RentPlanOption } from "@/lib/rent-increase-plan";
+import { planFrom, type RentPlanOption } from "@/lib/rent-increase-plan";
 import { rentIncreaseCandidates } from "@/server/rent-index";
 import { reasonFor } from "@/components/rent-index-check";
 import { partnerMemoPdf } from "@/server/partner-memo-pdf";
 import { activePartners } from "@/server/partners";
 import { memoUnits, renterNames } from "@/server/partner-memo-units";
 import { fixedText } from "@/server/fixed-texts";
-import { buildLetterPdf, letterRecipients, letterSender, serialLetters, tenantGreeting } from "@/server/letters";
+import { buildLetterPdf, letterAttachmentDocs, letterRecipients, letterSender, serialLetters, tenantGreeting } from "@/server/letters";
 import { placeAndDate } from "@/server/letter-drafts";
 import { queueLetter } from "@/server/outbox";
 import { letterOptionsOf, letterProviderOf } from "@/server/letter-options";
@@ -78,7 +78,8 @@ async function buildMemo(user: SessionUser, fd: FormData) {
       const limit = u.limits.find((x) => x.date.toISOString().slice(0, 7) === when);
       if (!limit) return { error: `${u.c.lease.unit.label}: Zeitpunkt nicht möglich (frühestens ${month(u.limits[0]?.date ?? best.date)})` };
       const nowFirst = u.plan.now.raises[0];
-      option = nowFirst && +nowFirst.date === +limit.date ? u.plan.now : { start: limit.date, raises: [limit], total: 0 };
+      const from = planFrom(u.input, limit.date);
+      option = nowFirst && +nowFirst.date === +limit.date ? u.plan.now : from.raises[0] && +from.raises[0].date === +limit.date ? from : { start: limit.date, raises: [limit], total: 0 };
     }
     const raise = option.raises[0];
     const rent = amount(fd.get(`rent_${id}`)) ?? raise.rent;
@@ -155,7 +156,7 @@ async function buildMemo(user: SessionUser, fd: FormData) {
     if (option !== plan.best || Math.abs(rent - option.raises[0].rent) >= 0.005) lines.push(t("recChosen", { date: day(from), rent: m(rent) }));
     if (nk != null) lines.push(t("recNk", { old: m(u.nkCurrent), next: m(nk), date: day(from) }));
     const later = option.raises.slice(1);
-    if (showPath && later.length) lines.push(t("recPath", { list: later.map((r) => `${month(r.date)} ${m(r.rent)}`).join(", ") }));
+    if (showPath) lines.push(later.length ? t("recPath", { list: later.map((r) => `${month(r.date)} ${m(r.rent)}`).join(", ") }) : t("recPathNone", { years: plan.horizonMonths / 12 }));
     recommendations.push({ unit: `${unit} · ${names}`, lines });
 
     // Schreiben an die Mieter: Vorlage, Begrüßung nach Anrede, Anschrift wie im Serienbrief
@@ -254,6 +255,8 @@ export async function letterPartnerMemo(_p: PartnerMemoState, fd: FormData): Pro
   const b = await buildMemo(user, fd);
   if ("error" in b) return { error: b.error };
   const addressees = new Map((await letterRecipients(user.tenantId, b.partners.map((p) => p.person.id))).map((r) => [r.id, r]));
+  // weitere Anlagen aus dem System (nur PDF), beim Versand hinter die Vorlage gehängt
+  const attachments = await letterAttachmentDocs(user.tenantId, fd.getAll("documentIds").map(String));
   const skipped: string[] = [];
   let sent = 0;
   let failed = 0;
@@ -270,6 +273,7 @@ export async function letterPartnerMemo(_p: PartnerMemoState, fd: FormData): Pro
       data: {
         tenantId: user.tenantId, personId: p.person.id, recipient: letters[0].recipient.join("\n"), subject: b.subject, body: b.subject, sentById: user.id,
         fixedPdf: true, documentId: doc.id, statusEvents: { create: { status: "ENTWURF" } },
+        attachments: { connect: attachments.map((a) => ({ id: a.id })) },
       },
     });
     await audit(user, "CREATE", "Letter", letter.id, b.subject);
