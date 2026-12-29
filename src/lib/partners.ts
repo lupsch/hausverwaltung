@@ -132,3 +132,24 @@ export function shareOverflow(
   }
   return null;
 }
+
+/**
+ * Weicht das eingezahlte Kapital (Einlagen minus Entnahmen) von der Verteilung nach Anteilen ab?
+ * Soll je Beteiligtem = Summe aller × Anteil / Summe der Anteile. Liefert je Beteiligtem die Abweichung
+ * (positiv = mehr eingezahlt als sein Anteil), oder null, wenn alle innerhalb der Toleranz liegen.
+ */
+export function contributionImbalance<T extends { share: number; entries: { type: string; amount: unknown }[] }>(
+  partners: T[],
+  tolerance = 1,
+): { partner: T; actual: number; expected: number; diff: number }[] | null {
+  const shares = partners.reduce((s, p) => s + p.share, 0);
+  if (partners.length < 2 || !(shares > 0)) return null;
+  const actual = partners.map((p) => partnerBalance(p.entries).netCapital);
+  const total = actual.reduce((s, x) => s + x, 0);
+  if (!(Math.abs(total) > 0)) return null;
+  const rows = partners.map((p, i) => {
+    const expected = cents((total * p.share) / shares) / 100;
+    return { partner: p, actual: actual[i], expected, diff: cents(actual[i] - expected) / 100 };
+  });
+  return rows.some((r) => Math.abs(r.diff) > tolerance) ? rows : null;
+}

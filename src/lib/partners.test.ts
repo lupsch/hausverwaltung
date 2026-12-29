@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   activeAt,
   bankDirectionFor,
+  contributionImbalance,
   distributeByShare,
   openCallId,
   partnerBalance,
@@ -109,5 +110,39 @@ describe("Anteile und Zeiträume", () => {
     expect(openCallId([...calls, e("EINLAGE", 2000, "a", 3)])).toBe("b");
     expect(openCallId([...calls, e("EINLAGE", 1500, "a", 3)])).toBe("a");
     expect(openCallId([...calls, e("EINLAGE", 2000, "a", 3), e("EINLAGE", 3000, "b", 6)])).toBeNull();
+  });
+});
+
+describe("contributionImbalance", () => {
+  const p = (share: number, ...entries: [string, number][]) => ({
+    share,
+    entries: entries.map(([type, amount]) => ({ type, amount })),
+  });
+
+  it("passt: Einzahlungen entsprechen den Anteilen", () => {
+    expect(contributionImbalance([p(50, ["EINLAGE", 500]), p(30, ["EINLAGE", 300]), p(20, ["EINLAGE", 200])])).toBeNull();
+  });
+
+  it("Rundung bis 1 € wird toleriert", () => {
+    expect(contributionImbalance([p(50, ["EINLAGE", 500.6]), p(50, ["EINLAGE", 499.4])])).toBeNull();
+  });
+
+  it("meldet Abweichung je Beteiligtem", () => {
+    const r = contributionImbalance([p(50, ["EINLAGE", 700]), p(30, ["EINLAGE", 300]), p(20, ["EINLAGE", 0])]);
+    expect(r?.map((x) => [x.expected, x.diff])).toEqual([
+      [500, 200],
+      [300, 0],
+      [200, -200],
+    ]);
+  });
+
+  it("Entnahmen zählen gegen", () => {
+    expect(contributionImbalance([p(50, ["EINLAGE", 800], ["ENTNAHME", 300]), p(50, ["EINLAGE", 500])])).toBeNull();
+    expect(contributionImbalance([p(50, ["EINLAGE", 500], ["ENTNAHME", 300]), p(50, ["EINLAGE", 500])])?.[0].diff).toBe(-150);
+  });
+
+  it("ohne Buchungen oder mit nur einem Beteiligten keine Warnung", () => {
+    expect(contributionImbalance([p(50), p(50)])).toBeNull();
+    expect(contributionImbalance([p(100, ["EINLAGE", 100])])).toBeNull();
   });
 });

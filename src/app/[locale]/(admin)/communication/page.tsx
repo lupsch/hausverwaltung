@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { listThreads } from "@/lib/threads";
 import { threadKey } from "@/lib/inbound";
 import { LetterDialog, LetterSendDialog, LetterRefreshButton } from "@/components/letter-dialogs";
+import { TemplateDialog } from "@/components/template-dialog";
 import { letterEditable } from "@/lib/letter-draft";
 import { parseGreetingStyle } from "@/lib/greeting";
 import { deleteLetter, sendLetterNow, holdLetter } from "@/server/actions/letters";
@@ -174,6 +175,7 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
               today={date(new Date(), df)}
             />
           )}
+          {canWrite && <TemplateDialog />}
           {/* ?to=… (Klick auf E-Mail-Adresse in Personen, #159): Entwurf mit Empfänger öffnen */}
           <EmailCompose persons={personOpts} documents={documents} templates={templates} defaultTo={composeTo} defaultAttach={attachDoc ? [attachDoc] : undefined} defaultOpen={(!!composeTo || !!attachDoc) && canWrite} />
         </div>

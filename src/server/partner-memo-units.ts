@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { monthlyPrepaymentAt } from "@/lib/rent-components";
 import { initialRent } from "@/lib/rent-increase-db";
 import type { RentStep } from "@/lib/rent-increase";
-import { planRentIncrease, type RentPlan } from "@/lib/rent-increase-plan";
+import { maxRentAt, planRentIncrease, type RentPlan } from "@/lib/rent-increase-plan";
 import type { RentCheck } from "@/server/rent-index";
 import { nkSuggestion } from "@/server/fixed-texts";
 
@@ -13,6 +13,8 @@ export type MemoUnit = {
   plan: RentPlan;
   nkCurrent: number;
   nkSuggest: { year: number; amount: number } | null;
+  /** je Monatserster ab dem frühesten Wirksamwerden: Höchstbetrag, nur Monate mit möglicher Erhöhung */
+  limits: { date: Date; rent: number }[];
 };
 
 /** Für den Dialog: nur, was der Browser braucht. */
@@ -23,9 +25,13 @@ export type MemoUnitView = {
   current: number;
   best: { date: string; rent: number } | null;
   now: { date: string; rent: number } | null;
+  limits: { month: string; rent: number }[]; // YYYY-MM
   nkCurrent: number;
   nkSuggest: number | null;
 };
+
+/** Wählbarer Zeitraum für das Wirksamwerden im Dialog */
+const LIMIT_MONTHS = 48;
 
 function stepsOf(c: RentCheck): RentStep[] {
   return c.lease.adjustments
@@ -46,7 +52,7 @@ export async function memoUnits(tenantId: string, checks: RentCheck[], now = new
   return checks
     .map((c) => {
       const l = c.lease;
-      const plan = planRentIncrease({
+      const input = {
         current: c.current,
         steps: stepsOf(c),
         initialRent: initialRent(Number(l.rentCold), l.adjustments, l.rentColdStart),
@@ -54,10 +60,19 @@ export async function memoUnits(tenantId: string, checks: RentCheck[], now = new
         earliest: c.effectiveFrom,
         compMid: c.comp?.monthly.mid ?? null,
         capPercent: l.unit.building.property.rentCapPercent,
-      });
+      };
+      const plan = planRentIncrease(input);
+      const e = c.effectiveFrom;
+      const first = Date.UTC(e.getUTCFullYear(), e.getUTCMonth() + (e.getUTCDate() === 1 ? 0 : 1));
+      const limits = Array.from({ length: LIMIT_MONTHS }, (_, i) => {
+        const date = new Date(first);
+        date.setUTCMonth(date.getUTCMonth() + i);
+        return { date, rent: maxRentAt(date, input, input.steps) };
+      }).filter((x): x is { date: Date; rent: number } => x.rent != null && x.rent > c.current + 0.005);
       return {
         c,
         plan,
+        limits,
         nkCurrent: monthlyPrepaymentAt(components.filter((x) => x.leaseId === l.id), now),
         nkSuggest: nk.get(l.id) ?? null,
       };
@@ -76,6 +91,7 @@ export function memoUnitView(u: MemoUnit): MemoUnitView {
     current: u.c.current,
     best: first ? { date: iso(first.date), rent: first.rent } : null,
     now: now ? { date: iso(now.date), rent: now.rent } : null,
+    limits: u.limits.map((x) => ({ month: iso(x.date).slice(0, 7), rent: x.rent })),
     nkCurrent: u.nkCurrent,
     nkSuggest: u.nkSuggest?.amount ?? null,
   };

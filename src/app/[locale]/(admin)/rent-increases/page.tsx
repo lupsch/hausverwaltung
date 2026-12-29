@@ -21,6 +21,7 @@ import { LimitText, reasonFor, RentIndexDialog } from "@/components/rent-index-c
 import { deleteRentIndex } from "@/server/actions/rent-index";
 import { rentIncreaseCandidates } from "@/server/rent-index";
 import { activePartners } from "@/server/partners";
+import { configuredProviders } from "@/server/letters";
 import { memoUnits, memoUnitView } from "@/server/partner-memo-units";
 import { PartnerMemoForm } from "@/components/partner-memo-form";
 
@@ -46,9 +47,14 @@ export default async function RentIncreasesPage() {
   ]);
   // Vorlage für Gesellschafter nur bei Objekten mit Miteigentümern
   const propIds = [...new Set(candidates.filter((c) => c.suggestion != null).map((c) => c.lease.unit.building.property.id))];
-  const memoProps = (
-    await Promise.all(propIds.map(async (id) => ((await activePartners(user.tenantId, id, now)).length >= 2 ? id : null)))
-  ).filter((id): id is string => id != null);
+  const partnersOf = new Map(await Promise.all(propIds.map(async (id) => [id, await activePartners(user.tenantId, id, now)] as const)));
+  const memoProps = propIds.filter((id) => (partnersOf.get(id)?.length ?? 0) >= 2);
+  // Versand der Vorlage: Briefanbieter und Gesellschafter mit E-Mail-Adresse
+  const letterProviders = memoProps.length ? await configuredProviders(user.tenantId) : [];
+  const partnerMails = (id: string) =>
+    (partnersOf.get(id) ?? [])
+      .filter((p) => p.person.email)
+      .map((p) => ({ id: p.person.id, label: [p.person.firstName, p.person.lastName].filter(Boolean).join(" "), email: p.person.email! }));
   const memoFor = (c: (typeof candidates)[number]) => (c.suggestion != null && memoProps.includes(c.lease.unit.building.property.id) ? c.lease.unit.building.property.id : null);
   const memoViews = new Map(
     await Promise.all(
@@ -132,7 +138,7 @@ export default async function RentIncreasesPage() {
           {memoProps.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {memoProps.map((id) => (
-                <PartnerMemoForm key={id} propertyId={id} units={memoViews.get(id) ?? []} currency={currency} label={memoProps.length > 1 ? t("rentIndex.memoFor", { property: propName(id) }) : t("rentIndex.memo")} />
+                <PartnerMemoForm key={id} propertyId={id} units={memoViews.get(id) ?? []} currency={currency} providers={letterProviders} mails={partnerMails(id)} label={memoProps.length > 1 ? t("rentIndex.memoFor", { property: propName(id) }) : t("rentIndex.memo")} />
               ))}
             </div>
           )}

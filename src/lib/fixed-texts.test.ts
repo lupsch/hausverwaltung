@@ -10,6 +10,7 @@ const ctx = rentIncreaseContext({
   propertyName: "Haus A",
   address: "Ahornweg 7, 12345 Musterstadt",
   oldRent: 500,
+  since: d("2024-07-01"),
   newRent: 550,
   area: 50,
   effective: d("2027-04-01"),
@@ -28,10 +29,12 @@ describe("feste Texte: Mieterhöhung", () => {
 
   it("Standardtext ohne NK: kein leerer Absatz, Begrüßung vorn, Gruß hinten", () => {
     const r = renderRentIncrease(DEFAULT_FIXED_TEXTS.MIETERHOEHUNG, ctx);
-    expect(r.subject).toBe("Mieterhöhungsverlangen nach § 558 BGB – Whg 3, Ahornweg 7, 12345 Musterstadt");
+    expect(r.subject).toBe("Mieterhöhung nach § 558 BGB – Whg 3, Ahornweg 7, 12345 Musterstadt");
     expect(r.paragraphs[0]).toBe("Guten Tag Frau Beispiel,");
     expect(r.paragraphs.at(-1)).toBe("Mit freundlichen Grüßen");
     expect(r.paragraphs.join("\n")).not.toMatch(/\{\{|Betriebskosten/);
+    expect(r.paragraphs[1]).toContain("seit dem 01.07.2024 unverändert 500,00 € monatlich");
+    expect(r.paragraphs[1]).not.toMatch(/m²/);
   });
 
   it("mit NK-Anpassung: Absatz an der Stelle des Platzhalters", () => {

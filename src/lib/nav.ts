@@ -106,14 +106,13 @@ export const navGroups: NavGroup[] = [
       { key: "nav.contractors", href: "/contractors", icon: HardHat },
       { key: "nav.documents", href: "/documents", icon: FolderOpen },
       { key: "nav.notes", href: "/notes", icon: StickyNote },
-      { key: "nav.email", href: "/communication", icon: Mail },
+      { key: "nav.email", href: "/communication", icon: Mail, children: [{ key: "nav.templates", href: "/templates", icon: FileText }] },
     ],
   },
   {
     labelKey: "nav.groupAdmin",
     items: [
       { key: "nav.reports", href: "/reports", icon: BarChart3 },
-      { key: "nav.templates", href: "/templates", icon: FileText },
       { key: "nav.audit", href: "/audit", icon: ScrollText },
       { key: "nav.tenants", href: "/tenants", icon: Building, superAdmin: true },
       { key: "nav.import", href: "/import", icon: Import },

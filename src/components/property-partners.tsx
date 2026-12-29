@@ -4,7 +4,7 @@ import { Pencil, Plus, Users } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { prisma } from "@/lib/prisma";
 import { money, date } from "@/lib/format";
-import { activeAt, partnerBalance, PARTNER_ENTRY_TYPES } from "@/lib/partners";
+import { activeAt, contributionImbalance, partnerBalance, PARTNER_ENTRY_TYPES } from "@/lib/partners";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -94,6 +94,10 @@ export async function PropertyPartnersCard({
   const activeTotal = partners
     .filter((p) => activeAt(p, now))
     .reduce((s, p) => s + Number(p.share), 0);
+  // Einzahlungen der aktuell Beteiligten gemessen an ihren Anteilen
+  const imbalance = contributionImbalance(
+    partners.filter((p) => activeAt(p, now)).map((p) => ({ ...p, share: Number(p.share) })),
+  );
   // Stichtag je Kapitalabruf, für „zu Kapitalabruf vom …“ an der Einlage (#311)
   const callDates = new Map(partners.flatMap((p) => p.entries.filter((e) => e.type === "FORDERUNG" && e.callId).map((e) => [e.callId!, e.date] as const)));
   const recent = partners
@@ -342,6 +346,25 @@ export async function PropertyPartnersCard({
               <p className="px-6 text-xs text-amber-600">
                 {t("partners.sumWarning", { total: pct(activeTotal) })}
               </p>
+            )}
+            {imbalance && (
+              <div className="px-6 text-xs text-amber-600" data-testid="partner-imbalance">
+                <p>{t("partners.imbalance")}</p>
+                <ul className="list-inside list-disc">
+                  {imbalance
+                    .filter((r) => Math.abs(r.diff) > 0)
+                    .map((r) => (
+                      <li key={r.partner.id}>
+                        {t("partners.imbalanceRow", {
+                          name: fullName(r.partner.person),
+                          diff: `${r.diff > 0 ? "+" : ""}${m(r.diff)}`,
+                          expected: m(r.expected),
+                          actual: m(r.actual),
+                        })}
+                      </li>
+                    ))}
+                </ul>
+              </div>
             )}
             {recent.length > 0 && (
               <div className="space-y-1 px-6">

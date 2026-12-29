@@ -12,7 +12,7 @@ export type FixedText = { subject: string; body: string };
 export const FIXED_TEXT_PLACEHOLDERS: Record<FixedTextCategory, string[]> = {
   MIETERHOEHUNG: [
     "mieter.anrede", "mieter.name", "einheit.bezeichnung", "objekt.name", "objekt.anschrift",
-    "miete.alt", "miete.neu", "miete.neu_qm", "erhoehung.betrag", "erhoehung.prozent",
+    "miete.alt", "miete.seit", "miete.neu", "miete.neu_qm", "erhoehung.betrag", "erhoehung.prozent",
     "wirksam_ab", "frist_zustimmung", "begruendung", "nk_anpassung",
   ],
   NK_ANPASSUNG: ["nk.alt", "nk.neu", "nk.ab", "nk.abrechnung"],
@@ -21,11 +21,11 @@ export const FIXED_TEXT_PLACEHOLDERS: Record<FixedTextCategory, string[]> = {
 
 export const DEFAULT_FIXED_TEXTS: Record<FixedTextCategory, FixedText> = {
   MIETERHOEHUNG: {
-    subject: "Mieterhöhungsverlangen nach § 558 BGB – {{einheit.bezeichnung}}, {{objekt.anschrift}}",
+    subject: "Mieterhöhung nach § 558 BGB – {{einheit.bezeichnung}}, {{objekt.anschrift}}",
     body: [
       "{{mieter.anrede}},",
-      "für die von Ihnen gemietete Einheit {{einheit.bezeichnung}} ({{objekt.anschrift}}) beträgt die Nettokaltmiete derzeit {{miete.alt}} monatlich. " +
-        "Wir bitten Sie, einer Erhöhung der Nettokaltmiete um {{erhoehung.betrag}} ({{erhoehung.prozent}}) auf {{miete.neu}} monatlich ({{miete.neu_qm}}) nach § 558 BGB zuzustimmen.",
+      "für die von Ihnen gemietete Einheit {{einheit.bezeichnung}} ({{objekt.anschrift}}) beträgt die Nettokaltmiete seit dem {{miete.seit}} unverändert {{miete.alt}} monatlich. " +
+        "Wir bitten Sie, einer Erhöhung der Nettokaltmiete um {{erhoehung.betrag}} ({{erhoehung.prozent}}) auf {{miete.neu}} monatlich nach § 558 BGB zuzustimmen.",
       "Begründung: {{begruendung}}",
       "Die erhöhte Miete ist ab dem {{wirksam_ab}} zu zahlen, frühestens ab Beginn des dritten Kalendermonats nach Zugang dieses Schreibens. " +
         "Bitte teilen Sie uns Ihre Zustimmung bis zum {{frist_zustimmung}} mit, spätestens bis zum Ablauf des zweiten Kalendermonats nach Zugang (§ 558b BGB).",
@@ -98,6 +98,7 @@ export function rentIncreaseContext(o: {
   propertyName: string;
   address: string;
   oldRent: number;
+  since?: Date | null; // letzte Änderung der Kaltmiete (Vertragsbeginn oder Anpassung)
   newRent: number;
   area?: number | null;
   effective: Date;
@@ -112,6 +113,7 @@ export function rentIncreaseContext(o: {
     "objekt.name": o.propertyName,
     "objekt.anschrift": o.address,
     "miete.alt": o.money(o.oldRent),
+    "miete.seit": o.since ? dayStr(o.since) : "",
     "miete.neu": o.money(o.newRent),
     "miete.neu_qm": o.area && o.area > 0 ? `${num2(o.newRent / o.area)} €/m²` : "",
     "erhoehung.betrag": o.money(o.newRent - o.oldRent),

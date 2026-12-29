@@ -13,14 +13,14 @@ import { epostPing } from "@/lib/adapters/epost";
 import { MAX_RECIPIENT_LINES } from "@/server/letter-pdf";
 import {
   dropLetterPdf, fillPersonPlaceholders, greetingFromForm, withGreeting, refreshLetterStatus, letterProviders, setLetterStatus, letterAttachmentDocs, letterRecipients,
-  renderLetterPdf, serialLetterRecipients, serialLetters, tenantGreeting, type LetterProvider, type LetterOptions,
+  renderLetterPdf, serialLetterRecipients, serialLetters, tenantGreeting, type LetterOptions,
 } from "@/server/letters";
 import { letterEditable } from "@/lib/letter-draft";
 import { date } from "@/lib/format";
 import { dunningTarget } from "@/server/dunning";
 import { fileWohnungsgeber } from "@/server/wohnungsgeber";
 import { dunningLetter, placeAndDate, wohnungsgeberLetter } from "@/server/letter-drafts";
-import { pingenOptionsOf } from "@/server/letter-price";
+import { letterOptionsOf, letterProviderOf } from "@/server/letter-options";
 import { deliverLetter, queueLetter, type QueueResult } from "@/server/outbox";
 import { ensureStatementRun, markStatementSent, resendBlocked } from "@/server/statement-runs";
 import { ensureStatementDocs } from "@/server/statement-docs";
@@ -37,17 +37,8 @@ import { fixedText, nkSuggestion } from "@/server/fixed-texts";
 const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-function providerOf(fd: FormData): LetterProvider | null {
-  const p = str(fd.get("provider"));
-  return p === "PINGEN" || p === "EPOST" ? p : null;
-}
-
-/** Versandoptionen aus dem Formular; „Versandart“ wird je Anbieter übersetzt. */
-function optionsOf(fd: FormData, provider: LetterProvider): LetterOptions {
-  if (provider === "PINGEN") return pingenOptionsOf(fd);
-  const mode = str(fd.get("mode")); // standard | registered
-  return { color: fd.get("color") === "on", duplex: fd.get("duplex") === "on", registered: mode === "registered" ? "Einwurf Einschreiben" : null };
-}
+const providerOf = letterProviderOf;
+const optionsOf = letterOptionsOf;
 
 /**
  * Brief (Status Entwurf) anlegen und das PDF erzeugen und ablegen. Mit draft bleibt es beim
@@ -445,6 +436,7 @@ export async function requestRentIncrease(_p: ActionState, fd: FormData): Promis
       propertyName: property.name,
       address: [property.name !== property.street ? property.name : null, property.street, `${property.zip} ${property.city}`].filter(Boolean).join(", "),
       oldRent: Number(lease.rentCold),
+      since: lastRentChange(lease.startDate, steps, now),
       newRent: Number(adj.newRentCold),
       area: lease.unit.area != null ? Number(lease.unit.area) : null,
       effective: adj.effectiveDate,
