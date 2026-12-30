@@ -5,6 +5,7 @@ import type { leaseAccount } from "@/lib/lease-account";
 import { prisma } from "@/lib/prisma";
 import { date, money } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { csvDate, csvNumber } from "@/lib/data-table";
 import { leaseReadings } from "@/lib/lease-readings";
 import { DataBody, DataRow, DataTable, SortHead } from "@/components/data-table";
 import { ConsumptionCell, MeterTypeBadge } from "@/components/meter-badges";
@@ -155,7 +156,10 @@ export async function LeaseMeters({ tenantId, lease, fmt }: { tenantId: string; 
         {rows.length === 0 ? (
           <p className="p-6 text-sm text-muted-foreground">{t("unitDetail.noReadings")}</p>
         ) : (
-          <DataTable csvName={t("meters.title")} defaultSort="date:desc" filters={[{ col: "meter", label: t("fields.meterType"), options: meters.filter((m) => rows.some((r) => r.meter.id === m.id)).map((m) => ({ value: m.id, label: `${t(`meterType.${m.type}`)} ${m.serialNo}` })) }]}>
+          <DataTable
+            csvName={t("meters.title")}
+            csvColumns={[t("fields.date"), t("fields.meterType"), t("fields.serialNo"), t("meters.location"), t("fields.value"), t("meters.consumption"), t("meters.reason"), t("fields.note")]}
+            defaultSort="date:desc" filters={[{ col: "meter", label: t("fields.meterType"), options: meters.filter((m) => rows.some((r) => r.meter.id === m.id)).map((m) => ({ value: m.id, label: `${t(`meterType.${m.type}`)} ${m.serialNo}` })) }]}>
             <Table data-testid="lease-meters">
               <TableHeader>
                 <TableRow>
@@ -171,7 +175,7 @@ export async function LeaseMeters({ tenantId, lease, fmt }: { tenantId: string; 
                 {rows.map(({ meter: m, reading: r, consumption: c }) => {
                   const reason = [r.reason ? t(`readingReason.${r.reason}`) : "", r.note ?? ""].filter(Boolean).join(" · ");
                   return (
-                    <DataRow key={r.id} sort={{ date: r.date.getTime(), type: t(`meterType.${m.type}`), serial: m.serialNo, value: r.value, used: c.amount, reason: reason || null }} filter={{ meter: m.id }} search={`${m.serialNo} ${m.location ?? ""} ${t(`meterType.${m.type}`)} ${reason}`}>
+                    <DataRow key={r.id} sort={{ date: r.date.getTime(), type: t(`meterType.${m.type}`), serial: m.serialNo, value: r.value, used: c.amount, reason: reason || null }} filter={{ meter: m.id }} csv={[csvDate(r.date), t(`meterType.${m.type}`), m.serialNo, m.location ?? "", csvNumber(r.value, fmt.locale), csvNumber(c.amount, fmt.locale), r.reason ? t(`readingReason.${r.reason}`) : "", r.note ?? ""]} search={`${m.serialNo} ${m.location ?? ""} ${t(`meterType.${m.type}`)} ${reason}`}>
                       <TableCell>{date(r.date, fmt.df)}</TableCell>
                       <TableCell><MeterTypeBadge type={m.type} /></TableCell>
                       <TableCell>
