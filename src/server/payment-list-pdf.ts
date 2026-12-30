@@ -57,7 +57,7 @@ export async function paymentListPdf(tenantId: string, leaseId: string, year?: n
     ["Fällig", "Posten", "Soll", "Zahlung am", "Betrag", "Offen"],
     list.rows.map((r) => [
       day(r.dueDate),
-      [`${t(r.type)} ${month.format(r.period)}`, r.description && r.type !== "MIETE" && r.type !== "NEBENKOSTEN" ? r.description : "", r.waived > 0.004 ? `nicht weiter verfolgt: ${m(r.waived)}` : ""].filter(Boolean).join("\n"),
+      [`${t(r.type)} ${month.format(r.period)}`, r.description && !r.description.startsWith(t(r.type)) ? r.description : "", r.waived > 0.004 ? `nicht weiter verfolgt: ${m(r.waived)}` : ""].filter(Boolean).join("\n"),
       m(r.due),
       r.payments.map((p) => day(p.date)).join("\n") || "–",
       r.payments.map((p) => m(p.amount)).join("\n") || "–",
