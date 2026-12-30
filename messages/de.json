@@ -3433,6 +3433,8 @@
     "received": "Eingang",
     "noStatements": "Keine festgeschriebene Abrechnung.",
     "year": "Jahr",
+    "allYears": "Alle Jahre",
+    "paymentsPdf": "Als PDF",
     "result": "Ergebnis",
     "sent": "Versendet",
     "credit": "Guthaben",

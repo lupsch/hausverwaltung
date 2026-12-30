@@ -1,5 +1,5 @@
 import "server-only";
-import { mm, openLetter, type LetterInput } from "@/server/letter-pdf";
+import { zebra, mm, openLetter, type LetterInput } from "@/server/letter-pdf";
 
 // Entscheidungsvorlage für Gesellschafter: Brief mit Briefkopf und Fußzeile des Mandanten (wie alle Briefe),
 // darin Anschreiben, Übersicht der Mieterhöhungen, Empfehlung je Einheit und Zustimmung der Gesellschafter.
@@ -33,11 +33,12 @@ export function partnerMemoPdf(p: PartnerMemoPdfInput): Promise<Buffer> {
   };
   const table = (head: string[], rows: string[][], total?: string[]) => {
     const cols = head.length === 8 ? COLS8 : Array(head.length).fill(165 / head.length);
-    const draw = (cells: string[], bold: boolean, line = true) => {
+    const draw = (cells: string[], bold: boolean, line = true, row = 0) => {
       doc.font(bold ? "B" : "R").fontSize(8.5);
       const h = Math.max(...cells.map((c, i) => doc.heightOfString(c || " ", { width: mm(cols[i]) - 4 }))) + 4;
       ensure(h);
       const y = doc.y;
+      zebra(doc, row, X, y, W, h);
       let x = X;
       cells.forEach((c, i) => {
         doc.text(c || " ", x + 2, y + 2, { width: mm(cols[i]) - 4, align: i >= 2 ? "right" : "left" });
@@ -48,7 +49,7 @@ export function partnerMemoPdf(p: PartnerMemoPdfInput): Promise<Buffer> {
       doc.x = X;
     };
     draw(head, true);
-    rows.forEach((r) => draw(r, false));
+    rows.forEach((r, i) => draw(r, false, true, i));
     if (total) draw(total, true, false);
   };
 

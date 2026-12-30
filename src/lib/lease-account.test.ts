@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leaseAccount, type AccountCharge } from "./lease-account";
+import { leaseAccount, paymentList, type AccountCharge } from "./lease-account";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 const c = (id: string, type: string, month: string, amount: number, payments: AccountCharge["payments"] = []): AccountCharge => ({
@@ -49,4 +49,21 @@ describe("leaseAccount: nicht verfolgter Rest", () => {
     expect(r.months[0]).toMatchObject({ open: 30, waivedOpen: 20 });
     expect(r.open).toBe(30);
   });
+});
+
+describe("paymentList", () => {
+  const charges = [
+    c("b", "NEBENKOSTEN", "2026-01", 100, [{ id: "q", splitFromId: "p", date: d("2026-01-09"), amount: 40 }, { id: "r", splitFromId: null, date: d("2026-01-02"), amount: 40 }]),
+    c("a", "MIETE", "2026-01", 500, [{ id: "p", splitFromId: null, date: d("2026-01-02"), amount: 500 }]),
+    c("alt", "MIETE", "2025-12", 500),
+    c("neu", "MIETE", "2026-05", 500),
+    c("voraus", "MIETE", "2026-06", 500, [{ id: "s", splitFromId: null, date: d("2026-01-20"), amount: 500 }]),
+  ];
+  it("listet Posten mit Zahlungen, Künftiges nur wenn bezahlt", () => {
+    const r = paymentList(charges, d("2026-02-01"));
+    expect(r.rows.map((x) => [x.type, x.period.toISOString().slice(0, 7), x.open])).toEqual([["MIETE", "2025-12", 500], ["MIETE", "2026-01", 0], ["NEBENKOSTEN", "2026-01", 20], ["MIETE", "2026-06", 0]]);
+    expect(r.rows[2].payments.map((p) => p.date)).toEqual([d("2026-01-02"), d("2026-01-09")]);
+    expect(r).toMatchObject({ due: 1600, paid: 1080, open: 520, waived: 0 });
+  });
+  it("beschränkt auf ein Jahr", () => expect(paymentList(charges, d("2026-02-01"), 2025)).toMatchObject({ due: 500, paid: 0, open: 500 }));
 });

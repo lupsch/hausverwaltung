@@ -207,7 +207,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
         counts={{ statements: lease._count.statementLines, documents: lease.documents.length, notes: lease.notes.length }}
       />
 
-      {tab === "payments" && <LeasePayments account={account} fmt={fmt} />}
+      {tab === "payments" && <LeasePayments leaseId={lease.id} account={account} fmt={fmt} />}
       {tab === "meters" && <LeaseMeters tenantId={user.tenantId} lease={lease} fmt={fmt} />}
       {tab === "communication" && <CommunicationCard tenantId={user.tenantId} role={user.role} persons={renters} df={df} />}
       {tab === "statements" && <LeaseStatements tenantId={user.tenantId} leaseId={lease.id} fmt={fmt} />}

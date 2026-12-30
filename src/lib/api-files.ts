@@ -37,6 +37,7 @@ export const FILES: Record<string, FileDef> = {
     description: "Wohnungsgeberbestätigung (PDF) ohne Ablage; ablegen und versenden: Operationen create_wohnungsgeber, letter_wohnungsgeber, email_wohnungsgeber.",
     params: { leaseId: "Mietvertrag", name: "optional: Wohnungsgeber", address: "optional", place: "optional: Ort", signedOn: "optional: Datum" }, required: ["leaseId"], run: async (req, a) => (await import("@/app/api/leases/[id]/wohnungsgeber/route")).GET(req, id(a.leaseId)),
   },
+  payments: { description: "Zahlungsliste eines Mietvertrags (PDF): Sollstellungen mit Zahlungen und Zuordnung.", params: { leaseId: "Mietvertrag", year: "optional: nur dieses Jahr" }, required: ["leaseId"], run: async (req, a) => (await import("@/app/api/leases/[id]/payments/route")).GET(req, id(a.leaseId)) },
   "unit-dossier": { description: "Wohnungsakte (PDF).", params: { unitId: "Einheit", locale: LOCALE }, required: ["unitId"], run: async (req, a) => (await import("@/app/api/unit-file/[id]/pdf/route")).GET(req, id(a.unitId)) },
   listing: { description: "Inserat einer Wohnung (ZIP): Text, OpenImmo-XML, Fotos.", params: { unitId: "Einheit" }, required: ["unitId"], run: async (req, a) => (await import("@/app/api/unit-file/[id]/listing/route")).GET(req, id(a.unitId)) },
   "letter-preview": {

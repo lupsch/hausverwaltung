@@ -3433,6 +3433,8 @@
     "received": "Received",
     "noStatements": "No finalised statement.",
     "year": "Year",
+    "allYears": "All years",
+    "paymentsPdf": "As PDF",
     "result": "Result",
     "sent": "Sent",
     "credit": "Credit",

@@ -11,6 +11,7 @@ import { DataBody, DataRow, DataTable, SortHead } from "@/components/data-table"
 import { ConsumptionCell, MeterTypeBadge } from "@/components/meter-badges";
 import { TabNav } from "@/components/tab-nav";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { DocumentPreview } from "@/components/document-preview";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -28,13 +29,23 @@ export async function LeaseNav({ leaseId, active, counts }: { leaseId: string; a
 type Fmt = { locale: string; currency: string; df: string };
 
 /** Zahlungen: je Monat Soll, gezahlt, offen und die Bankumsätze dazu. */
-export async function LeasePayments({ account, fmt }: { account: ReturnType<typeof leaseAccount>; fmt: Fmt }) {
+export async function LeasePayments({ leaseId, account, fmt }: { leaseId: string; account: ReturnType<typeof leaseAccount>; fmt: Fmt }) {
   const t = await getTranslations();
   const m = (n: number) => money(n, fmt.locale, fmt.currency);
   const month = (key: string) => new Intl.DateTimeFormat(fmt.locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${key}-01T00:00:00Z`));
+  const years = [...new Set(account.months.map((g) => g.month.slice(0, 4)))];
   return (
     <Card>
       <CardContent className="p-0">
+        {years.length > 0 && (
+          <form action={`/api/leases/${leaseId}/payments`} target="_blank" className="flex justify-end gap-2 px-4 pb-2" data-testid="lease-payments-pdf">
+            <select name="year" aria-label={t("leaseTabs.year")} defaultValue="" className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm dark:bg-input/30">
+              <option value="">{t("leaseTabs.allYears")}</option>
+              {years.map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+            <Button type="submit" size="sm" variant="outline"><FileText className="size-4" /> {t("leaseTabs.paymentsPdf")}</Button>
+          </form>
+        )}
         {account.months.length === 0 ? (
           <p className="p-6 text-sm text-muted-foreground">{t("leaseTabs.noCharges")}</p>
         ) : (
