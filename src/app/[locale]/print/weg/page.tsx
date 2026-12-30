@@ -1,3 +1,4 @@
+import { yearParam } from "@/lib/period-param";
 import { costTypeLabels } from "@/server/cost-type-label";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { getTranslations, getLocale } from "next-intl/server";
@@ -22,7 +23,7 @@ export default async function PrintWegPage({
   const currency = await getTenantCurrency(user.tenantId);
 
   const propertyId = sp.propertyId;
-  const year = Number(sp.year) || new Date().getFullYear();
+  const year = yearParam(sp.year, new Date().getFullYear());
   if (!propertyId) notFound();
 
   const weg = await computeWeg(user.tenantId, propertyId, year);

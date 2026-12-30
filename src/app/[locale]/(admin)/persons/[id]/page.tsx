@@ -144,7 +144,7 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
 
       {/* Mietverhältnisse */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("persons.tenancies")}</CardTitle>
           <LeaseDialog units={unitOpts} presetPersonId={person.id} customDefs={leaseDefs} triggerLabel={t("leases.new")} />
         </CardHeader>
@@ -196,7 +196,7 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
       {(person.email || letterCount > 0) && <CommunicationCard tenantId={user.tenantId} role={user.role} persons={[person]} df={df} />}
 
       <Card data-testid="person-documents">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("documents.title")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-1.5">
@@ -222,7 +222,7 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
 
       {/* Notizen (#89) */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("notes.title")}</CardTitle>
           {roleAllows(user.role, WRITE_ROLES) && <NoteDialog preset={{ personId: id }} />}
         </CardHeader>

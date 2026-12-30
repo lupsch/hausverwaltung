@@ -153,7 +153,7 @@ export default async function UnitDetailPage({
 
       {/* Mietverhältnisse, auch frühere */}
       {tab === "overview" && <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="flex items-center gap-2 text-base">
             <FileSignature className="size-4" />
             {t("leases.title")}
@@ -276,7 +276,7 @@ export default async function UnitDetailPage({
       )}
 
       {tab === "meters" && <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="flex items-center gap-2 text-base">
             <Gauge className="size-4" />
             {t("unitDetail.meters")}
@@ -373,7 +373,7 @@ export default async function UnitDetailPage({
       {tab === "file" && <UnitFile unitId={unit.id} tenantId={user.tenantId} canWrite={canWrite} fmt={{ locale, currency, df }} />}
 
       {tab === "documents" && <Card data-testid="unit-documents">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("documents.title")}</CardTitle>
           {canWrite && <DocumentDialog properties={[]} units={[]} persons={[]} dropTarget preset={{ link: "", propertyId: unit.building.propertyId, unitId: unit.id }} />}
         </CardHeader>
@@ -382,7 +382,7 @@ export default async function UnitDetailPage({
 
       {/* Notizen (#89) */}
       {tab === "notes" && <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("notes.title")}</CardTitle>
           {canWrite && <NoteDialog preset={{ unitId: id }} />}
         </CardHeader>

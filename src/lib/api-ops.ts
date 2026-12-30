@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { placeBuilding } from "@/lib/building-scope";
 import { chargeOpen } from "@/lib/charge-open";
@@ -20,7 +21,7 @@ const RUN_CHARGES = [
   { type: "MIETE" as const },
   ...[NK_PREPAYMENT_DESC, HK_PREPAYMENT_DESC, COMPONENT_CHARGES.PAUSCHALE.desc].map((d) => ({ type: "NEBENKOSTEN" as const, description: { startsWith: d } })),
 ];
-import { DUNNING_FEE } from "@/lib/dunning";
+import { DUNNING_FEE, DUNNING_MIN_DAYS } from "@/lib/dunning";
 import { assignPayment, editPayment } from "@/lib/payment-edit";
 import { answerRentIncrease, createRentIncrease } from "@/lib/rent-increase-db";
 import { assignSubcommunityUnits } from "@/lib/subcommunity";
@@ -101,8 +102,16 @@ export async function generateAreaCharges(tenantId: string, first: Date, due: Da
  * Mit `leaseId` nur für diesen Vertrag.
  */
 export async function generateLeaseCharges(tenantId: string, first: Date, last: Date, due: Date, leaseId?: string): Promise<number> {
-  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { splitRentCharges: true } });
-  const leases = await prisma.lease.findMany({
+  // Gleichzeitige Läufe nacheinander: sonst sehen beide „noch nicht vorhanden“ und legen doppelt an
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`charges:${tenantId}`}))`;
+    return createLeaseCharges(tx, tenantId, first, last, due, leaseId);
+  }, { maxWait: 30_000, timeout: 120_000 });
+}
+
+async function createLeaseCharges(db: Prisma.TransactionClient, tenantId: string, first: Date, last: Date, due: Date, leaseId?: string): Promise<number> {
+  const tenant = await db.tenant.findUnique({ where: { id: tenantId }, select: { splitRentCharges: true } });
+  const leases = await db.lease.findMany({
     where: { tenantId, ...(leaseId ? { id: leaseId } : {}), startDate: { lte: last }, OR: [{ endDate: null }, { endDate: { gte: first } }] },
     include: {
       components: { select: { type: true, amount: true, effectiveDate: true, endDate: true } },
@@ -118,7 +127,7 @@ export async function generateLeaseCharges(tenantId: string, first: Date, last: 
   for (const l of leases) {
     if (l.charges.length > 0) continue; // schon vorhanden
     for (const c of monthCharges(l, first.getUTCFullYear(), first.getUTCMonth(), !!tenant?.splitRentCharges)) {
-      await prisma.charge.create({ data: { tenantId, leaseId: l.id, type: c.type, period: first, dueDate: due, amount: c.amount, description: c.description } });
+      await db.charge.create({ data: { tenantId, leaseId: l.id, type: c.type, period: first, dueDate: due, amount: c.amount, description: c.description } });
       created++;
     }
   }
@@ -190,7 +199,7 @@ const BASE: Record<string, Op> = {
   },
 
   run_dunning: {
-    description: "Mahnlauf: für alle überfälligen, nicht voll bezahlten Sollstellungen die nächste Mahnstufe (max. 3) anlegen. Optional auf ein Objekt (propertyId) begrenzen.",
+    description: "Mahnlauf: für alle überfälligen, nicht voll bezahlten Sollstellungen die nächste Mahnstufe (max. 3) anlegen, frühestens 14 Tage nach der letzten Mahnung. Optional auf ein Objekt (propertyId) begrenzen.",
     params: { propertyId: "optional: nur dieses Objekt" },
     run: async (p, a) => {
       const propertyId = s(a.propertyId);
@@ -201,14 +210,15 @@ const BASE: Record<string, Op> = {
           dueDate: { lt: now },
           ...(propertyId ? { lease: { unit: { building: { propertyId } } } } : {}),
         },
-        include: { payments: { select: { amount: true } }, dunnings: { select: { level: true } } },
+        include: { payments: { select: { amount: true } }, dunnings: { orderBy: { date: "desc" }, take: 1, select: { level: true, date: true } } },
       });
       let dunned = 0;
       for (const c of charges) {
         const open = chargeOpen(c);
         if (open <= 0.005) continue;
-        const level = c.dunnings.length + 1;
-        if (level > 3) continue;
+        const last = c.dunnings[0];
+        const level = (last?.level ?? 0) + 1;
+        if (level > 3 || (last && now.getTime() - last.date.getTime() < DUNNING_MIN_DAYS * 86_400_000)) continue;
         await prisma.dunningNotice.create({ data: { tenantId: p.tenantId, chargeId: c.id, level, fee: DUNNING_FEE[level] ?? 0 } });
         dunned++;
       }
@@ -224,6 +234,7 @@ const BASE: Record<string, Op> = {
       const id = String(need(a, "id"));
       const adj = await prisma.rentAdjustment.findFirst({ where: { id, tenantId: p.tenantId }, include: { lease: { select: { rentCold: true, rentColdStart: true } } } });
       if (!adj) throw new ApiWriteError("Anpassung nicht gefunden", 404);
+      if (adj.effectiveDate > new Date()) throw new ApiWriteError("Die Anpassung gilt erst später; ab dem Stichtag anwenden", 409);
       if (adj.type === "ZUSTIMMUNG" && adj.status !== "ZUGESTIMMT") throw new ApiWriteError("Mieterhöhung erst nach Zustimmung anwenden (answer_rent_increase)", 400);
       await prisma.$transaction([
         prisma.lease.update({ where: { id: adj.leaseId }, data: { rentCold: adj.newRentCold, rentColdStart: keepStartRent(adj.lease) } }),
@@ -411,7 +422,7 @@ const BASE: Record<string, Op> = {
   },
 
   send_email: {
-    description: "E-Mail anlegen und sofort versenden (nutzt die SMTP-Konfiguration; ohne SMTP bleibt sie im Postausgang). toAddress kommagetrennt, documentIds optional als Anhänge aus der Ablage. draft: true legt sie nur als Entwurf in den Postausgang, ohne Versand; ändern mit update_email_draft.",
+    description: "E-Mail anlegen und sofort versenden (nutzt die SMTP-Konfiguration; ohne Mailserver Status FEHLER). toAddress kommagetrennt, documentIds optional als Anhänge aus der Ablage. draft: true legt sie nur als Entwurf in den Postausgang, ohne Versand; ändern mit update_email_draft.",
     params: { toAddress: "Empfänger (kommagetrennt)", subject: "Betreff", body: "Text", cc: "optional", bcc: "optional", documentIds: "optional: Array von Dokument-IDs", draft: "optional: true = nur Entwurf, nicht senden" },
     required: ["toAddress", "subject", "body"],
     run: async (p, a) => {

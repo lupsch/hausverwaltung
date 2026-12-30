@@ -7,6 +7,8 @@ import { countStepsAfterEnd, dropStepsAfterEnd, endBeforeStart, END_BEFORE_START
 import { leaseConfirm } from "@/server/lease-confirm";
 import { keepStartRent } from "@/lib/rent-history";
 import { requireWriter } from "@/lib/rbac";
+import { audit } from "@/lib/audit";
+import { removeLease } from "@/lib/record-delete";
 import { saveFile } from "@/lib/storage";
 import { queueOcr } from "@/lib/ocr";
 import { invitePersons } from "@/server/invites";
@@ -188,10 +190,13 @@ export async function updateLease(_p: ActionState, fd: FormData): Promise<Action
   return done();
 }
 
-export async function deleteLease(fd: FormData): Promise<void> {
+export async function deleteLease(fd: FormData): Promise<ActionState> {
   const user = await requireWriter();
-  await prisma.lease.deleteMany({ where: { id: String(fd.get("id") ?? ""), tenantId: user.tenantId } });
-  revalidatePath("/", "layout");
+  const id = String(fd.get("id") ?? "");
+  const r = await removeLease(user.tenantId, id);
+  if ("error" in r) return fail(r.error);
+  await audit(user, "DELETE", "Lease", id, r.summary);
+  return done();
 }
 
 // --- Renter (Mitmieter) ---
@@ -319,8 +324,8 @@ export async function applyAdjustment(fd: FormData): Promise<void> {
     where: { id, tenantId: user.tenantId },
     include: { lease: { select: { id: true, tenantId: true, rentCold: true, rentColdStart: true } } },
   });
-  // Mieterhöhung mit Zustimmung erst nach Zustimmung (#155)
-  if (adj && adj.lease.tenantId === user.tenantId && (adj.type !== "ZUSTIMMUNG" || adj.status === "ZUGESTIMMT")) {
+  // erst ab dem Stichtag; Mieterhöhung mit Zustimmung erst nach Zustimmung (#155)
+  if (adj && adj.lease.tenantId === user.tenantId && adj.effectiveDate <= new Date() && (adj.type !== "ZUSTIMMUNG" || adj.status === "ZUGESTIMMT")) {
     await prisma.$transaction([
       prisma.lease.update({ where: { id: adj.leaseId }, data: { rentCold: adj.newRentCold, rentColdStart: keepStartRent(adj.lease) } }),
       prisma.rentAdjustment.update({ where: { id: adj.id }, data: { applied: true } }),

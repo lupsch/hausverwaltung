@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
 import { chargeOpen } from "@/lib/charge-open";
-import { arrears, DUNNING_MIN_DAYS } from "@/lib/dunning";
+import { arrears, nextDunningFrom } from "@/lib/dunning";
 import { date, money } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import { getTenantCurrency } from "@/lib/tenant-currency";
@@ -62,7 +62,7 @@ export default async function DunningLeasePage({ params }: { params: Promise<{ i
   }
   const history = [...letters.values()].sort((a, b) => b.date.getTime() - a.date.getTime());
   const reached = (n: number) => history.filter((h) => h.level === n).sort((a, b) => b.date.getTime() - a.date.getTime())[0];
-  const nextFrom = due?.last && due.wait > 0 ? new Date(due.last.getTime() + DUNNING_MIN_DAYS * DAY) : null;
+  const nextFrom = nextDunningFrom(due?.last, now);
 
   const steps = [1, 2, 3].map((n) => {
     const h = reached(n);
@@ -99,7 +99,7 @@ export default async function DunningLeasePage({ params }: { params: Promise<{ i
       </div>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("dunningView.steps")}</CardTitle>
           {canWrite && due && (
             <div className="flex items-center gap-1">
@@ -108,7 +108,7 @@ export default async function DunningLeasePage({ params }: { params: Promise<{ i
                   <Printer className="size-4" />
                 </Button>
               )}
-              {due.level < 3 && <DunningDialog leaseId={lease.id} renterName={names} hasEmail={!!lease.renters[0]?.person.email} providers={providers} />}
+              {due.level < 3 && <DunningDialog leaseId={lease.id} renterName={names} hasEmail={!!lease.renters[0]?.person.email} providers={providers} from={nextFrom ? date(nextFrom, df) : undefined} />}
             </div>
           )}
         </CardHeader>

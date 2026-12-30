@@ -2,6 +2,7 @@ import { authenticateBearer, type ApiPrincipal } from "@/lib/api-auth";
 import * as data from "@/lib/api-data";
 import { apiCreate, apiUpdate, apiDelete, ENTITIES } from "@/lib/api-write";
 import { findOperations, OPERATION_NAMES, runOperation } from "@/lib/api-ops";
+import { toApiError } from "@/lib/api-error";
 import { describeEntities } from "@/lib/api-describe";
 import { FILE_NAMES, fileName, fileResponse, listFiles } from "@/lib/api-files";
 import { plain } from "@/lib/api-model";
@@ -106,7 +107,7 @@ const TOOLS: Tool[] = [
   {
     name: "get_statement",
     description:
-      "Betriebskostenabrechnung eines Objekts und Abrechnungsjahres lesen: festgeschriebener Stand (run gesetzt, mit lineId, Versand, Zugang, Guthabenstatus und Vorschlag zur Vorauszahlung je Zeile), sonst live berechnet (run null). runId = ältere Fassung (list_records statement-run). year = Jahr, in dem der Abrechnungszeitraum beginnt (Objekt-Feld billingStartMonth, z. B. 5 → year 2025 = 01.05.2025–30.04.2026). Je Einheit/Mietverhältnis umgelegte Kosten (mit items = true je Kostenposition samt Rechenweg, lang), Vorauszahlung und Saldo (>0 Guthaben, <0 Nachzahlung). Festschreiben, buchen, versenden: Operationen finalize_statement, book_statement_charges, email_statement, letter_statement; PDF: get_file statement.",
+      "Betriebskostenabrechnung eines Objekts und Abrechnungsjahres lesen: festgeschriebener Stand (run gesetzt, mit lineId, Versand, Zugang, Guthabenstatus und Vorschlag zur Vorauszahlung je Zeile), sonst live berechnet (run null). runId = ältere Fassung (list_records statement-run). year = Jahr, in dem der Abrechnungszeitraum beginnt (Objekt-Feld billingStartMonth, z. B. 5 → year 2025 = 01.05.2025–30.04.2026). notAllocated = nicht auf Mieter umgelegter Teil (z. B. Leerstand). Je Einheit/Mietverhältnis umgelegte Kosten (mit items = true je Kostenposition samt Rechenweg, lang), Vorauszahlung und Saldo (>0 Guthaben, <0 Nachzahlung). Festschreiben, buchen, versenden: Operationen finalize_statement, book_statement_charges, email_statement, letter_statement; PDF: get_file statement.",
     inputSchema: obj({ propertyId: str, year: int, runId: str, items: { type: "boolean" } }, ["propertyId", "year"]),
     run: async (p, a) => plain(await readStatement(p.tenantId, String(a.propertyId), Number(a.year), a.runId ? String(a.runId) : undefined, String(a.items) === "true")),
   },
@@ -279,7 +280,7 @@ export async function POST(req: Request) {
         return rpc(id, { content: [{ type: "text", text: JSON.stringify(page ? page.rows : result) }, ...(page?.note ? [{ type: "text", text: page.note }] : [])] });
       } catch (e) {
         return rpc(id, {
-          content: [{ type: "text", text: `Fehler: ${e instanceof Error ? e.message : "unbekannt"}` }],
+          content: [{ type: "text", text: `Fehler: ${toApiError(e)?.message ?? (e instanceof Error ? e.message : "unbekannt")}` }],
           isError: true,
         });
       }

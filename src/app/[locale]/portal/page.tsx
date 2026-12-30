@@ -120,7 +120,7 @@ export default async function PortalPage() {
       {/* Mieter: Mietverhältnisse */}
       {renters.length > 0 && (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle className="text-base">{t("portal.myLeases")}</CardTitle>
             <CrudDialog
               trigger={

@@ -816,7 +816,8 @@ export async function portfolioSummary(tenantId: string) {
     occupied,
     vacant: units.length - occupied,
     monthlyRent: Math.round(monthlyRent * 100) / 100,
-    openItemsTotal: Math.round(totalOpen * 100) / 100,
+    openItemsTotal: Math.round(totalOpen * 100) / 100, // auch noch nicht Fälliges
+    openItemsDue: Math.round(charges.reduce((a, c) => a + (c.dueDate < now ? Math.max(0, chargeOpen(c)) : 0), 0) * 100) / 100,
     openTickets,
   };
 }

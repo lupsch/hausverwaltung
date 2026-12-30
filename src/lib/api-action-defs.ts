@@ -522,7 +522,7 @@ const setting = (run: ActionOp["run"], description: string, params: Record<strin
 });
 const probe = (description: string, run: ActionOp["run"], params: ActionOp["params"] = {}, required: string[] = []): ActionOp => ({ description, params, required, adminOnly: true, run });
 const SETTINGS: Record<string, ActionOp> = {
-  update_tenant_profile: setting(state(config, "updateTenantName"), "Name, Anschrift und Kontakt der Verwaltung.", { name: text(), address: text("einzeilig"), phone: text(), email: text() }),
+  update_tenant_profile: setting(state(config, "updateTenantName"), "Name, Anschrift und Kontakt der Verwaltung.", { name: text(), address: text("einzeilig"), phone: text(), email: text(), sepaCreditorId: text("Gläubiger-ID für die Lastschriftdatei") }),
   update_outbox_settings: setting(state(config, "updateOutboxConfig"), "Versandverzögerung des Postausgangs in Minuten, null = nur manuell.", { outboxDelayMin: int("Minuten, null = manuell", 0, 1440) }, { prepare: ({ fd }) => { if (isBlank(fd.get("outboxDelayMin"))) fd.set("manual", "on"); } }),
   update_partial_settings: setting(state(config, "updatePartialConfig"), "Automatische Verteilung von Teil- und Überzahlungen.", { partialAuto: flag("", "on"), partialNkFirst: as(flag("Nebenkosten zuerst", "NK"), "order"), partialArrearsFirst: flag("Rückstände zuerst", "on"), partialOverpayToNk: as(flag("Überzahlung als NK-Vorauszahlung", "NK"), "overpay") },
     { prepare: ({ fd, sent }) => { if (fd.get("partialAuto") !== "on" && sent.some((k) => k !== "partialAuto")) throw bad(sent.filter((k) => k !== "partialAuto").join(", "), "nur zusammen mit partialAuto = true"); } }),

@@ -94,15 +94,15 @@ export default async function ReportsPage() {
           <p className="text-sm text-muted-foreground">{t("reports.subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" render={<a href="/api/export/properties" />}>
+          <Button size="sm" variant="outline" render={<a href="/api/export/properties" download />}>
             <Download className="size-4" />
             {t("reports.exportProperties")}
           </Button>
-          <Button size="sm" variant="outline" render={<a href="/api/export/openitems" />}>
+          <Button size="sm" variant="outline" render={<a href="/api/export/openitems" download />}>
             <Download className="size-4" />
             {t("reports.exportOpenItems")}
           </Button>
-          <Button size="sm" variant="outline" render={<a href="/api/export/tenants" />}>
+          <Button size="sm" variant="outline" render={<a href="/api/export/tenants" download />}>
             <Download className="size-4" />
             {t("reports.exportTenants")}
           </Button>
@@ -118,7 +118,7 @@ export default async function ReportsPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {kpis.map((k) => (
           <Card key={k.key}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 {t(`dashboard.${k.key}`)}
               </CardTitle>
@@ -197,7 +197,7 @@ export default async function ReportsPage() {
 
       {/* Kautionen */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("reports.deposits")}</CardTitle>
           {depositRows.length > 0 && (
             <span className="text-sm text-muted-foreground">

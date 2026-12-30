@@ -7,6 +7,24 @@ import { CONTRACT_KINDS } from "@/lib/contracts";
 import { parseAccountChoice } from "@/lib/cost-account";
 import { MEASURE_KINDS, MEASURE_TAX } from "@/lib/unit-file";
 
+/** Deutsche Standardtexte statt der englischen von zod; eigene Meldungen der Schemas gehen vor. */
+export const GENERIC_MESSAGES = new Set(["erforderlich", "Zahl erwartet", "ganze Zahl erwartet", "Datum erwartet", "Liste erwartet", "Text erwartet", "ungültiger Wert", "ungültige Auswahl", "ungültiges Format"]);
+z.config({
+  customError: (i) => {
+    switch (i.code) {
+      case "invalid_type":
+        if (i.input === undefined || i.input === null) return "erforderlich";
+        return { number: "Zahl erwartet", int: "ganze Zahl erwartet", date: "Datum erwartet", array: "Liste erwartet", string: "Text erwartet" }[i.expected as string] ?? "ungültiger Wert";
+      case "too_small": return i.origin === "string" ? (i.minimum === 1 ? "darf nicht leer sein" : `mindestens ${i.minimum} Zeichen`) : `mindestens ${i.minimum}`;
+      case "too_big": return i.origin === "string" ? `höchstens ${i.maximum} Zeichen` : `höchstens ${i.maximum}`;
+      case "invalid_value": return "ungültige Auswahl";
+      case "invalid_format": return i.format === "email" ? "Ungültige E-Mail-Adresse" : "ungültiges Format";
+      case "custom": return undefined;
+      default: return "ungültiger Wert";
+    }
+  },
+});
+
 // notice: Ergebnis des Postausgangs (#79) für die Rückmeldung im Dialog
 export type ActionState = { ok?: boolean; error?: string; notice?: "sent" | "queued" | "draft" | "failed"; info?: string; /** nach Erfolg dorthin wechseln */ href?: string; /** Rückfrage: nicht gespeichert; erneut mit confirm = diesem Text absenden */ confirm?: string };
 
@@ -38,6 +56,11 @@ export function parseDecimal(v: string): number {
   return Number(s.replace(",", "."));
 }
 
+/** „1.200“ kann 1200 oder 1,2 heißen; in Texten aus API und CSV nicht raten. */
+export const isAmbiguousNumber = (v: unknown) => typeof v === "string" && /^[+-]?[1-9]\d{0,2}(\.\d{3})+$/.test(v.trim());
+
+export const END_BEFORE_BEGIN = "Ende liegt vor Beginn";
+
 const nullableStr = z.string().trim().nullable().optional().transform((v) => (v === undefined ? undefined : v || null));
 const optionalNum = z
   .string()
@@ -50,7 +73,7 @@ const optionalNum = z
 const round4 = (n: number) => Math.round(n * 10_000) / 10_000;
 
 export const propertySchema = z.object({
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(200),
   street: z.string().trim().min(1),
   zip: z.string().trim().min(1),
   city: z.string().trim().min(1),
@@ -97,7 +120,7 @@ export const propertyApiSchema = propertySchema.extend({
 
 export const buildingSchema = z.object({
   propertyId: z.string().min(1),
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(200),
   // eigene Anschrift und Baujahr; leer = wie das Objekt
   street: nullableStr,
   zip: nullableStr,
@@ -111,7 +134,7 @@ export const buildingUpdateSchema = buildingSchema.omit({ propertyId: true });
 
 export const unitSchema = z.object({
   buildingId: z.string().min(1),
-  label: z.string().trim().min(1),
+  label: z.string().trim().min(1).max(200),
   type: z.enum(["WOHNUNG", "ZIMMER", "GEWERBE", "STELLPLATZ", "KELLER", "SONSTIGES"]),
   area: z
     .string()
@@ -141,7 +164,7 @@ export const unitSchema = z.object({
     .transform((v) => (v === undefined ? undefined : v ? parseDecimal(v) : null))
     .refine((v) => v == null || (Number.isFinite(v) && v > 0 && v < 1000), "Vergleichsmiete je m² ungültig"),
   compRentSource: z.enum(["", "GUTACHTEN", "VERGLEICHSWOHNUNGEN", "MIETDATENBANK", "SONSTIGES"]).optional().transform((v) => (v === undefined ? undefined : v || null)),
-  compRentDate: z.string().trim().optional().transform((v) => (v === undefined ? undefined : v ? new Date(`${v}T00:00:00Z`) : null)),
+  compRentDate: z.string().trim().optional().transform((v) => (v === undefined ? undefined : v ? new Date(`${v}T00:00:00Z`) : null)).refine((v) => v == null || !Number.isNaN(v.getTime()), "Ungültiges Datum"),
 });
 
 // Beim Bearbeiten ändert sich die Gebäude-Zuordnung nicht → buildingId nicht
@@ -151,8 +174,8 @@ export const unitUpdateSchema = unitSchema.omit({ buildingId: true });
 
 export const personSchema = z.object({
   // Vorname optional: Firmen, Behörden, Ehepaare („Eheleute Müller“) haben keinen
-  firstName: z.string().trim().optional().default(""),
-  lastName: z.string().trim().min(1),
+  firstName: z.string().trim().max(200).optional().default(""),
+  lastName: z.string().trim().min(1).max(200),
   // Anrede (#170): Frau/Herr/divers/Firma, auch englisch; leer = keine Angabe
   salutation: optionalStr
     .refine((v) => v === undefined || parseSalutation(v) !== undefined, "Ungültige Anrede (Frau, Herr, divers oder Firma)")
@@ -341,7 +364,7 @@ export const depositSchema = z.object({
 export const depositDeductionSchema = z.object({
   depositId: z.string().min(1),
   kind: z.enum(["ABZUG", "EINBEHALT"]),
-  label: z.string().trim().min(1),
+  label: z.string().trim().min(1).max(200),
   amount: z.coerce.number().positive(),
 });
 
@@ -361,7 +384,7 @@ export const renterDatesSchema = z.object({
 
 // Notiz (#89): Text als Editor-HTML, optional Objekt/Einheit/Person
 export const noteSchema = z.object({
-  title: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(200),
   body: z.string().trim().default(""),
   pinned: z
     .union([z.boolean(), z.string()])
@@ -383,7 +406,7 @@ export const occupancySchema = z.object({
 });
 
 export const accountSchema = z.object({
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(200),
   type: z.enum(["BANK", "KAUTION", "RUECKLAGE", "SACHKONTO", "VERRECHNUNG"]),
   // Prüfziffer gegen Tippfehler (#322)
   iban: optionalStr
@@ -409,7 +432,7 @@ export const paymentSchema = z.object({
   contractId: optionalStr,
   accountId: optionalStr,
   date: z.coerce.date(),
-  amount: z.coerce.number(),
+  amount: z.coerce.number().refine((v) => Math.abs(v) >= 0.005, "Betrag darf nicht 0 sein"),
   direction: z.enum(["EINGANG", "AUSGANG"]),
   reference: optionalStr,
   counterparty: optionalStr,
@@ -476,7 +499,7 @@ export const costAccountSchema = z.object({
     .optional()
     .transform((v) => (v ? Number(v) : null))
     .refine((v) => v === null || Number.isInteger(v), "number: ganze Zahl erwartet"),
-  name: z.string().trim().min(1, "name: darf nicht leer sein"),
+  name: z.string().trim().min(1, "name: darf nicht leer sein").max(200),
   costType: costEntrySchema.shape.type,
   active: z.enum(["true", "false"]).optional().transform((v) => v !== "false"),
   // Vorgaben für neue Kostenpositionen (#206); leer = keine Vorgabe
@@ -527,13 +550,13 @@ export const economicPlanSchema = z.object({
 
 export const reserveSchema = z.object({
   propertyId: z.string().min(1),
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(200),
   subcommunityId: optionalStr, // Untergemeinschaft (#42), leer = Gesamt-WEG
 });
 
 export const subcommunitySchema = z.object({
   propertyId: z.string().min(1),
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(200),
 });
 
 export const reserveTxSchema = z.object({
@@ -545,14 +568,14 @@ export const reserveTxSchema = z.object({
 
 export const meetingCreateSchema = z.object({
   propertyId: z.string().min(1),
-  title: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(200),
   date: z.coerce.date(),
   location: optionalStr,
   status: z.enum(["GEPLANT", "DURCHGEFUEHRT"]),
 });
 
 export const meetingUpdateSchema = z.object({
-  title: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(200),
   date: z.coerce.date(),
   location: optionalStr,
   status: z.enum(["GEPLANT", "DURCHGEFUEHRT"]),
@@ -561,13 +584,13 @@ export const meetingUpdateSchema = z.object({
 
 export const agendaSchema = z.object({
   meetingId: z.string().min(1),
-  title: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(200),
   description: optionalStr,
 });
 
 export const setupSchema = z.object({
   tenantName: z.string().trim().min(1),
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(200),
   email: z.string().trim().email(),
   password: z.string().min(MIN_PASSWORD_LENGTH),
   locale: z.enum(routing.locales),
@@ -677,7 +700,7 @@ export const acquisitionSchema = z.object({
 
 export const templateSchema = z.object({
   category: z.enum(["ANSCHREIBEN", "ABRECHNUNG", "MAHNUNG", "VERTRAG", "PROTOKOLL", "SONSTIGES", "MIETERHOEHUNG", "NK_ANPASSUNG", "GESELLSCHAFTER"]),
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(200),
   subject: optionalStr,
   body: z.string().trim().min(1),
 });
@@ -689,16 +712,16 @@ export const customFieldDefSchema = z.object({
     .trim()
     .min(1)
     .regex(/^[a-z0-9_]+$/, "Nur Kleinbuchstaben, Ziffern, Unterstrich"),
-  label: z.string().trim().min(1),
+  label: z.string().trim().min(1).max(200),
 });
 
 export const taskSchema = z.object({
-  title: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(200),
   dueDate: optionalDate,
 });
 
 export const appointmentSchema = z.object({
-  title: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(200),
   type: z.enum(["BESICHTIGUNG", "VERSAMMLUNG", "WARTUNG", "FRIST", "SONSTIGES"]),
   start: z.coerce.date(),
   end: optionalDate,
@@ -763,7 +786,7 @@ export const emailSchema = z.object({
 const roleEnum = z.enum(["ADMIN", "VERWALTER", "BUCHHALTUNG", "BEIRAT", "EIGENTUEMER", "MIETER", "HANDWERKER"]);
 
 export const userCreateSchema = z.object({
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(200),
   email: z.string().trim().email(),
   password: z.string().min(MIN_PASSWORD_LENGTH),
   role: roleEnum,
@@ -771,7 +794,7 @@ export const userCreateSchema = z.object({
 });
 
 export const userEditSchema = z.object({
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(200),
   email: z.string().trim().email(),
   role: roleEnum,
   personId: optionalStr,
@@ -780,7 +803,7 @@ export const userEditSchema = z.object({
 export const DOCUMENT_CATEGORIES = ["VERTRAG", "RECHNUNG", "ERECHNUNG", "PROTOKOLL", "ABRECHNUNG", "EMAIL_ANHANG", "BRIEF", "BESCHEINIGUNG", "TEILUNGSERKLAERUNG", "FOTO", "GRUNDRISS", "ENERGIEAUSWEIS", "ANGEBOT", "SONSTIGES"] as const;
 
 export const documentEditSchema = z.object({
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(200),
   category: z.enum(DOCUMENT_CATEGORIES),
   propertyId: optionalStr,
   buildingId: optionalStr, // Haus bei Objekten mit mehreren Gebäuden
@@ -789,7 +812,7 @@ export const documentEditSchema = z.object({
 });
 
 export const contractorSchema = z.object({
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(200),
   trade: z.string().trim().min(1),
   email: optionalStr,
   phone: optionalStr,
@@ -800,7 +823,7 @@ export const contractorSchema = z.object({
 });
 
 const ticketBase = {
-  title: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(200),
   description: optionalStr,
   category: z.enum(["STOERUNG", "SCHADEN", "WARTUNG", "RECHNUNG", "VERTRAG", "SONSTIGES"]),
   priority: z.enum(["NIEDRIG", "MITTEL", "HOCH"]),
@@ -831,7 +854,7 @@ export const maintenanceSchema = z.object({
   propertyId: z.string().min(1),
   buildingId: optionalStr, // Haus bei Objekten mit mehreren Gebäuden
   contractorId: optionalStr,
-  title: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(200),
   intervalMonths: z.coerce.number().int().positive(),
   nextDue: z.coerce.date(),
   note: optionalStr,
@@ -840,7 +863,7 @@ export const maintenanceSchema = z.object({
 export const resolutionSchema = z.object({
   propertyId: z.string().min(1),
   meetingId: optionalStr,
-  title: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(200),
   text: z.string().trim().min(1),
   date: z.coerce.date(),
   result: z.enum(["ANGENOMMEN", "ABGELEHNT", "VERTAGT"]),
@@ -856,7 +879,7 @@ const clearableInt = (min: number, max: number) =>
 
 export const contractApiSchema = z.object({
   kind: z.enum(CONTRACT_KINDS),
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(200),
   propertyId: nullableStr,
   buildingId: nullableStr,
   contractorId: nullableStr,

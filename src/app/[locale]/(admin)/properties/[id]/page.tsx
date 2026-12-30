@@ -228,7 +228,7 @@ export default async function PropertyDetailPage({
       {/* Verwalterhonorar; ausgeblendet bei „Kein Honorar“ */}
       {property.feeType !== "KEINE" && (
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-2">
           <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
             <Percent className="size-4" />
             {t("fee.title")}
@@ -245,7 +245,7 @@ export default async function PropertyDetailPage({
 
       {areaData && (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <div>
               <CardTitle className="text-base">{t("areaModel.title")}</CardTitle>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -381,7 +381,7 @@ export default async function PropertyDetailPage({
       ) : (
         property.buildings.map((b) => (
           <Card key={b.id}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
               <CardTitle className="text-base">
                 {b.name}
                 {(b.street || b.zip || b.city) && <span className="block text-sm font-normal text-muted-foreground">{atBuilding({ ...b, property }).street}, {atBuilding({ ...b, property }).zip} {atBuilding({ ...b, property }).city}</span>}
@@ -479,7 +479,7 @@ export default async function PropertyDetailPage({
 
       {/* Notizen (#89) */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("notes.title")}</CardTitle>
           {roleAllows(user.role, WRITE_ROLES) && <NoteDialog preset={{ propertyId: id }} />}
         </CardHeader>

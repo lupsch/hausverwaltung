@@ -5,7 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
-import { money, date } from "@/lib/format";
+import { money, date, decimal } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { Badge } from "@/components/ui/badge";
@@ -63,7 +63,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
   const facts: [string, React.ReactNode][] = [
     [t("contracts.customerNo"), c.customerNo],
     [t("contracts.contractNo"), c.contractNo],
-    [t("contracts.iban"), c.iban && <span className="font-mono">{c.iban}</span>],
+    [t("contracts.iban"), c.iban && <span className="break-all font-mono">{c.iban}</span>],
     [t("contracts.amount"), c.amount != null && `${m(Number(c.amount))}${c.interval ? ` · ${t(`contracts.every.${c.interval}`)}` : ""}`],
     [t("contracts.start"), c.startDate && date(c.startDate, df)],
     [t("contracts.end"), c.endDate && date(c.endDate, df)],
@@ -107,11 +107,11 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
             <CardTitle className="text-base">{t("contracts.data")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <dl className="grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1.5 text-sm">
+            <dl className="grid grid-cols-[minmax(6rem,10rem)_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
               {facts.filter(([, v]) => v).map(([k, v]) => (
                 <div key={k} className="contents">
                   <dt className="text-muted-foreground">{k}</dt>
-                  <dd>{v}</dd>
+                  <dd className="break-words">{v}</dd>
                 </div>
               ))}
             </dl>
@@ -140,7 +140,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle className="text-base">{t("contracts.payments")}</CardTitle>
             <Badge variant="secondary">{pays.length}</Badge>
           </CardHeader>
@@ -159,7 +159,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
                 <TableBody>
                   {pays.map((p) => (
                     <TableRow key={p.id}>
-                      <TableCell className="tabular-nums">{date(p.date, df)}</TableCell>
+                      <TableCell className="whitespace-nowrap tabular-nums">{date(p.date, df)}</TableCell>
                       <TableCell className="max-w-80 truncate text-muted-foreground">{p.reference ?? "–"}</TableCell>
                       <TableCell className="text-right tabular-nums">
                         {m(p.amount)}
@@ -187,7 +187,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
                       <span className="tabular-nums text-muted-foreground">{t("contracts.since", { date: date(h.date, df) })}</span>
                       <span className="tabular-nums">
                         {m(h.amount)}
-                        {h.change != null && <span className={h.change > 0 ? "ml-1 text-red-600" : "ml-1 text-emerald-600"}>{h.change > 0 ? "+" : ""}{h.change} %</span>}
+                        {h.change != null && <span className={h.change > 0 ? "ml-1 text-red-600" : "ml-1 text-emerald-600"}>{h.change > 0 ? "+" : ""}{decimal(h.change, locale)} %</span>}
                       </span>
                     </li>
                   ))}
@@ -196,7 +196,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
               <CardTitle className="text-base">{t("documents.title")}</CardTitle>
               <LinkedDocs link={`contract:${c.id}`} count={c._count.documents} preset={{ propertyId: c.property?.id ?? null, category: "VERTRAG" }} />
             </CardHeader>
@@ -235,7 +235,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
       </div>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("notes.title")}</CardTitle>
           {canWrite && <NoteDialog preset={{ propertyId: c.property?.id ?? null, contractId: c.id }} />}
         </CardHeader>

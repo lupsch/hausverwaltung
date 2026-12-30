@@ -17,6 +17,12 @@
     "madeBy": "Built by"
   },
   "common": {
+    "notFound": "Page not found",
+    "errorTitle": "Something went wrong",
+    "retry": "Try again",
+    "home": "Go to home page",
+    "discard": "Discard your changes?",
+    "skipToContent": "Skip to content",
     "saveAnyway": "Save anyway",
     "search": "Search",
     "loading": "Loading…",
@@ -213,6 +219,7 @@
     "tabBank": "Bank",
     "tabLetters": "Letters",
     "tenantEmail": "Contact email (optional)",
+    "sepaCreditorId": "SEPA creditor ID (optional)",
     "tenantEmailPlaceholder": "e.g. info@property-management.com",
     "tabStatements": "Statements",
     "letterhead": "Letterhead"
@@ -559,6 +566,7 @@
     "addNote": "Add note"
   },
   "leases": {
+    "deleteDesc": "This also deletes {charges, plural, one {# charge} other {# charges}}, the deposit, dunning notices and rent adjustments.",
     "overlapUntil": "Overlaps with the lease of {names} ({from} – {to}).",
     "overlapOpen": "Overlaps with the lease of {names} (since {from}, open-ended).",
     "stepsDropped": "{count, plural, one {# pending rent step} other {# pending rent steps}} after the end of the lease will be deleted.",
@@ -1350,6 +1358,9 @@
     "HOCH": "High"
   },
   "documents": {
+    "viewerWarning": "This file is shown by a third-party viewer from mudex.org, which receives the content of the file. Download confidential files instead.",
+    "viewerNote": "Viewer from mudex.org, receives the content of the file",
+    "viewerShow": "Show anyway",
     "pdfPages": "Page thumbnails",
     "pdfPrev": "Previous page",
     "pdfNext": "Next page",
@@ -1625,7 +1636,7 @@
     "send": "Send",
     "view": "View",
     "empty": "No emails in the outbox.",
-    "noSmtp": "No SMTP configured — emails are recorded and marked as sent, but not actually delivered. Enter credentials under Settings.",
+    "noSmtp": "No mail server configured: emails cannot be sent. Enter the credentials in Settings.",
     "template": "Template",
     "templateChoose": "Choose template",
     "placeholderHint": "Placeholders like mieter.name, objekt.name, datum (in double curly braces) are filled per recipient.",
@@ -3481,5 +3492,23 @@
     "registeredAt": "registered",
     "deletedAt": "deleted",
     "none": "No entries."
+  },
+  "csv": {
+    "leaseEnd": "Lease end",
+    "daysOpen": "Days overdue",
+    "lastDunning": "Last reminder",
+    "lastMeasure": "Last measure",
+    "minutes": "Time (minutes)",
+    "sizeKb": "Size (KB)",
+    "invoiceNo": "Invoice number",
+    "invoiceAmount": "Invoice amount",
+    "s35aAmount": "Amount § 35a",
+    "fullAmount": "Full amount",
+    "pages": "Pages",
+    "statusNote": "Note",
+    "removedAt": "Removed on",
+    "prepaymentFrom": "New prepayment from",
+    "plannedFor": "Scheduled for",
+    "error": "Error"
   }
 }

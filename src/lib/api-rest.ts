@@ -1,5 +1,5 @@
 import { authenticateBearer, unauthorized, type ApiPrincipal } from "@/lib/api-auth";
-import { ApiWriteError } from "@/lib/api-error";
+import { toApiError } from "@/lib/api-error";
 import { readList } from "@/lib/api-read";
 
 /** Query-Parameter als Objekt; mehrfach angegebene als Liste. */
@@ -15,7 +15,8 @@ export async function withToken(req: Request, run: (p: ApiPrincipal) => Promise<
   try {
     return await run(p);
   } catch (e) {
-    if (e instanceof ApiWriteError) return Response.json({ error: e.message }, { status: e.status });
+    const known = toApiError(e);
+    if (known) return Response.json({ error: known.message }, { status: known.status });
     throw e;
   }
 }

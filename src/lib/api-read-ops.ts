@@ -30,6 +30,8 @@ export async function readStatement(tenantId: string, propertyId: string, year: 
     // null = live berechnet, sonst der eingefrorene Stand
     run: run ? { id: run.id, active: run.active, finalizedAt: run.finalizedAt } : null,
     totalUmlage: st.totalUmlage,
+    // Rest beim Vermieter: Leerstand und nicht umgelegte Anteile
+    notAllocated: Math.round((st.totalUmlage - st.units.reduce((s, u) => s + u.allocated, 0)) * 100) / 100,
     costs: st.costs.map((c) => ({ id: c.id, type: c.type, account: c.account, amount: c.amount, method: c.method, umlagefaehig: c.umlagefaehig })),
     units: st.units.map((u) => {
       const l = lines.get(u.key), s = l && states?.get(l.id);

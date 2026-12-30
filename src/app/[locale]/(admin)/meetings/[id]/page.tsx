@@ -69,7 +69,7 @@ export default async function MeetingDetailPage({ params }: { params: Promise<{ 
 
       {/* Tagesordnung */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("meetings.agenda")}</CardTitle>
           <AgendaDialog meetingId={meeting.id} />
         </CardHeader>
@@ -99,7 +99,7 @@ export default async function MeetingDetailPage({ params }: { params: Promise<{ 
 
       {/* Beschlüsse */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("meetings.resolutions")}</CardTitle>
           <ResolutionDialog
             propertyId={meeting.propertyId}

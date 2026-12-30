@@ -35,11 +35,14 @@ export function DunningDialog({
   renterName,
   hasEmail,
   providers = [],
+  from,
 }: {
   chargeId?: string;
   leaseId?: string; // statt chargeId: ein Schreiben über alles Überfällige des Vertrags
   renterName: string;
   hasEmail: boolean;
+  /** nächste Stufe erst ab diesem Tag möglich (Mindestabstand): Datum statt Knopf */
+  from?: string;
   providers?: ProviderInfo[]; // eingerichtete Briefanbieter → „Per Brief senden“ (#78)
 }) {
   const t = useTranslations("finances");
@@ -118,6 +121,9 @@ export function DunningDialog({
       onOpenChange(false);
       router.refresh();
     });
+
+  // Offener Dialog bleibt: Nach dem Drucken ist die Stufe gesetzt, Mail und Brief gehören noch zum selben Schreiben
+  if (from && !open) return <span className="text-xs whitespace-nowrap text-muted-foreground" data-testid="dun-from">{tRoot("dunningView.stepFrom", { date: from })}</span>;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

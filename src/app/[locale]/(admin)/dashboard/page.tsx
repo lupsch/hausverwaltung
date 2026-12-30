@@ -131,9 +131,9 @@ export default async function DashboardPage() {
   let overdueCount = 0;
   for (const c of charges) {
     const open = chargeOpen(c);
-    if (open > 0.001) {
-      totalOpen += open;
-      if (c.dueDate < now) overdueCount++;
+    if (open > 0.001 && c.dueDate < now) {
+      totalOpen += open; // nur Fälliges
+      overdueCount++;
     }
   }
   const dueMaintenance = maintenance.length;
@@ -224,7 +224,7 @@ export default async function DashboardPage() {
     const st = stats[k];
     const body = (
       <Card key={k} className={st.href ? "h-full transition-colors hover:bg-muted/40" : "h-full"} data-testid={`dash-${k}`}>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">{tileLabels[k]}</CardTitle>
           <st.icon className="size-4 text-muted-foreground" />
         </CardHeader>
@@ -263,7 +263,7 @@ export default async function DashboardPage() {
     if (k === "tasks")
       return (
         <Card key={k} data-testid="dash-tasks">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle className="text-base">{t("dashboard.tasks")}</CardTitle>
             <div className="flex items-center gap-2">
               <ReminderButton />

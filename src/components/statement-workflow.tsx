@@ -2,10 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Lock, LockOpen, ListChecks } from "lucide-react";
 import type { ActionState } from "@/lib/schemas";
+import { intlLocale } from "@/lib/format";
 import {
   adjustStatementPrepayment,
   finalizeStatement,
@@ -98,6 +99,8 @@ export function StatementLineDialog({ info }: { info: StatementLineInfo }) {
   const credit = useSubmit(settleStatementCredit, t("saved"));
   const prepay = useSubmit(adjustStatementPrepayment, t("prepaymentApplied"));
   const p = info.prepayment;
+  const locale = useLocale();
+  const eur = (n: number) => n.toLocaleString(intlLocale(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
     <Dialog>
@@ -188,7 +191,7 @@ export function StatementLineDialog({ info }: { info: StatementLineInfo }) {
             <input type="hidden" name="lineId" value={info.lineId} />
             <p className="text-sm font-medium">{t("prepayment")}</p>
             <p className="text-xs text-muted-foreground">
-              {t("prepaymentCurrent", { amount: p.current.total.toFixed(2) })} · {t("prepaymentProposal", { amount: p.proposal.total.toFixed(2) })}
+              {t("prepaymentCurrent", { amount: eur(p.current.total) })} · {t("prepaymentProposal", { amount: eur(p.proposal.total) })}
             </p>
             {p.applied && <p className="text-xs text-emerald-700 dark:text-emerald-400">{p.applied}</p>}
             <div className="grid grid-cols-3 gap-2">

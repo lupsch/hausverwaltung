@@ -17,6 +17,12 @@
     "madeBy": "Desenvolvido por"
   },
   "common": {
+    "notFound": "Página não encontrada",
+    "errorTitle": "Algo deu errado",
+    "retry": "Tentar novamente",
+    "home": "Ir para a página inicial",
+    "discard": "Descartar as alterações?",
+    "skipToContent": "Ir para o conteúdo",
     "saveAnyway": "Salvar mesmo assim",
     "search": "Pesquisar",
     "loading": "Carregando…",
@@ -213,6 +219,7 @@
     "tabBank": "Banco",
     "tabLetters": "Cartas",
     "tenantEmail": "E-mail de contato (opcional)",
+    "sepaCreditorId": "ID de credor SEPA (opcional)",
     "tenantEmailPlaceholder": "ex.: contato@administradora.com.br",
     "tabStatements": "Prestação de contas",
     "letterhead": "Cabeçalho da carta"
@@ -559,6 +566,7 @@
     "addNote": "Adicionar nota"
   },
   "leases": {
+    "deleteDesc": "Também serão excluídos {charges, plural, one {# cobrança} other {# cobranças}}, a caução, os avisos de cobrança e os reajustes.",
     "overlapUntil": "Sobrepõe-se ao contrato de {names} ({from} – {to}).",
     "overlapOpen": "Sobrepõe-se ao contrato de {names} (desde {from}, sem prazo).",
     "stepsDropped": "{count, plural, one {# reajuste pendente após o fim do contrato será excluído} other {# reajustes pendentes após o fim do contrato serão excluídos}}.",
@@ -1350,6 +1358,9 @@
     "HOCH": "Alta"
   },
   "documents": {
+    "viewerWarning": "Este arquivo é exibido por um visualizador externo de mudex.org, que recebe o conteúdo do arquivo. Para arquivos confidenciais, prefira baixar.",
+    "viewerNote": "Visualizador de mudex.org, recebe o conteúdo do arquivo",
+    "viewerShow": "Exibir mesmo assim",
     "pdfPages": "Miniaturas",
     "pdfPrev": "Página anterior",
     "pdfNext": "Próxima página",
@@ -1625,7 +1636,7 @@
     "send": "Enviar",
     "view": "Visualizar",
     "empty": "Nenhum e-mail na caixa de saída.",
-    "noSmtp": "Nenhum SMTP configurado — os e-mails são registrados como enviados, mas não são entregues. Informe as credenciais em Configurações.",
+    "noSmtp": "Nenhum servidor de e-mail configurado: não é possível enviar e-mails. Informe os dados em Configurações.",
     "template": "Modelo",
     "templateChoose": "Escolher modelo",
     "placeholderHint": "Marcadores como mieter.name, objekt.name e datum (entre chaves duplas) são preenchidos para cada destinatário.",
@@ -3481,5 +3492,23 @@
     "registeredAt": "registrado",
     "deletedAt": "cancelado",
     "none": "Sem dados."
+  },
+  "csv": {
+    "leaseEnd": "Fim do contrato",
+    "daysOpen": "Dias em atraso",
+    "lastDunning": "Último aviso",
+    "lastMeasure": "Última medida",
+    "minutes": "Tempo (minutos)",
+    "sizeKb": "Tamanho (KB)",
+    "invoiceNo": "Número da fatura",
+    "invoiceAmount": "Valor da fatura",
+    "s35aAmount": "Valor § 35a",
+    "fullAmount": "Valor total",
+    "pages": "Páginas",
+    "statusNote": "Observação",
+    "removedAt": "Removido em",
+    "prepaymentFrom": "Novo adiantamento a partir de",
+    "plannedFor": "Agendado para",
+    "error": "Erro"
   }
 }

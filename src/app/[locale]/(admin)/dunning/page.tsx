@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { chargeOpen } from "@/lib/charge-open";
-import { arrears } from "@/lib/dunning";
+import { arrears, nextDunningFrom } from "@/lib/dunning";
 import { date, money } from "@/lib/format";
 import { configuredProviders } from "@/server/letters";
 import { DunningDialog } from "@/components/dunning-dialog";
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { DataTable, DataBody, DataRow, SortHead } from "@/components/data-table";
+import { csvDate, csvMoney } from "@/lib/data-table";
 
 // Wer schuldet wie viel seit wann: eine Zeile je Mietvertrag mit allem Überfälligen, Mahnen in einem Schreiben.
 export default async function DunningPage({
@@ -62,6 +63,10 @@ export default async function DunningPage({
     const names = lease?.renters.map((r) => [r.person.firstName, r.person.lastName].filter(Boolean).join(" ")).join(", ") ?? "";
     return [{ key, lease, names, unit: lease?.unit.label ?? list[0].description ?? t("common.none"), property: lease?.unit.building.property, due }];
   });
+  const dunFrom = (last: Date | null) => {
+    const from = nextDunningFrom(last, now);
+    return from ? date(from, df) : undefined;
+  };
   const manyProperties = propertyCount > 1;
   const cols = manyProperties ? 7 : 6;
 
@@ -94,7 +99,7 @@ export default async function DunningPage({
           {rows.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">{t("dunning.empty")}</p>
           ) : (
-            <DataTable csvName={t("dunning.title")} defaultSort="debt:desc">
+            <DataTable csvName={t("dunning.title")} csvColumns={[t("dunning.property"), t("units.building"), t("leases.unit"), t("dunning.tenant"), t("csv.leaseEnd"), t("dunning.since"), t("csv.daysOpen"), t("dunning.items"), t("finances.dunLevel"), t("csv.lastDunning"), t("dunning.debt")]} defaultSort="debt:desc">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -113,6 +118,10 @@ export default async function DunningPage({
                       key={key || "none"}
                       sort={{ tenant: `${unit} ${names}`, property: property?.name ?? null, since: due.since.getTime(), items: due.items.length, level: due.level, debt: due.sum }}
                       search={`${unit} ${names} ${property?.name ?? ""}`}
+                      csv={[
+                        property?.name ?? "", lease?.unit.building.name ?? "", unit, names, csvDate(lease?.endDate), csvDate(due.since), String(due.days),
+                        String(due.items.length), due.level ? String(due.level) : "", csvDate(due.last), csvMoney(due.sum, locale),
+                      ]}
                     >
                       <TableCell className="whitespace-normal">
                         {lease ? (
@@ -145,7 +154,7 @@ export default async function DunningPage({
                                 <Printer className="size-4" />
                               </Button>
                             )}
-                            {due.level < 3 && <DunningDialog leaseId={lease.id} renterName={names} hasEmail={!!lease.renters[0]?.person.email} providers={providers} />}
+                            {due.level < 3 && <DunningDialog leaseId={lease.id} renterName={names} hasEmail={!!lease.renters[0]?.person.email} providers={providers} from={dunFrom(due.last)} />}
                           </div>
                         )}
                       </TableCell>

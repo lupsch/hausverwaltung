@@ -69,7 +69,7 @@ export default async function PropertyKeysPage({ params, searchParams }: { param
       <PropertyNav propertyId={id} active="keys" />
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("propertyNav.keys")}</CardTitle>
           {canWrite && <KeyDialog propertyId={id} />}
         </CardHeader>

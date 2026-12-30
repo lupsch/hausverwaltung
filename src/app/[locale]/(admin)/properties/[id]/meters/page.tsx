@@ -108,7 +108,7 @@ export default async function PropertyMetersPage({
             <p className="p-6 text-sm text-muted-foreground">{t("meters.empty")}</p>
           ) : (
             <DataTable csvName={t("meters.title")} defaultSort="unit:asc" filters={[{ col: "type", label: t("fields.meterType"), options: [...new Set(meters.map((x) => x.type))].map((k) => ({ value: k, label: t(`meterType.${k}`) })) }, ...(places.length ? [{ col: "location", label: t("meters.location"), options: places.map((p) => ({ value: p, label: p })) }] : [])]}
-              csvColumns={[t("leases.unit"), t("units.building"), t("meters.location"), t("fields.meterType"), t("fields.serialNo"), t("meters.tags"), t("meters.calibratedUntil"), t("fields.date"), t("fields.value"), t("meters.consumption"), t("meters.reason")]}>
+              csvColumns={[t("leases.unit"), t("units.building"), t("meters.location"), t("fields.meterType"), t("fields.serialNo"), t("meters.tags"), t("meters.radioId"), t("meters.marketLocationId"), t("csv.removedAt"), t("meters.calibratedUntil"), t("fields.date"), t("fields.value"), t("meters.consumption"), t("meters.reason")]}>
 <Table>
               <TableHeader>
                 <TableRow>
@@ -127,7 +127,7 @@ export default async function PropertyMetersPage({
                   return (
                     <DataRow key={m.id} sort={{ unit: m.unit ? unitSortKey(m.unit.building.name, m.unit.label) : "", type: t(`meterType.${m.type}`), serial: m.serialNo, calib: m.calibratedUntil?.getTime() ?? null, last: last ? last.date.getTime() : null }} search={`${m.unit?.label ?? t("meters.propertyLevel")} ${m.unit?.building.name ?? m.building?.name ?? ""} ${m.location ?? ""} ${t(`meterType.${m.type}`)} ${m.serialNo} ${m.tags.join(" ")} ${m.radioId ?? ""} ${m.marketLocationId ?? ""}`} filter={{ type: m.type, location: m.location?.trim() ?? "" }}
                       csv={[
-                        m.unit?.label ?? t("meters.propertyLevel"), m.unit?.building.name ?? m.building?.name ?? "", m.location ?? "", t(`meterType.${m.type}`), m.serialNo, m.tags.join(", "),
+                        m.unit?.label ?? t("meters.propertyLevel"), m.unit?.building.name ?? m.building?.name ?? "", m.location ?? "", t(`meterType.${m.type}`), m.serialNo, m.tags.join(", "), m.radioId ?? "", m.marketLocationId ?? "", csvDate(m.removedAt),
                         csvDate(m.calibratedUntil), csvDate(last?.date), last ? csvNumber(Number(last.value), locale) : "", csvNumber(cons?.amount, locale), last?.reason ? t(`readingReason.${last.reason}`) : "",
                       ]}>
                       <TableCell>

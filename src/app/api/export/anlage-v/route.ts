@@ -1,3 +1,4 @@
+import { yearParam } from "@/lib/period-param";
 import { costTypeLabels } from "@/server/cost-type-label";
 import { getTranslations } from "next-intl/server";
 import { auth } from "@/auth";
@@ -14,7 +15,7 @@ export async function GET(req: Request) {
   if (!roleAllows(session.user.role, ["VERWALTER", "BUCHHALTUNG"])) return new Response("Forbidden", { status: 403 });
 
   const q = new URL(req.url).searchParams;
-  const year = Number(q.get("year")) || new Date().getFullYear() - 1;
+  const year = yearParam(q.get("year"), new Date().getFullYear() - 1);
   const tenantId = await actingTenantId(session.user);
   const data = await computeAnlageV(tenantId, q.get("propertyId") ?? "", year);
   if (!data) return new Response("Not found", { status: 404 });

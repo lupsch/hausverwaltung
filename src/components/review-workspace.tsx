@@ -642,7 +642,7 @@ function RentForm({ s, formRef, run, pending, foot, locale, currency }: {
     return (
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
-          <thead>
+          <thead className="max-sm:hidden">
             <tr className="border-b text-left text-muted-foreground">
               <th className="px-3 py-2 font-normal">{t("review.month")}</th>
               {cols.map((c) => <th key={c.key} className="px-3 py-2 text-right font-normal">{c.label}</th>)}
@@ -652,13 +652,14 @@ function RentForm({ s, formRef, run, pending, foot, locale, currency }: {
             {list.map((mo) => {
               const rows = l.rows.filter((r) => r.month === mo);
               return (
-                <tr key={mo} className="border-b last:border-0" data-testid={tid(`rent-${mo}`)}>
-                  <td className="whitespace-nowrap px-3 py-2">
+                <tr key={mo} className="border-b last:border-0 max-sm:block max-sm:py-1" data-testid={tid(`rent-${mo}`)}>
+                  <td className="whitespace-nowrap px-3 py-2 max-sm:block max-sm:pb-0">
                     {monthName(mo)}
                     {rows.some((r) => r.isNew) && <span className="ml-2 text-xs text-muted-foreground">{t("review.new")}</span>}
                   </td>
                   {cols.map((c) => (
-                    <td key={c.key} className="px-3 py-1.5">
+                    <td key={c.key} className="px-3 py-1.5 max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-2">
+                      <span className="text-muted-foreground sm:hidden">{c.label}</span>
                       {rows.filter((r) => (c.key === "*" ? r.type !== "MIETE" && r.type !== "NEBENKOSTEN" : r.type === c.key)).map((r) => (
                         <div key={r.id} className="flex items-center justify-end gap-2">
                           <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">{t("review.of", { amount: m(r.open) })}</span>
@@ -752,7 +753,7 @@ function RentForm({ s, formRef, run, pending, foot, locale, currency }: {
                   setExtra([...extra, id]);
                   setVals({ ...vals, ...fill(id, "auto", Math.max(0, rest)) });
                 }}
-                className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm dark:bg-input/30" data-testid="rent-add-lease"
+                className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm dark:bg-input/30" aria-label={t("review.addLease")} data-testid="rent-add-lease"
               >
                 <option value="">{t("review.addLease")}</option>
                 {others.map((l) => <option key={l.id} value={l.id}>{[l.label, l.who].filter(Boolean).join(" · ")}</option>)}

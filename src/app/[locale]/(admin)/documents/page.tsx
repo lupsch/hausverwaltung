@@ -1,4 +1,4 @@
-import { sortOptions } from "@/lib/data-table";
+import { csvDate, csvMoney, csvNumber, sortOptions } from "@/lib/data-table";
 import { matchesLedgerCurrency } from "@/lib/currency";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { Download, FileText, Mail } from "lucide-react";
@@ -110,7 +110,7 @@ export default async function DocumentsPage({
       <form className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
           <label className="text-xs text-muted-foreground">{t("common.search")}</label>
-          <input
+          <input aria-label={t("common.search")}
             name="q"
             defaultValue={q}
             placeholder={t("documents.searchPlaceholder")}
@@ -119,7 +119,7 @@ export default async function DocumentsPage({
         </div>
         <div className="space-y-1">
           <label className="text-xs text-muted-foreground">{t("documents.category")}</label>
-          <select name="cat" defaultValue={cat} className="flex h-9 rounded-lg border border-input bg-transparent px-3 text-sm dark:bg-input/30">
+          <select name="cat" aria-label={t("documents.category")} defaultValue={cat} className="flex h-9 rounded-lg border border-input bg-transparent px-3 text-sm dark:bg-input/30">
             <option value="">{t("common.all")}</option>
             {sortOptions(CATS.map((c) => ({ value: c, label: t(`documentCategory.${c}`) }))).map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
@@ -128,7 +128,7 @@ export default async function DocumentsPage({
         </div>
         <div className="space-y-1">
           <label className="text-xs text-muted-foreground">{t("documents.property")}</label>
-          <select name="prop" defaultValue={propId} className="flex h-9 rounded-lg border border-input bg-transparent px-3 text-sm dark:bg-input/30">
+          <select name="prop" aria-label={t("documents.property")} defaultValue={propId} className="flex h-9 rounded-lg border border-input bg-transparent px-3 text-sm dark:bg-input/30">
             <option value="">{t("common.all")}</option>
             {propertyOpts.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
@@ -137,7 +137,7 @@ export default async function DocumentsPage({
         </div>
         <div className="space-y-1">
           <label className="text-xs text-muted-foreground">{t("documents.unit")}</label>
-          <select name="unit" defaultValue={unitId} className="flex h-9 rounded-lg border border-input bg-transparent px-3 text-sm dark:bg-input/30">
+          <select name="unit" aria-label={t("documents.unit")} defaultValue={unitId} className="flex h-9 rounded-lg border border-input bg-transparent px-3 text-sm dark:bg-input/30">
             <option value="">{t("common.all")}</option>
             {unitOpts.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
@@ -146,7 +146,7 @@ export default async function DocumentsPage({
         </div>
         <div className="space-y-1">
           <label className="text-xs text-muted-foreground">{t("documents.person")}</label>
-          <select name="person" defaultValue={personId} className="flex h-9 rounded-lg border border-input bg-transparent px-3 text-sm dark:bg-input/30">
+          <select name="person" aria-label={t("documents.person")} defaultValue={personId} className="flex h-9 rounded-lg border border-input bg-transparent px-3 text-sm dark:bg-input/30">
             <option value="">{t("common.all")}</option>
             {personOpts.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
@@ -163,7 +163,7 @@ export default async function DocumentsPage({
           ) : (
             // Suche und Filter laufen hier auf dem Server (Volltext #157); die Tabelle sortiert nur.
             // Präfix "list", weil die Seite den Parameter q selbst nutzt.
-            <DataTable id="list" search={false} csvName={t("documents.title")} defaultSort="date:desc">
+            <DataTable id="list" search={false} csvName={t("documents.title")} csvColumns={[t("fields.name"), t("documents.category"), t("documents.eInvoice"), t("ocr.badge"), t("csv.invoiceNo"), t("csv.invoiceAmount"), t("landRegister.currency"), t("documents.link"), t("documents.person"), t("documents.property"), t("units.building"), t("documents.unit"), t("csv.sizeKb"), t("fields.date")]} defaultSort="date:desc">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -195,6 +195,12 @@ export default async function DocumentsPage({
                         size: d.size,
                         date: d.createdAt.getTime(),
                       }}
+                      csv={[
+                        d.name, t(`documentCategory.${d.category}`), d.eInvoice ? t("common.yes") : "", d.ocrAt ? t("common.yes") : "", d.invoiceNo ?? "",
+                        d.invoiceTotal != null ? csvMoney(Number(d.invoiceTotal), locale) : "", d.invoiceTotal != null ? d.invoiceCurrency ?? currency : "",
+                        linkLabel.get(documentLinkOf(d)) ?? "", d.person ? `${d.person.firstName} ${d.person.lastName}`.trim() : "",
+                        d.property?.name ?? "", d.building?.name ?? "", d.unit?.label ?? "", csvNumber(Math.ceil(d.size / 1024), locale), csvDate(d.createdAt),
+                      ]}
                     >
                       <TableCell className="max-w-[26rem] font-medium">
                         <span className="flex min-w-0 items-center gap-2">

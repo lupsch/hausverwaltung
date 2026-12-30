@@ -197,7 +197,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
               custom: (lease.custom as Record<string, string>) ?? {},
             }}
           />
-          <DeleteButton action={deleteLease} id={lease.id} />
+          <DeleteButton action={deleteLease} id={lease.id} description={t("leases.deleteDesc", { charges: lease.charges.length })} redirectTo="/leases" />
         </div>
       </div>
 
@@ -220,7 +220,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Mieter */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle className="text-base">{t("renter.title")}</CardTitle>
             <RenterDialog leaseId={lease.id} persons={personOpts} />
           </CardHeader>
@@ -319,7 +319,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
 
         {/* Kaution */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle className="text-base">{t("deposit.title")}</CardTitle>
             <DepositDialog
               leaseId={lease.id}
@@ -444,7 +444,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
 
       {/* Miet-Bestandteile */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">
             {t("rentComponent.title")} · {t("leases.warmRent")}: {money(warm, locale, currency)}
           </CardTitle>
@@ -485,7 +485,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
 
       {/* Mietminderung: wirkt auf die monatliche Sollstellung */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("reduction.title")}</CardTitle>
           <ReductionDialog leaseId={lease.id} />
         </CardHeader>
@@ -537,7 +537,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
 
       {/* Interne Notizen zum Mietvertrag (#249) */}
       {tab === "notes" && <Card data-testid="lease-notes">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("notes.title")}</CardTitle>
           {canWrite && <NoteDialog preset={{ leaseId: lease.id }} />}
         </CardHeader>
@@ -548,7 +548,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
 
       {/* Mietvertrag, Nachträge, Übergabeprotokolle direkt am Vertrag (#99) */}
       {tab === "documents" && <Card data-testid="lease-documents">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("documents.title")}</CardTitle>
           <LinkedDocs
             link={`lease:${lease.id}`}

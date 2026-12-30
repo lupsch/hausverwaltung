@@ -1,3 +1,4 @@
+import { yearParam } from "@/lib/period-param";
 import { costTypeLabels } from "@/server/cost-type-label";
 import { getTranslations } from "next-intl/server";
 import { auth } from "@/auth";
@@ -15,7 +16,7 @@ export async function GET(req: Request) {
 
   const q = new URL(req.url).searchParams;
   const tenantId = await actingTenantId(session.user);
-  const year = Number(q.get("year")) || new Date().getFullYear();
+  const year = yearParam(q.get("year"), new Date().getFullYear());
   const property = await prisma.property.findFirst({ where: { id: q.get("propertyId") ?? "", tenantId }, select: { id: true, name: true } });
   if (!property) return new Response("Not found", { status: 404 });
 

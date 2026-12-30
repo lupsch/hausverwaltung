@@ -17,6 +17,12 @@
     "madeBy": "Entwickelt von"
   },
   "common": {
+    "notFound": "Seite nicht gefunden",
+    "errorTitle": "Etwas ist schiefgelaufen",
+    "retry": "Erneut versuchen",
+    "home": "Zur Startseite",
+    "discard": "Eingaben verwerfen?",
+    "skipToContent": "Zum Inhalt",
     "saveAnyway": "Trotzdem speichern",
     "search": "Suchen",
     "loading": "Lädt…",
@@ -213,6 +219,7 @@
     "tabBank": "Bank",
     "tabLetters": "Briefe",
     "tenantEmail": "Kontakt-E-Mail (optional)",
+    "sepaCreditorId": "SEPA-Gläubiger-ID (optional)",
     "tenantEmailPlaceholder": "z. B. info@hausverwaltung.de",
     "tabStatements": "Abrechnung",
     "letterhead": "Briefkopf"
@@ -559,6 +566,7 @@
     "addNote": "Notiz hinzufügen"
   },
   "leases": {
+    "deleteDesc": "Auch {charges, plural, one {# Sollstellung} other {# Sollstellungen}}, Kaution, Mahnungen und Mietanpassungen werden gelöscht.",
     "overlapUntil": "Überschneidet sich mit dem Vertrag von {names} ({from} – {to}).",
     "overlapOpen": "Überschneidet sich mit dem Vertrag von {names} (seit {from}, unbefristet).",
     "stepsDropped": "{count, plural, one {# offene Mietstufe} other {# offene Mietstufen}} nach dem Vertragsende {count, plural, one {wird} other {werden}} gelöscht.",
@@ -1350,6 +1358,9 @@
     "HOCH": "Hoch"
   },
   "documents": {
+    "viewerWarning": "Diese Datei zeigt ein fremder Betrachter von mudex.org an. Er bekommt dabei den Inhalt der Datei. Vertrauliches besser herunterladen.",
+    "viewerNote": "Betrachter von mudex.org, bekommt den Inhalt der Datei",
+    "viewerShow": "Trotzdem anzeigen",
     "pdfPages": "Seitenvorschau",
     "pdfPrev": "Vorherige Seite",
     "pdfNext": "Nächste Seite",
@@ -1625,7 +1636,7 @@
     "send": "Senden",
     "view": "Ansehen",
     "empty": "Keine E-Mails im Postausgang.",
-    "noSmtp": "Kein SMTP konfiguriert — E-Mails werden erfasst und als versendet markiert, aber nicht real zugestellt. Zugangsdaten unter Einstellungen eintragen.",
+    "noSmtp": "Kein Mailserver eingerichtet: E-Mails können nicht versendet werden. Zugangsdaten unter Einstellungen eintragen.",
     "template": "Vorlage",
     "templateChoose": "Vorlage wählen",
     "placeholderHint": "Platzhalter wie mieter.name, objekt.name, datum (in doppelten geschweiften Klammern) werden je Empfänger ersetzt.",
@@ -3481,5 +3492,23 @@
     "registeredAt": "eingetragen",
     "deletedAt": "gelöscht",
     "none": "Keine Angaben."
+  },
+  "csv": {
+    "leaseEnd": "Vertragsende",
+    "daysOpen": "Tage offen",
+    "lastDunning": "Letzte Mahnung",
+    "lastMeasure": "Letzte Maßnahme",
+    "minutes": "Zeit (Minuten)",
+    "sizeKb": "Größe (KB)",
+    "invoiceNo": "Rechnungsnummer",
+    "invoiceAmount": "Rechnungsbetrag",
+    "s35aAmount": "Betrag § 35a",
+    "fullAmount": "Betrag gesamt",
+    "pages": "Seiten",
+    "statusNote": "Hinweis",
+    "removedAt": "Ausgebaut am",
+    "prepaymentFrom": "Neue Vorauszahlung ab",
+    "plannedFor": "Geplant für",
+    "error": "Fehler"
   }
 }

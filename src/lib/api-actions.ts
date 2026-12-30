@@ -3,7 +3,7 @@ import { actAs } from "@/lib/act-as";
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { ApiWriteError } from "@/lib/api-error";
 import { delegateOf, plain, scalarsOf, tenantWhere } from "@/lib/api-model";
-import { parseDecimal } from "@/lib/schemas";
+import { isAmbiguousNumber, parseDecimal } from "@/lib/schemas";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/lib/upload-limit";
 
 // Operationen für REST/MCP, die eine Server Action der Oberfläche ausführen: Parameter beschreiben, prüfen, in
@@ -34,6 +34,7 @@ export const text = (hint = "Text") => param(hint, (v, n) => {
 export const ref = (model: string, hint?: string) => param(hint ?? `ID (${model})`, (v) => [String(v).trim()], model);
 
 export function toNumber(v: unknown, n: string): number {
+  if (isAmbiguousNumber(v)) throw bad(n, `„${v}“ ist mehrdeutig; ohne Tausenderpunkt senden`);
   const x = typeof v === "number" ? v : typeof v === "string" ? parseDecimal(v) : NaN;
   if (!Number.isFinite(x)) throw bad(n, "Zahl erwartet");
   return x;

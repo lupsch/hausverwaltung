@@ -7,6 +7,7 @@ import { getDateLocale } from "@/lib/date-locale";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { contractorSummary } from "@/lib/contractor";
 import { DataBody, DataRow, DataTable, SortHead } from "@/components/data-table";
+import { csvDate, csvMoney } from "@/lib/data-table";
 import { DeleteButton } from "@/components/delete-button";
 import { PhoneLink } from "@/components/phone-link";
 import { ContractorDialog } from "@/components/ticket-dialogs";
@@ -41,7 +42,7 @@ export default async function ContractorsPage() {
           {contractors.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">{t("tickets.noContractors")}</p>
           ) : (
-            <DataTable csvName={t("tickets.contractors")} defaultSort="name:asc">
+            <DataTable csvName={t("tickets.contractors")} csvColumns={[t("contractors.name"), t("tickets.trade"), t("fields.phone"), t("unitFile.measures"), t("contractors.last"), t("csv.lastMeasure"), t("contractors.sum")]} defaultSort="name:asc">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -62,6 +63,7 @@ export default async function ContractorsPage() {
                         key={c.id}
                         sort={{ name: c.name, trade: c.trade, count: d?.count ?? 0, last: d ? +d.last : null, sum: d?.sum ?? 0 }}
                         search={`${c.name} ${c.trade} ${c.phone ?? ""} ${c.email ?? ""} ${c.address ?? ""} ${d?.titles.join(" ") ?? ""}`}
+                        csv={[c.name, c.trade, c.phone ?? "", String(d?.count ?? 0), csvDate(d?.last), d?.titles[0] ?? "", csvMoney(d?.sum, locale)]}
                       >
                         <TableCell className="whitespace-normal font-medium">
                           <Link href={`/contractors/${c.id}`} className="hover:underline" data-testid={`contractor-${c.id}`}>{c.name}</Link>

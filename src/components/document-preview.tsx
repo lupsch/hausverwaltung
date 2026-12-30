@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, ExternalLink, Mail } from "lucide-react";
+import { Download, Eye, ExternalLink, Mail, TriangleAlert } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { mimeOf, nativePreview } from "@/lib/preview-mime";
 import { PdfViewer } from "@/components/pdf-viewer";
@@ -40,9 +40,45 @@ export function PreviewTitle({ doc }: { doc: PreviewDoc }) {
   );
 }
 
+const VIEWER_OK = "havewa_external_viewer";
+
+/** Fremder Betrachter von mudex.org: Er bekommt den Inhalt der Datei, deshalb vorher warnen und erst nach Zustimmung laden. */
+function ExternalViewer({ name, src, download }: { name: string; src: string; download: string }) {
+  const t = useTranslations("documents");
+  const [ok, setOk] = useState(() => typeof window !== "undefined" && localStorage.getItem(VIEWER_OK) === "1");
+  if (ok)
+    return (
+      <>
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="viewer-note"><TriangleAlert className="size-3.5 shrink-0" />{t("viewerNote")}</p>
+        <iframe title={name} src={src} sandbox="allow-scripts allow-downloads" className="min-h-0 w-full flex-1 rounded-md border bg-muted" />
+      </>
+    );
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 rounded-md border bg-muted p-6 text-center" data-testid="viewer-warning">
+      <TriangleAlert className="size-8 text-amber-600" />
+      <p className="max-w-lg text-sm">{t("viewerWarning")}</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button variant="outline" render={<a href={download} />}>
+          <Download className="size-4" />
+          {t("download")}
+        </Button>
+        <Button
+          onClick={() => {
+            localStorage.setItem(VIEWER_OK, "1");
+            setOk(true);
+          }}
+        >
+          <Eye className="size-4" />
+          {t("viewerShow")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Inhalt der Vorschau: PDF im eigenen Betrachter (Seitenvorschau), Rasterbilder direkt, alles andere (Office,
- * Markdown, Audio) über Mudex File-Display in einem iframe auf /viewer (same origin, isolierte Styles).
+ * Markdown, Audio) über Mudex File-Display in einem iframe auf /viewer (abgeschottet, ohne Zugriff auf die Anmeldung).
  */
 export function PreviewBody({ doc }: { doc: PreviewDoc }) {
   const mime = mimeOf(doc.mime, doc.name);
@@ -52,7 +88,7 @@ export function PreviewBody({ doc }: { doc: PreviewDoc }) {
   // eslint-disable-next-line @next/next/no-img-element
   if (native) return <img src={file} alt={doc.name} className="min-h-0 flex-1 rounded-md bg-muted object-contain" />;
   const src = `/api/documents/${doc.id}/viewer?mime=${encodeURIComponent(mime)}&name=${encodeURIComponent(doc.name)}${doc.attachment ? "&src=att" : ""}`;
-  return <iframe title={doc.name} src={src} sandbox="allow-scripts allow-same-origin allow-downloads" className="min-h-0 w-full flex-1 rounded-md border bg-muted" />;
+  return <ExternalViewer name={doc.name} src={src} download={file.replace("?inline=1", "")} />;
 }
 
 export const PREVIEW_DIALOG = "flex h-[94dvh] w-[96vw] max-w-[1400px] flex-col gap-2 p-3 sm:max-w-[1400px]";

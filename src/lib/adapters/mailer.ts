@@ -13,6 +13,8 @@ export interface SmtpConfig {
   secure?: boolean | null;
 }
 
+const NO_MAILER = "Kein Mailserver eingerichtet";
+
 function resolve(cfg?: SmtpConfig) {
   const host = cfg?.host || process.env.SMTP_HOST || "";
   const port = cfg?.port ?? (process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 587);
@@ -64,7 +66,7 @@ export interface OutgoingMail {
 
 /** Versendet eine Mail über den konfigurierten SMTP-Server. Wirft bei Fehler. */
 export async function sendMail(mail: OutgoingMail, cfg?: SmtpConfig): Promise<void> {
-  if (!isMailerConfigured(cfg)) return; // ohne Konfiguration: lokale Queue, kein Versand
+  if (!isMailerConfigured(cfg)) throw new Error(NO_MAILER);
   const { transport, from } = transporter(cfg);
   await transport.sendMail({
     from,
@@ -83,7 +85,7 @@ export async function sendMail(mail: OutgoingMail, cfg?: SmtpConfig): Promise<vo
 
 /** Prüft die SMTP-Verbindung (für den Test-Button in den Einstellungen). */
 export async function verifyMailer(cfg?: SmtpConfig): Promise<void> {
-  if (!isMailerConfigured(cfg)) throw new Error("Kein SMTP-Host konfiguriert");
+  if (!isMailerConfigured(cfg)) throw new Error(NO_MAILER);
   const { transport } = transporter(cfg);
   await transport.verify();
 }

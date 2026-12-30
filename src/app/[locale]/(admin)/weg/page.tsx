@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { DataTable, DataBody, DataRow, SortHead } from "@/components/data-table";
-import { unitSortKey } from "@/lib/data-table";
+import { csvMoney, csvNumber, unitSortKey } from "@/lib/data-table";
 import { OwnerDialog, PlanDialog, ReserveDialog, ReserveTxDialog, SubcommunityDialog } from "@/components/weg-dialogs";
 import { WegObligations, type ObligationSearchParams } from "@/components/weg-obligations";
 import { CostDialog } from "@/components/cost-dialog";
@@ -120,7 +120,7 @@ export default async function WegPage({
 
       {/* MEA-Prüfung */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">
             {t("weg.meaCheck")}
           </CardTitle>
@@ -177,7 +177,7 @@ export default async function WegPage({
 
       {/* Eigentümer & MEA */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">
             {t("weg.owners")} · {t("weg.totalMea")}: {decimal(meaCheck.sum, locale)}
           </CardTitle>
@@ -187,7 +187,7 @@ export default async function WegPage({
           {owners.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">{t("weg.noOwners")}</p>
           ) : (
-            <DataTable id="owners" csvName={t("weg.owners")} defaultSort="unit:asc">
+            <DataTable id="owners" csvName={t("weg.owners")} csvColumns={[t("fields.lastName"), t("fields.firstName"), t("leases.unit"), t("weg.subcommunity"), "MEA", t("weg.share"), t("weg.monthlyHausgeld")]} defaultSort="unit:asc">
 <Table>
               <TableHeader>
                 <TableRow>
@@ -202,7 +202,11 @@ export default async function WegPage({
               </TableHeader>
               <DataBody colSpan={7}>
                 {owners.map((o) => (
-                  <DataRow key={o.id} sort={{ owner: `${o.person.lastName} ${o.person.firstName}`, unit: unitSortKey("", o.unit.label), sub: o.unit.subcommunityId ? subName.get(o.unit.subcommunityId) : null, mea: o.unit.mea == null ? null : Number(o.unit.mea), share: Number(o.share), hausgeld: o.line.hausgeld }} search={`${o.person.firstName} ${o.person.lastName} ${o.unit.label}`}>
+                  <DataRow key={o.id} sort={{ owner: `${o.person.lastName} ${o.person.firstName}`, unit: unitSortKey("", o.unit.label), sub: o.unit.subcommunityId ? subName.get(o.unit.subcommunityId) : null, mea: o.unit.mea == null ? null : Number(o.unit.mea), share: Number(o.share), hausgeld: o.line.hausgeld }} search={`${o.person.firstName} ${o.person.lastName} ${o.unit.label}`}
+                    csv={[
+                      o.person.lastName, o.person.firstName, o.unit.label, (o.unit.subcommunityId && subName.get(o.unit.subcommunityId)) || "",
+                      o.unit.mea == null ? "" : csvNumber(Number(o.unit.mea), locale), csvNumber(Number(o.share), locale), csvMoney(o.line.hausgeld / 12, locale),
+                    ]}>
                     <TableCell className="font-medium">
                       {o.person.firstName} {o.person.lastName}
                     </TableCell>
@@ -272,7 +276,7 @@ export default async function WegPage({
 
       {/* Jahresabrechnung */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">
             {t("weg.annual")} {year} · {t("weg.actualTotal")}: {money(actualTotal, locale, currency)}
           </CardTitle>
@@ -333,7 +337,7 @@ export default async function WegPage({
           {owners.length === 0 || actualTotal === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">{t("weg.noActual")}</p>
           ) : (
-            <DataTable id="actual" csvName={t("weg.title")} defaultSort="unit:asc">
+            <DataTable id="actual" csvName={t("weg.title")} csvColumns={[t("fields.lastName"), t("fields.firstName"), t("leases.unit"), t("statements.allocated"), t("weg.yearlyHausgeld"), t("statements.balance")]} defaultSort="unit:asc">
 <Table>
               <TableHeader>
                 <TableRow>
@@ -346,7 +350,8 @@ export default async function WegPage({
               </TableHeader>
               <DataBody colSpan={5}>
                 {owners.map((o) => (
-                  <DataRow key={o.id} sort={{ owner: `${o.person.lastName} ${o.person.firstName}`, unit: unitSortKey("", o.unit.label), allocated: o.line.allocated, hausgeld: o.line.hausgeld, balance: o.line.balance }} search={`${o.person.firstName} ${o.person.lastName} ${o.unit.label}`}>
+                  <DataRow key={o.id} sort={{ owner: `${o.person.lastName} ${o.person.firstName}`, unit: unitSortKey("", o.unit.label), allocated: o.line.allocated, hausgeld: o.line.hausgeld, balance: o.line.balance }} search={`${o.person.firstName} ${o.person.lastName} ${o.unit.label}`}
+                    csv={[o.person.lastName, o.person.firstName, o.unit.label, csvMoney(o.line.allocated, locale), csvMoney(o.line.hausgeld, locale), csvMoney(o.line.balance, locale)]}>
                     <TableCell className="font-medium">
                       {o.person.firstName} {o.person.lastName}
                     </TableCell>
@@ -361,7 +366,8 @@ export default async function WegPage({
                   </DataRow>
                 ))}
                 {unassigned.map((x) => (
-                  <TableRow key={x.unit.id} className="text-muted-foreground">
+                  <TableRow key={x.unit.id} className="text-muted-foreground"
+                    data-csv-row={JSON.stringify([t("weg.noOwnerUnit"), "", unitById.get(x.unit.id)?.label ?? "", csvMoney(x.allocated, locale), csvMoney(x.hausgeld, locale), ""])}>
                     <TableCell>{t("weg.noOwnerUnit")}</TableCell>
                     <TableCell>{unitById.get(x.unit.id)?.label}</TableCell>
                     <TableCell className="text-right">{money(x.allocated, locale, currency)}</TableCell>
@@ -379,7 +385,7 @@ export default async function WegPage({
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Rücklagen */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle className="text-base">{t("weg.reserves")}</CardTitle>
             <ReserveDialog propertyId={propertyId} subcommunities={subOpts} />
           </CardHeader>

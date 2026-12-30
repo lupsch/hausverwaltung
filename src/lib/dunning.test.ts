@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { arrears, defaultPayUntil, DUNNING_FEE, dunningDocument, dunningLetterBody, lastNotice } from "./dunning";
+import { arrears, defaultPayUntil, DUNNING_FEE, dunningDocument, dunningLetterBody, lastNotice, nextDunningFrom } from "./dunning";
 
 const base = {
   propertyName: "Haus A",
@@ -96,6 +96,12 @@ describe("Mahnung je Mieter", () => {
     const at = (date: string, level: number) => arrears([charge("2026-05-03", 0, [{ level, date: d(date), fee: 0 }])], now)!;
     expect(at("2026-06-15", 1)).toMatchObject({ wait: 9, nextLevel: 2 });
     expect(at("2026-06-01", 3)).toMatchObject({ wait: 0, nextLevel: 3 });
+  });
+
+  it("nennt den Tag, ab dem die nächste Stufe möglich ist", () => {
+    expect(nextDunningFrom(d("2026-06-15"), now)).toEqual(d("2026-06-29"));
+    expect(nextDunningFrom(d("2026-06-01"), now)).toBeNull();
+    expect(nextDunningFrom(null, now)).toBeNull();
   });
 
   it("letztes Schreiben: nur dessen Posten, Gebühr einmal", () => {

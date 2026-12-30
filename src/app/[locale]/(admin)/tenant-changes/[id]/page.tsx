@@ -128,7 +128,7 @@ export default async function TenantChangePage({
   const dl = (label: string, v: React.ReactNode) => (
     <>
       <dt className="text-muted-foreground">{label}</dt>
-      <dd>{v}</dd>
+      <dd className="min-w-0">{v}</dd>
     </>
   );
 
@@ -183,7 +183,7 @@ export default async function TenantChangePage({
 
       <Card>
         <CardContent className="pt-6">
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
+          <dl className="grid grid-cols-[2fr_3fr] gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
             {dl(
               t("tenantChange.oldTenant"),
               c.oldLease ? (
@@ -253,7 +253,7 @@ export default async function TenantChangePage({
 
       {/* Neue Miete (Neuvermietung) */}
       <Card data-testid="new-rent">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("tenantChange.rent.title")}</CardTitle>
           {canWrite && cmp && (
             <NewRentDialog
@@ -332,7 +332,7 @@ export default async function TenantChangePage({
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         {/* Checkliste */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle className="text-base">
               {t("tenantChange.checklist")}
             </CardTitle>
@@ -390,7 +390,7 @@ export default async function TenantChangePage({
                           <Circle className="size-4" />
                         )}
                         <span
-                          className={`flex-1 ${x.done ? "text-muted-foreground line-through" : ""}`}
+                          className={`min-w-0 flex-1 break-words ${x.done ? "text-muted-foreground line-through" : ""}`}
                         >
                           {taskLabel(x, c.unit.label, (k) => t(`tenantChange.item.${k}`))}
                         </span>

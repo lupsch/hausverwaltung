@@ -233,7 +233,7 @@ export function HandoverEditor({
 
       {/* Schlüssel */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">{t("keys")}</CardTitle>
           <Button
             type="button"
@@ -253,9 +253,10 @@ export function HandoverEditor({
           {keys.map((k, i) => (
             <div
               key={i}
-              className="grid grid-cols-[1fr_6rem_5rem_5rem_2.5rem] items-center gap-2"
+              className="grid grid-cols-[1fr_4rem_5.5rem_2.5rem] items-center gap-2 sm:grid-cols-[1fr_6rem_5rem_5rem_2.5rem]"
             >
               <Input
+                className="col-span-4 sm:col-span-1"
                 value={k.kind}
                 onChange={(e) => setKey(i, { kind: e.target.value })}
                 placeholder={t("keyKind")}
@@ -305,7 +306,7 @@ export function HandoverEditor({
       {/* Räume */}
       {rooms.map((room, r) => (
         <Card key={r}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle className="text-base">{room.name}</CardTitle>
             <div className="flex gap-1">
               <Button

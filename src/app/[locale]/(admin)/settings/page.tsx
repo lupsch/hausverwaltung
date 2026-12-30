@@ -85,7 +85,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   const generalContent = (
     <>
-      <TenantNameForm name={tenant?.name ?? ""} email={tenant?.email ?? ""} address={tenant?.address ?? ""} phone={tenant?.phone ?? ""} editable={isAdmin} />
+      <TenantNameForm name={tenant?.name ?? ""} email={tenant?.email ?? ""} address={tenant?.address ?? ""} phone={tenant?.phone ?? ""} creditorId={tenant?.sepaCreditorId ?? ""} editable={isAdmin} />
       {isAdmin && tenant && <CurrencyConfig key={tenant.currency} currency={tenant.currency} />}
       {isAdmin && <DateFormatConfig dateFormat={tenant?.dateFormat ?? null} />}
       {isAdmin && tenant && <BrandingConfig brandColor={tenant.brandColor} hasLogo={!!tenant.logoKey} />}
@@ -95,7 +95,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   const usersContent = (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <div>
           <CardTitle className="text-base">{t("settings.users")}</CardTitle>
           {canManage && <p className="mt-1 text-xs text-muted-foreground">{t("settings.usersHint")}</p>}
@@ -171,7 +171,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         />
       )}
       <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <div>
           <CardTitle className="text-base">{t("customFields.title")}</CardTitle>
           <p className="mt-1 text-xs text-muted-foreground">{t("customFields.subtitle")}</p>

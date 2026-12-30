@@ -324,7 +324,7 @@ async function AssetFile({ scope, tenantId, canWrite, fmt }: FileProps & { scope
         </Fold>
         <Fold id={`${isUnit ? "unit" : "house"}-documents`}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle className="flex items-center gap-2 text-base">
               <FileText className="size-4" />
               {t("unitFile.documents")}
@@ -419,7 +419,7 @@ async function FeaturesCard({
   const house = "propertyId" in scope;
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <CardTitle className="flex items-center gap-2 text-base">
           <ListChecks className="size-4" />
           {t("unitFile.features")}
@@ -601,7 +601,7 @@ async function MeasuresCard({
   const tl = timeline(measures);
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <CardTitle className="flex items-center gap-2 text-base">
           <Hammer className="size-4" />
           {t("unitFile.measures")}
@@ -1064,7 +1064,7 @@ async function PhotosCard({
   );
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <CardTitle className="flex items-center gap-2 text-base">
           <Camera className="size-4" />
           {t("unitFile.photos")}

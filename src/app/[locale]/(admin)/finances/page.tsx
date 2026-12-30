@@ -40,7 +40,9 @@ import {
 import { ExpenseRulesCard } from "@/components/expense-rules";
 import { DeleteButton } from "@/components/delete-button";
 import { DunningDialog } from "@/components/dunning-dialog";
+import { nextDunningFrom } from "@/lib/dunning";
 import { configuredProviders } from "@/server/letters";
+import { sepaMissing } from "@/server/sepa";
 import { PaymentEditDialog } from "@/components/payment-dialog-edit";
 import { AssignDetail } from "@/components/assign-detail";
 import { PaymentSheet } from "@/components/payment-sheet";
@@ -121,6 +123,7 @@ export default async function FinancesPage({
   const currency = await getTenantCurrency(user.tenantId);
   const df = await getDateLocale(locale);
   const tenantId = user.tenantId;
+  const sepaReady = (await sepaMissing(tenantId)) === null; // ohne Gläubiger-ID und Konto nimmt keine Bank die Datei an
   const payWhere = { tenantId, ...txnWhere(txnFilter), ...assignWhere(txnFilter.zu, txnFilter.nk) };
   const letterProviders = await configuredProviders(tenantId); // Mahnung per Brief (#78)
   // Vorschlag im Sollstellungslauf: Monat nach der letzten Miet-Sollstellung
@@ -132,7 +135,7 @@ export default async function FinancesPage({
       where: { tenantId },
       include: {
         payments: { select: { amount: true } },
-        dunnings: { select: { level: true } },
+        dunnings: { select: { level: true, date: true } },
         lease: { include: { unit: { include: { building: { include: { property: true } } } }, renters: { include: { person: true } } } },
       },
       orderBy: [{ dueDate: "desc" }],
@@ -216,7 +219,8 @@ export default async function FinancesPage({
     else if (c.dueDate < now) status = "OVERDUE";
     else status = paid > 0 ? "PARTIAL" : "OPEN";
     const dunLevel = c.dunnings.reduce((m, d) => Math.max(m, d.level), 0);
-    return { c, paid, open, status, dunLevel };
+    const dunFrom = nextDunningFrom(c.dunnings.reduce<Date | null>((m, d) => (!m || d.date > m ? d.date : m), null));
+    return { c, paid, open, status, dunLevel, dunFrom };
   });
   const totalOpen = rows.reduce((a, r) => a + Math.max(0, r.open), 0);
   const STATUSES = ["OPEN", "PARTIAL", "PAID", "OVERDUE", "WAIVED"];
@@ -365,13 +369,13 @@ export default async function FinancesPage({
           }))).map((i) => i.id)}
           totals={monthTotals(rows.map((r) => ({ key: r.c.leaseId ?? "", month: r.c.period.toISOString().slice(0, 7), type: r.c.type, due: Number(r.c.amount), paid: r.paid })))}
           waived={rows.filter((r) => r.status === "WAIVED").length} canWrite={canWrite}
-          locale={locale} currency={currency} df={df}
+          locale={locale} currency={currency}
         />
       )}
       {tab === "charges" && !grouped && (
         <>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="flex items-center gap-3 text-base">
             {t("finances.openItems")}
             <Button size="sm" variant="ghost" render={<Link href="/finances?tab=charges" />} data-testid="open-by-lease">{t("finances.byLease")}</Button>
@@ -441,7 +445,7 @@ export default async function FinancesPage({
                 </TableRow>
               </TableHeader>
               <DataBody colSpan={8}>
-                {pagedRows.map(({ c, paid, open, status, dunLevel }) => (
+                {pagedRows.map(({ c, paid, open, status, dunLevel, dunFrom }) => (
                   <DataRow key={c.id} sort={{}}>
                     <TableCell>{date(c.period, df)}</TableCell>
                     <TableCell>
@@ -496,6 +500,7 @@ export default async function FinancesPage({
                             }
                             hasEmail={!!c.lease?.renters[0]?.person.email}
                             providers={letterProviders}
+                            from={dunFrom ? date(dunFrom, df) : undefined}
                           />
                         )}
                         {dunLevel > 0 && (
@@ -589,7 +594,7 @@ export default async function FinancesPage({
             {txnFilter.dir && <input type="hidden" name="dir" value={txnFilter.dir} />}
             {txnFilter.flag && <input type="hidden" name="flag" value={txnFilter.flag} />}
             {txnFilter.zu === "none" && <input type="hidden" name="zu" value="none" />}
-            <input name="q" defaultValue={txnFilter.q} placeholder={t("finances.txnSearch")} className={cn(filterCls, "w-56")} data-testid="txn-search" />
+            <input name="q" aria-label={t("common.search")} defaultValue={txnFilter.q} placeholder={t("finances.txnSearch")} className={cn(filterCls, "w-56")} data-testid="txn-search" />
             <Button type="submit" size="sm" variant="outline">{t("common.search")}</Button>
             <MoreFilters label={t("finances.moreFilters")} active={advanced}>
               {manyAccounts && (
@@ -890,7 +895,7 @@ export default async function FinancesPage({
       {tab === "mandates" && (
         <>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle className="text-base">{t("finances.mandates")}</CardTitle>
             <MandateDialog persons={personOpts} />
           </CardHeader>
@@ -926,19 +931,23 @@ export default async function FinancesPage({
             <CamtDialog accounts={accountOpts} />
             {supportsEuroExports(currency) ? (
               <>
-                <Button size="sm" variant="outline" render={<a href="/api/export/datev" />}>
+                <Button size="sm" variant="outline" render={<a href="/api/export/datev" download />}>
                   <Download className="size-4" />
                   {t("finances.datevExport")}
                 </Button>
-                <Button size="sm" variant="outline" render={<a href="/api/export/sepa" />}>
-                  <Download className="size-4" />
-                  {t("finances.sepaExport")}
-                </Button>
+                {sepaReady && (
+                  // ohne download: meldet statt der Datei, wenn nichts fällig ist
+                  // eslint-disable-next-line @next/next/no-html-link-for-pages
+                  <Button size="sm" variant="outline" render={<a href="/api/export/sepa" />}>
+                    <Download className="size-4" />
+                    {t("finances.sepaExport")}
+                  </Button>
+                )}
               </>
             ) : (
               <p className="basis-full text-sm text-muted-foreground">{t("finances.eurExportsUnavailable")}</p>
             )}
-            <Button size="sm" variant="outline" render={<a href="/api/export/openitems" />}>
+            <Button size="sm" variant="outline" render={<a href="/api/export/openitems" download />}>
               <Download className="size-4" />
               {t("finances.openItemsCsv")}
             </Button>

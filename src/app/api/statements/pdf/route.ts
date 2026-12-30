@@ -1,3 +1,4 @@
+import { yearParam } from "@/lib/period-param";
 import { auth } from "@/auth";
 import { actingTenantId } from "@/lib/acting-tenant";
 import { roleAllows } from "@/lib/rbac";
@@ -12,7 +13,7 @@ export async function GET(req: Request) {
 
   const q = new URL(req.url).searchParams;
   const propertyId = q.get("propertyId") ?? "";
-  const year = Number(q.get("year")) || new Date().getFullYear();
+  const year = yearParam(q.get("year"), new Date().getFullYear());
   const tenantId = await actingTenantId(session.user);
   const res = await statementPdfFor(tenantId, propertyId, year, q.get("key") ?? undefined, q.get("run") ?? undefined);
   if (!res) return new Response("Not found", { status: 404 });

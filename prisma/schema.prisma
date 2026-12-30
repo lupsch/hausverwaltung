@@ -192,8 +192,10 @@ model Tenant {
   logoKey    String?
 
   // Datumsformat unabhängig von der UI-Sprache ("de-DE" | "en-GB" | "en-US" | "iso")
-  dateFormat String?
-  currency   Currency @default(EUR)
+  dateFormat     String?
+  currency       Currency @default(EUR)
+  // Gläubiger-Identifikationsnummer für die SEPA-Lastschriftdatei
+  sepaCreditorId String?
 
   // HeizkostenV: Standard-Verbrauchsanteil in % (50–100, Rest nach Fläche).
   // null → 70 %. Je Kostenposition überschreibbar (CostEntry.consumptionSharePct).

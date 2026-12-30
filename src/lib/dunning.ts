@@ -115,6 +115,12 @@ const DAY = 86_400_000;
 /** Mindestabstand zwischen zwei Mahnstufen in Tagen. */
 export const DUNNING_MIN_DAYS = 14;
 
+/** Ab wann die nächste Stufe möglich ist; null = sofort (noch keine Mahnung oder Mindestabstand vorbei). */
+export function nextDunningFrom(last: Date | null | undefined, now = new Date()): Date | null {
+  const from = last ? new Date(last.getTime() + DUNNING_MIN_DAYS * DAY) : null;
+  return from && from > now ? from : null;
+}
+
 interface ArrearsCharge {
   amount: number;
   paid: number;

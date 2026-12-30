@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/audit";
 import type { SessionUser } from "@/lib/rbac";
-import { sendMail, isMailerConfigured, smtpFromAddress, type MailAttachment, type SmtpConfig } from "@/lib/adapters/mailer";
+import { sendMail, smtpFromAddress, type MailAttachment, type SmtpConfig } from "@/lib/adapters/mailer";
 import { readFile } from "@/lib/storage";
 import { messageIdFor, refIds } from "@/lib/inbound";
 import { setLetterStatus, submitLetter, type LetterOptions, type LetterProvider } from "@/server/letters";
@@ -99,7 +99,7 @@ export async function deliverEmail(tenantId: string, id: string, actor?: Session
       where: { id: msg.id },
       data: { status: "GESENDET", sentAt: new Date(), scheduledAt: null, error: null, sentById: actor?.id ?? msg.sentById, messageId },
     });
-    if (actor) await audit(actor, "UPDATE", "EmailMessage", msg.id, isMailerConfigured(cfg) ? "gesendet" : "in Postausgang gestellt (kein SMTP)");
+    if (actor) await audit(actor, "UPDATE", "EmailMessage", msg.id, "gesendet");
     return null;
   } catch (e) {
     await prisma.emailMessage.update({ where: { id: msg.id }, data: { status: "FEHLER", scheduledAt: null, error: errMsg(e) || "Versand fehlgeschlagen" } });

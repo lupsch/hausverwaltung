@@ -1,7 +1,7 @@
 import "server-only";
 import type { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { personSchema, propertySchema, unitSchema } from "@/lib/schemas";
+import { isAmbiguousNumber, personSchema, propertySchema, unitSchema } from "@/lib/schemas";
 import { normalizeEnum, PROPERTY_TYPE_MAP, MANAGEMENT_MAP, UNIT_TYPE_MAP } from "@/lib/import-columns";
 import { recordReading } from "@/lib/meter-readings";
 import { parseSalutation } from "@/lib/greeting";
@@ -114,6 +114,10 @@ export async function runUnitImport(rows: string[][], cols: Cols, tenantId: stri
     const parsed = unitRowSchema.safeParse({ ...raw, type: normalizeEnum(at(r, cols.type), UNIT_TYPE_MAP, "WOHNUNG") });
     if (!parsed.success) {
       issues.push(issueOf(i + 1, parsed.error, raw));
+      continue;
+    }
+    if (isAmbiguousNumber(raw.area)) {
+      issues.push({ row: i + 1, code: "invalid", field: "area", value: raw.area });
       continue;
     }
     const bldName = (at(r, cols.building) || "").trim() || opts.defaultBuilding;

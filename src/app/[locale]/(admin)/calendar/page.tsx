@@ -1,3 +1,4 @@
+import { monthParam, yearParam } from "@/lib/period-param";
 import { DocumentPreview } from "@/components/document-preview";
 import { getTranslations, getLocale } from "next-intl/server";
 import { ChevronLeft, ChevronRight, CalendarDays, FileText, User } from "lucide-react";
@@ -42,8 +43,8 @@ export default async function CalendarPage({
   const tenantId = user.tenantId;
   const now = new Date();
 
-  const year = Number(sp.year) || now.getFullYear();
-  const month = sp.month != null ? Number(sp.month) : now.getMonth(); // 0-basiert
+  const year = yearParam(sp.year, now.getFullYear());
+  const month = monthParam(sp.month, now.getMonth()); // 0-basiert
   const first = new Date(Date.UTC(year, month, 1));
   const last = new Date(Date.UTC(year, month + 1, 0, 23, 59, 59));
   const daysInMonth = last.getUTCDate();
@@ -166,7 +167,7 @@ export default async function CalendarPage({
       </div>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base capitalize">{monthName}</CardTitle>
           <div className="flex flex-wrap gap-1">
             <Button variant="outline" size="icon" aria-label={t("calendar.prev")} render={<Link href={calHref(prev)} />}>

@@ -13,13 +13,14 @@ import { measurePart, measureRest } from "@/lib/measure-cost";
 import { unitShareSum } from "@/lib/weg-validation";
 import { deleteDocumentStorage } from "@/lib/document-file";
 import { audit } from "@/lib/audit";
+import { removeLease, removePerson } from "@/lib/record-delete";
 import { recordTicketUpdate, type TicketChange } from "@/lib/ticket-history";
 import { editPayment, deletePayment } from "@/lib/payment-edit";
 import { costShares } from "@/lib/cost-shares";
 import { servicePeriodError } from "@/lib/billing-period";
 import { syncCostAmount } from "@/lib/cost-booking-db";
 import { dropStepsAfterEnd, endBeforeStart, END_BEFORE_START, overlappingLeases } from "@/lib/lease-end";
-import { BUILDING_HAS_COSTS, buildingHasCosts, pauseUnitRules } from "@/lib/scope-delete";
+import { BUILDING_HAS_COSTS, buildingHasCosts, pauseUnitRules, unitLabelTaken } from "@/lib/scope-delete";
 import { sanitizeMailHtml } from "@/server/mail-sanitize";
 import { reductionError, type RentReductionLike } from "@/lib/rent-components";
 import { BUILDING_NOT_FOUND, BUILDING_ONLY_PROPERTY_METER, buildingInProperty, costBuildingError } from "@/lib/building-scope";
@@ -99,10 +100,10 @@ const db = prisma as any;
 export const REGISTRY: Record<string, Def> = {
   property: { model: "property", create: X.propertyApi, update: X.propertyApi, relations: { landlordId: "person" }, custom: true, extra: { features: FEATURE_HINT } },
   building: { model: "building", create: S.buildingSchema, update: S.buildingSchema, relations: { propertyId: "property" }, extra: { features: FEATURE_HINT } },
-  unit: { model: "unit", create: X.unitApi, update: X.unitApi, relations: { buildingId: "building" }, custom: true, extra: { features: FEATURE_HINT } },
+  unit: { model: "unit", create: X.unitApi, update: X.unitApi, relations: { buildingId: "building" }, custom: true, extra: { features: FEATURE_HINT, allowDuplicate: "true = trotz gleicher Bezeichnung im Gebäude speichern" } },
   // Zählernummer/Art und Ablesungen korrigieren (#139); Zählerwechsel über die Operation exchange_meter (#141)
   meter: { model: "meter", create: S.meterCreateSchema, update: S.meterUpdateSchema, relations: { unitId: "unit", propertyId: "property", buildingId: "building" } },
-  reading: { model: "meterReading", create: S.readingSchema, update: S.readingSchema.omit({ meterId: true }), relations: { meterId: "meter" } },
+  reading: { model: "meterReading", create: S.readingSchema, update: S.readingSchema.omit({ meterId: true }), relations: { meterId: "meter" }, extra: { allowDecrease: "true = auch speichern, wenn der Stand nicht zum Verlauf passt" } },
   person: { model: "person", create: S.personSchema, update: S.personSchema, custom: true },
   owner: { model: "owner", create: S.ownerSchema, update: S.ownerSchema.pick({ share: true }), relations: { personId: "person", unitId: "unit" } },
   lease: {
@@ -328,13 +329,17 @@ function partialOf(schema: z.ZodTypeAny): z.ZodTypeAny {
 function parse(schema: z.ZodTypeAny, input: Record<string, unknown>) {
   const r = schema.safeParse(input);
   if (!r.success) throw new ApiWriteError([...new Set(r.error.issues.map((i) => issueText(i, input)))].join("; ") || "Ungültige Eingabe", 400);
+  for (const [k, v] of Object.entries(r.data as Record<string, unknown>)) {
+    if (v instanceof Date && !(v.getUTCFullYear() >= 1000 && v.getUTCFullYear() <= 9999)) throw new ApiWriteError(`${k}: ungültiges Datum`, 400);
+    if (typeof v === "string" && v.includes("\0")) throw new ApiWriteError(`${k}: unzulässiges Zeichen`, 400);
+  }
   return r.data as Record<string, unknown>;
 }
 /** Meldung mit Feldname; fehlende Pflichtfelder und feste Werte in Klartext. */
 function issueText(i: z.core.$ZodIssue, input: Record<string, unknown>): string {
   const key = i.path.join(".");
   if (!key) return i.message;
-  if (!i.message.startsWith("Invalid")) return `${key}: ${i.message}`; // eigene Meldung des Schemas
+  if (!S.GENERIC_MESSAGES.has(i.message)) return `${key}: ${i.message}`; // eigene Meldung des Schemas
   if (i.path.length === 1 && (input[key] === undefined || isEmpty(input[key]))) return `${key}: erforderlich${i.code === "invalid_value" ? ` (${i.values.join(", ")})` : ""}`;
   return `${key}: ${i.code === "invalid_value" ? `eines von ${i.values.join(", ")}` : i.message}`;
 }
@@ -417,10 +422,11 @@ export async function apiCreate(p: ApiPrincipal, entity: string, body: Record<st
   if (def.special === "document") throw new ApiWriteError("Dokumente über die Operation upload_document anlegen", 405);
   if (def.special === "cost") body = splitKeys(body);
   onlyKnown(def, body, "create");
+  clearNumbers(def, body);
   const { out, customData } = normalize(withoutExtras(def, body), !!def.custom);
   if (def.special === "cost") await typeFromAccount(p.tenantId, out, true);
   // Kontenplan: ohne umlagefaehig keine Vorgabe, ebenso leere Werte
-  const data = parse(def.create, Object.fromEntries(Object.entries(out).filter(([, v]) => v !== "")));
+  const data = parse(def.create, Object.fromEntries(Object.entries(out).filter(([, v]) => !isEmpty(v))));
   if (def.extra?.features && !isEmpty(body?.features ?? null)) data.features = mergeFeatures(entity, {}, body.features);
   sanitizeHtmlFields(entity, data);
   await checkRelations(p.tenantId, def.relations, data);
@@ -453,7 +459,9 @@ export async function apiCreate(p: ApiPrincipal, entity: string, body: Record<st
     delete data.subcommunityId;
   }
   if (def.model === "owner") await checkOwnerSum(tenantId, String(data.unitId), Number(data.share));
-  if (def.model === "renter" || def.model === "rentComponent") checkOrder(def.model, data);
+  checkOrder(def.model, data);
+  if (def.model === "meterReading") await checkReading(tenantId, String(data.meterId), data as { date: Date; value: number }, body);
+  if (def.model === "unit") await checkUnitLabel(tenantId, String(data.buildingId), String(data.label), body);
   if (def.model === "measureCost") await measurePayment(tenantId, data);
 
   if (def.upsertBy) {
@@ -582,14 +590,43 @@ export async function apiCreate(p: ApiPrincipal, entity: string, body: Record<st
 /** Sonderfelder gehen nicht durch das Schema. */
 const withoutExtras = (def: Def, body: Record<string, unknown>) => Object.fromEntries(Object.entries(body ?? {}).filter(([k]) => !(def.extra && k in def.extra)));
 
+const THOUSANDS_OK = ["contract", "landParcel", "landRegisterEntry"]; // diese Schemas lesen „75.000“ als Tausender
+/** „1.200“ als Text könnte 1200 oder 1,2 heißen: ablehnen statt raten. */
+function clearNumbers(def: Def, body: Record<string, unknown>) {
+  if (THOUSANDS_OK.includes(def.model)) return;
+  for (const [k, v] of Object.entries(body ?? {}))
+    if (S.isAmbiguousNumber(v) && ["Decimal", "Float", "Int"].includes(modelOf(modelName(def))?.fields.find((f) => f.name === k)?.type ?? ""))
+      throw new ApiWriteError(`${k}: „${v}“ ist mehrdeutig; als Zahl oder ohne Tausenderpunkt senden`, 400);
+}
+
+async function checkReading(tenantId: string, meterId: string, r: { date: Date; value: number }, body: Record<string, unknown> | undefined, exceptId?: string) {
+  const { readingProblem } = await import("@/lib/reading-check");
+  const problem = await readingProblem(tenantId, meterId, r.date, r.value, exceptId);
+  if (!problem) return;
+  if ("error" in problem) throw new ApiWriteError(problem.error, 409);
+  if (String(body?.allowDecrease) !== "true") throw new ApiWriteError(`${problem.confirm} (mit allowDecrease: true trotzdem speichern)`, 409);
+}
+
+async function checkUnitLabel(tenantId: string, buildingId: string, label: string, body: Record<string, unknown> | undefined, exceptId?: string) {
+  if (String(body?.allowDuplicate) === "true") return;
+  if (await unitLabelTaken(tenantId, buildingId, label, exceptId)) throw new ApiWriteError(`label: „${label}“ gibt es in diesem Gebäude schon (mit allowDuplicate: true trotzdem speichern)`, 409);
+}
+
 /** Eigentümeranteile einer Einheit zusammen höchstens 1000 ‰. */
 async function checkOwnerSum(tenantId: string, unitId: string, share: number, exceptId?: string) {
   const sum = await db.owner.aggregate({ where: { unitId, tenantId, ...(exceptId ? { id: { not: exceptId } } : {}) }, _sum: { share: true } });
   if (unitShareSum([sum._sum.share ?? 0, share]) > 1000) throw new ApiWriteError("share: Summe der Eigentümeranteile dieser Einheit überschreitet 1000 ‰", 400);
 }
 
+/** Beginn und Ende je Tabelle; Mietvertrag, Kosten, Maßnahme und Minderung prüfen ihre Laufzeit selbst. */
+const RANGES: Record<string, [string, string]> = {
+  renter: ["moveIn", "moveOut"], rentComponent: ["effectiveDate", "endDate"], appointment: ["start", "end"],
+  insurance: ["startDate", "endDate"], contract: ["startDate", "endDate"],
+};
+
 function checkOrder(model: string, d: Record<string, unknown>) {
-  const [a, b] = model === "renter" ? ["moveIn", "moveOut"] : ["effectiveDate", "endDate"];
+  const [a, b] = RANGES[model] ?? [];
+  if (!a) return;
   if (d[a] && d[b] && (d[b] as Date) < (d[a] as Date)) throw new ApiWriteError(`${b}: liegt vor ${a}`, 400);
 }
 
@@ -634,15 +671,23 @@ async function patchUser(p: ApiPrincipal, id: string, data: Record<string, unkno
 }
 
 /** Prüfungen vor dem Ändern, die den bisherigen Stand brauchen. */
-async function checkBeforeUpdate(p: ApiPrincipal, entity: string, def: Def, id: string, data: Record<string, unknown>) {
+async function checkBeforeUpdate(p: ApiPrincipal, entity: string, def: Def, id: string, data: Record<string, unknown>, body: Record<string, unknown>) {
   const current = async (): Promise<Record<string, unknown>> => {
     const row = await db[def.model].findFirst({ where: { id, tenantId: p.tenantId } });
     if (!row) throw new ApiWriteError("Nicht gefunden", 404);
     return row;
   };
+  if (RANGES[def.model]?.some((k) => k in data)) checkOrder(def.model, { ...(await current()), ...data });
   switch (def.model) {
     case "owner": if (data.share != null) await checkOwnerSum(p.tenantId, String((await current()).unitId), Number(data.share), id); break;
-    case "renter": case "rentComponent": checkOrder(def.model, { ...(await current()), ...data }); break;
+    case "meterReading": if (data.date || data.value != null) {
+      const cur = await current();
+      await checkReading(p.tenantId, String(cur.meterId), { date: cur.date as Date, value: Number(cur.value), ...data }, body, id);
+    } break;
+    case "unit": if (data.label || data.buildingId) {
+      const cur = await current();
+      if ((data.label ?? cur.label) !== cur.label || (data.buildingId ?? cur.buildingId) !== cur.buildingId) await checkUnitLabel(p.tenantId, String(data.buildingId ?? cur.buildingId), String(data.label ?? cur.label), body, id);
+    } break;
     case "rentAdjustment": {
       const cur = await current();
       if (cur.applied) throw new ApiWriteError("Die Mietanpassung ist schon angewendet", 409);
@@ -690,6 +735,7 @@ export async function apiUpdate(p: ApiPrincipal, entity: string, id: string, bod
   if (def.special === "payment") return patchPayment(p, id, body ?? {});
   if (def.special === "cost") body = splitKeys(body);
   onlyKnown(def, body ?? {}, "update");
+  clearNumbers(def, body);
   const { out: raw, customData } = normalize(withoutExtras(def, body), !!def.custom);
   // leere Werte setzt clearFields; durch das Schema würden Zahlen zu 0
   const required = (k: string) => { const f = modelOf(modelName(def))?.fields.find((x) => x.name === k); return !!f?.isRequired && f.type === "String" && f.kind !== "enum"; };
@@ -705,7 +751,7 @@ export async function apiUpdate(p: ApiPrincipal, entity: string, id: string, bod
     data.features = body.features === null ? {} : mergeFeatures(entity, cur.features, body.features);
   }
   await checkRelations(p.tenantId, def.relations, data);
-  await checkBeforeUpdate(p, entity, def, id, data);
+  await checkBeforeUpdate(p, entity, def, id, data, body ?? {});
   if (def.special === "costAccount" && "number" in data) await accountNumberFree(p.tenantId, data.number as number | null, id);
   const before = def.special === "cost"
     ? await db.costEntry.findFirst({ where: { id, tenantId: p.tenantId }, select: { id: true, propertyId: true, method: true, keyId: true, method2: true, key2Id: true, share1Pct: true, s35aKind: true } })
@@ -989,10 +1035,18 @@ export async function apiDelete(p: ApiPrincipal, entity: string, id: string) {
     return { id, deleted: 1 };
   }
 
+  if (def.model === "lease" || def.model === "person") {
+    const r = await (def.model === "lease" ? removeLease : removePerson)(p.tenantId, id);
+    if ("error" in r) throw new ApiWriteError(r.error, r.status);
+    await audit(actorOf(p), "DELETE", modelName(def), id, `API: ${r.summary}`);
+    return { id, deleted: 1 };
+  }
+
   if (def.model === "building" && (await buildingHasCosts(p.tenantId, id))) throw new ApiWriteError(BUILDING_HAS_COSTS, 409);
   if (def.model === "building") await pauseUnitRules(p.tenantId, { buildingId: id });
   if (def.model === "unit") await pauseUnitRules(p.tenantId, { id });
   const res = await db[def.model].deleteMany({ where: { id, tenantId: p.tenantId } });
   if (res.count === 0) throw new ApiWriteError("Nicht gefunden", 404);
+  await audit(actorOf(p), "DELETE", modelName(def), id, "API");
   return { id, deleted: res.count };
 }

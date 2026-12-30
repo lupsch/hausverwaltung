@@ -16,6 +16,8 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { BuildingsProvider } from "@/components/building-field";
+import { Link } from "@/i18n/navigation";
+import { PageTitle } from "@/components/page-title";
 import { SearchBox } from "@/components/search-box";
 
 export default async function AdminLayout({
@@ -58,6 +60,7 @@ export default async function AdminLayout({
       {tenant?.brandColor && (
         <style>{`:root{--primary:${tenant.brandColor};--sidebar-primary:${tenant.brandColor};--ring:${tenant.brandColor};--primary-foreground:${readableForeground(tenant.brandColor)};--sidebar-primary-foreground:${readableForeground(tenant.brandColor)};}`}</style>
       )}
+      <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-background focus:px-3 focus:py-2 focus:ring-2 focus:ring-ring">{t("common.skipToContent")}</a>
       <AppSidebar logoUrl={logoUrl} superAdmin={user.superAdmin} hasWeg={wegCount > 0} />
       <SidebarInset>
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
@@ -65,13 +68,13 @@ export default async function AdminLayout({
           <Separator orientation="vertical" className="h-6" />
           <SearchBox />
           {user.superAdmin && user.tenantId !== user.homeTenantId && (
-            <a
+            <Link
               href="/tenants"
               className="ml-2 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-400"
               title={t("tenants.actingHint")}
             >
               ▸ {tenant?.name}
-            </a>
+            </Link>
           )}
           <div className="ml-auto flex items-center gap-1">
             {tenant && tenant.currency !== "EUR" && <span className="rounded border px-1.5 py-0.5 text-xs" title={t("settings.currency")}>{tenant.currency}</span>}
@@ -82,7 +85,8 @@ export default async function AdminLayout({
             <UserMenu name={user.name} email={user.email} role={user.role} />
           </div>
         </header>
-        <main className="flex-1 p-4 md:p-6"><BuildingsProvider value={houses}>{children}</BuildingsProvider></main>
+        <div id="content" tabIndex={-1} className="flex-1 p-4 outline-none md:p-6"><BuildingsProvider value={houses}>{children}</BuildingsProvider></div>
+        <PageTitle />
       </SidebarInset>
     </SidebarProvider>
   );

@@ -77,10 +77,10 @@ export async function InvoiceOverview({ tenantId, filter: raw, locale, currency,
 
   return (
     <Card>
-      <CardHeader className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <CardHeader className="space-y-2 [&>*]:min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 [&>*]:flex-wrap">
           <CardTitle className="text-base">{t("invoices.title")}</CardTitle>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="ghost" render={<Link href="/finances/review" />} data-testid="inv-review">
               <ListChecks className="size-4" />
               {t("nav.review")}
@@ -97,7 +97,7 @@ export async function InvoiceOverview({ tenantId, filter: raw, locale, currency,
         <p className="text-xs text-muted-foreground">{t("invoices.openSum", { count: openSum._count, amount: m(openSum._sum.invoiceDue ?? 0) })}</p>
         {filter !== "paid" && (
           <form id="inv-transfer" method="GET" action="/api/export/transfer" className="flex flex-wrap items-center gap-2">
-            <select name="account" required defaultValue={accounts[0]?.id ?? ""} className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm dark:bg-input/30" aria-label={t("invoices.fromAccount")}>
+            <select name="account" required defaultValue={accounts[0]?.id ?? ""} className="h-8 min-w-0 max-w-full rounded-lg border border-input bg-transparent px-2 text-sm dark:bg-input/30" aria-label={t("invoices.fromAccount")}>
               {accounts.length === 0 && <option value="">{t("invoices.noIban")}</option>}
               {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.iban}</option>)}
             </select>

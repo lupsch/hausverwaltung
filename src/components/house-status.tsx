@@ -75,7 +75,7 @@ export async function LeaseMeasuresCard({ tenantId, unitId, fmt }: { tenantId: s
   });
   return (
     <Card data-testid="lease-measures">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <CardTitle className="text-base">{t("unitFile.measures")}</CardTitle>
         <Button size="sm" variant="outline" render={<Link href={`/units/${unitId}?tab=file`} />}>{t("unitFile.title")}</Button>
       </CardHeader>

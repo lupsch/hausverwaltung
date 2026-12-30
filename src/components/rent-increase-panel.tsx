@@ -67,7 +67,7 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
 
       {/* Mietanpassungen */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <div>
             <CardTitle className="text-base">{t("adjustment.title")}</CardTitle>
             {lease.indexBase != null && (
@@ -151,7 +151,7 @@ export async function RentIncreasePanel({ tenantId, leaseId }: { tenantId: strin
                             {t("rentIncrease.openDraft")}
                           </Button>
                         )}
-                        {!a.applied && (!inc || inc.state === "ZUGESTIMMT") && (
+                        {!a.applied && a.effectiveDate <= new Date() && (!inc || inc.state === "ZUGESTIMMT") && (
                           <form action={applyAdjustment}>
                             <input type="hidden" name="id" value={a.id} />
                             <Button type="submit" variant="ghost" size="icon" aria-label={t("adjustment.apply")}>

@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Currency } from "@/lib/currency";
-import { date, money } from "@/lib/format";
+import { money } from "@/lib/format";
 import { groupOpenItems, type MonthTotals } from "@/lib/open-items";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,8 +19,8 @@ type Row = {
 };
 
 /** Offene Posten: eine Zeile je Mieter mit Summe, darunter aufklappbar die Monate mit Kaltmiete und Nebenkosten. */
-export async function OpenItemsByLease({ rows, small, totals, waived, canWrite, locale, currency, df }: {
-  rows: Row[]; /** Posten mit geringem Rest */ small: string[]; /** Soll und Gezahltes je Monat */ totals: MonthTotals; /** Anzahl nicht verfolgter */ waived: number; canWrite: boolean; locale: string; currency: Currency; df: Parameters<typeof date>[1];
+export async function OpenItemsByLease({ rows, small, totals, waived, canWrite, locale, currency }: {
+  rows: Row[]; /** Posten mit geringem Rest */ small: string[]; /** Soll und Gezahltes je Monat */ totals: MonthTotals; /** Anzahl nicht verfolgter */ waived: number; canWrite: boolean; locale: string; currency: Currency;
 }) {
   const t = await getTranslations();
   const m = (n: number) => money(n, locale, currency);
@@ -52,7 +52,7 @@ export async function OpenItemsByLease({ rows, small, totals, waived, canWrite, 
   const tiny = rows.filter((r) => small.includes(r.c.id));
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <CardTitle className="flex items-center gap-3 text-base">
           {t("finances.openItems")}
           <span className="text-sm font-normal text-muted-foreground tabular-nums">{t("finances.tenantCount", { count: groups.length })} · {m(total)}</span>

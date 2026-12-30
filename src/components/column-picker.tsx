@@ -24,7 +24,7 @@ export function ColumnPicker({ cookie, columns }: { cookie: string; columns: { k
       <DropdownMenuTrigger render={<Button variant="outline" size="sm" aria-label={t("columns")} title={t("columns")} data-testid="column-picker" />}>
         <Columns3 className="size-4" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-auto">
         {columns.map((c) => (
           <DropdownMenuCheckboxItem key={c.key} checked={c.on} onCheckedChange={(v) => toggle(c.key, !!v)} closeOnClick={false} data-testid={`col-${c.key}`}>
             {c.label}
