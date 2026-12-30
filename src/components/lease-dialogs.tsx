@@ -1,3 +1,4 @@
+import { DEFAULT_NOTICE_MONTHS } from "@/lib/tenant-change";
 import { Plus, Pencil, CalendarClock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { money } from "@/lib/format";
@@ -122,7 +123,7 @@ export async function LeaseDialog({
               <TextField name="startDate" label={t("leases.start")} type="date" defaultValue={iso(lease?.startDate ?? presetStart ?? undefined)} />
               <TextField name="endDate" label={t("leases.end")} type="date" required={false} defaultValue={iso(lease?.endDate)} />
               <TextField name="personCount" label={t("leases.personCount")} type="number" step="0.5" defaultValue={lease?.personCount ?? 1} />
-              <TextField name="noticePeriodM" label={t("leases.noticePeriod")} type="number" required={false} defaultValue={lease?.noticePeriodM ?? undefined} />
+              <TextField name="noticePeriodM" label={t("leases.noticePeriod")} type="number" required={false} placeholder={String(DEFAULT_NOTICE_MONTHS)} defaultValue={lease?.noticePeriodM ?? undefined} />
             </div>
           </FormSection>
           {/* Mieter nur im Create (im Edit über Mieter-Verwaltung); vorhandene Personen sind selten: eingeklappt */}

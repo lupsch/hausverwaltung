@@ -11,10 +11,13 @@ export function TextField({
   required = true,
   step,
   readOnly,
+  placeholder,
 }: {
   name: string;
   label: string;
   defaultValue?: string | number;
+  /** ausgegraut im leeren Feld: der Wert, mit dem dann gerechnet wird */
+  placeholder?: string;
   type?: string;
   required?: boolean;
   step?: string;
@@ -29,6 +32,7 @@ export function TextField({
         type={type}
         step={step}
         defaultValue={defaultValue}
+        placeholder={placeholder}
         required={required}
         readOnly={readOnly}
       />
