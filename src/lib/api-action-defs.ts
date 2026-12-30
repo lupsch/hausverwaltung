@@ -405,7 +405,8 @@ const LETTERS: Record<string, ActionOp> = {
   send_letter_now: { description: "Geplanten Brief sofort einreichen.", params: { id: ref("Letter") }, required: ["id"], must: PLANNED("Letter"), run: form(letters, "sendLetterNow") },
   hold_letter: { description: "Geplanten Brief anhalten (zurück auf Entwurf).", params: { id: ref("Letter") }, required: ["id"], must: PLANNED("Letter"), run: form(letters, "holdLetter") },
   delete_letter: del("Letter", "Brief samt erzeugtem PDF löschen; ein schon eingereichter Versand wird damit nicht aufgehalten.", form(letters, "deleteLetter")),
-  refresh_letters: { description: "Status und Sendungsnummern beim Anbieter abfragen.", params: {}, run: state(letters, "refreshLetters") },
+  upload_letter_proof: { description: "Auslieferungsbeleg (PDF, PNG, JPEG) an einem versendeten Einschreiben ablegen oder ersetzen.", params: { id: ref("Letter"), file: file("Beleg") }, required: ["id", "file"], creates: ["Document"], run: state(letters, "uploadLetterProof") },
+  refresh_letters: { description: "Status, Sendungsnummern und Zustellung beim Anbieter abfragen.", params: {}, run: state(letters, "refreshLetters") },
   letter_wohnungsgeber: { description: "Wohnungsgeberbestätigung als Brief an den Mieter.", params: { ...WG, ...SHIP }, required: ["leaseId"], creates: ["Letter", "Document"], run: state(letters, "letterWohnungsgeber") },
   email_wohnungsgeber: { description: "Wohnungsgeberbestätigung per E-Mail an die Mieter.", params: WG, required: ["leaseId"], creates: ["EmailMessage", "Document"], run: state(email, "sendWohnungsgeber") },
   create_wohnungsgeber: {

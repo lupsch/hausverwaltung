@@ -60,7 +60,7 @@ const NOT_WRITABLE: Record<string, Record<string, string>> = {
   AuditLog: { "*": "Änderungsprotokoll" },
   Letter: {
     personId: "create_letter", fixedPdf: "intern", documentId: "intern", providerId: "Versand", options: "Versand", status: "Versand", statusText: "Versand", sentAt: "Versand", scheduledAt: "Versand",
-    sentById: "Versand", price: "Versand", priceCurrency: "Versand", pages: "Versand", trackingNumber: "Versand",
+    sentById: "Versand", price: "Versand", priceCurrency: "Versand", pages: "Versand", trackingNumber: "Versand", deliveredAt: "refresh_letters", deliveryPlace: "refresh_letters", proofId: "upload_letter_proof",
   },
   LetterStatusEvent: { "*": "refresh_letters" },
   EmailMessage: { html: "aus body", status: "Versand", error: "Versand", sentAt: "Versand", scheduledAt: "Versand", sentById: "Versand", messageId: "Versand", references: "Versand", threadId: "Versand" },

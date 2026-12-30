@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { refreshLetterStatus } from "@/server/letters";
+import { lettersInTransit, refreshLetterStatus } from "@/server/letters";
+import { remindProofs } from "@/server/letter-proof";
 
 // Stündlicher Abruf des Briefstatus beim Anbieter (#65), je Mandant abschaltbar; fragt nur
 // Briefe ab, die noch unterwegs sind (eingereicht/versendet), sonst passiert nichts.
@@ -14,12 +15,14 @@ async function tick() {
   try {
     const tenants = await prisma.tenant.findMany({ where: { letterAutoRefresh: true }, select: { id: true, letterAutoRefreshAt: true } });
     for (const t of tenants) {
-      const open = await prisma.letter.count({ where: { tenantId: t.id, providerId: { not: null }, status: { in: ["EINGEREICHT", "VERSENDET"] } } });
+      const open = await prisma.letter.count({ where: lettersInTransit(t.id) });
       if (!open) continue;
       await prisma.tenant.update({ where: { id: t.id }, data: { letterAutoRefreshAt: new Date() } });
       const changed = await refreshLetterStatus(t.id);
       if (changed) console.log(`[letters] Mandant ${t.id}: ${changed} Briefstatus aktualisiert`);
     }
+    // Auslieferungsbeleg fehlt (#389): auch ohne automatischen Abruf erinnern
+    for (const t of await prisma.tenant.findMany({ select: { id: true } })) await remindProofs(t.id);
   } catch (e) {
     console.warn("[letters] Status-Abruf fehlgeschlagen:", e instanceof Error ? e.message : e);
   } finally {

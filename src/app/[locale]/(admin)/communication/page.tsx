@@ -27,9 +27,10 @@ import { InboxSyncButton } from "@/components/inbox-sync-button";
 import { cn } from "@/lib/utils";
 import { listThreads } from "@/lib/threads";
 import { threadKey } from "@/lib/inbound";
-import { LetterDialog, LetterSendDialog, LetterRefreshButton } from "@/components/letter-dialogs";
+import { LetterDialog, LetterProofUpload, LetterSendDialog, LetterRefreshButton } from "@/components/letter-dialogs";
 import { TemplateDialog } from "@/components/template-dialog";
 import { letterEditable } from "@/lib/letter-draft";
+import { needsProof, trackingUrl } from "@/lib/letter-proof";
 import { parseGreetingStyle } from "@/lib/greeting";
 import { deleteLetter, sendLetterNow, holdLetter } from "@/server/actions/letters";
 import { configuredProviders, letterRecipients, senderLines } from "@/server/letters";
@@ -492,7 +493,7 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
             {letters.length === 0 ? (
               <p className="p-6 text-sm text-muted-foreground">{t("letters.empty")}</p>
             ) : (
-              <DataTable id="letters" csvName={t("letters.title")} csvColumns={[t("fields.name"), t("letters.recipient"), t("letters.subject"), t("letters.attachments"), t("email.status"), t("csv.plannedFor"), t("letters.provider"), t("letters.testMode"), t("letters.price"), t("landRegister.currency"), t("csv.pages"), t("letters.tracking"), t("csv.statusNote"), t("fields.date")]} defaultSort="date:desc" filters={[{ col: "status", label: t("email.status"), options: [...new Set(letters.map((x) => x.status))].map((k) => ({ value: k, label: t(`letterStatus.${k}`) })) }]}>
+              <DataTable id="letters" csvName={t("letters.title")} csvColumns={[t("fields.name"), t("letters.recipient"), t("letters.subject"), t("letters.attachments"), t("email.status"), t("csv.plannedFor"), t("letters.provider"), t("letters.testMode"), t("letters.price"), t("landRegister.currency"), t("csv.pages"), t("letters.tracking"), t("letterStatus.ZUGESTELLT"), t("csv.statusNote"), t("fields.date")]} defaultSort="date:desc" filters={[{ col: "status", label: t("email.status"), options: [...new Set(letters.map((x) => x.status))].map((k) => ({ value: k, label: t(`letterStatus.${k}`) })) }]}>
 <Table>
                 <TableHeader>
                   <TableRow>
@@ -513,7 +514,7 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
                           lines[0], lines.slice(1).join(", "), l.subject, l.attachments.map((a) => a.name).join(", "),
                           l.status === "ENTWURF" && !l.documentId ? t("letters.draft") : t(`letterStatus.${l.status}`), l.status === "GEPLANT" && l.scheduledAt ? dateTime(l.scheduledAt, "iso") : "",
                           l.provider ? t(`letters.provider_${l.provider}`) : "", test ? t("common.yes") : "", l.price !== null ? csvMoney(Number(l.price), locale) : "", l.price !== null ? l.priceCurrency ?? "EUR" : "",
-                          l.pages ? String(l.pages) : "", l.trackingNumber ?? "", l.statusText ?? "", csvDate(l.sentAt ?? l.createdAt),
+                          l.pages ? String(l.pages) : "", l.trackingNumber ?? "", l.deliveredAt ? csvDate(l.deliveredAt) : "", l.statusText ?? "", csvDate(l.sentAt ?? l.createdAt),
                         ]}>
                         <TableCell className="font-medium">
                           {l.person ? (
@@ -548,8 +549,23 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
                               {[
                                 l.price !== null ? `${t("letters.price")}: ${money(Number(l.price), locale, l.priceCurrency ?? "EUR")}` : null,
                                 l.pages ? t("letters.pagesShort", { n: l.pages }) : null,
-                                l.trackingNumber ? `${t("letters.tracking")}: ${l.trackingNumber}` : null,
                               ].filter(Boolean).join(" · ")}
+                              {l.trackingNumber && (
+                                <>
+                                  {l.price !== null || l.pages ? " · " : ""}
+                                  {t("letters.tracking")}:{" "}
+                                  <a href={trackingUrl(l.trackingNumber)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{l.trackingNumber}</a>
+                                </>
+                              )}
+                            </div>
+                          )}
+                          {(l.deliveredAt || l.proofId) && (
+                            <div className="mt-0.5 text-xs text-muted-foreground" data-testid="letter-delivery">
+                              {l.deliveredAt && [`${t("letterStatus.ZUGESTELLT")}: ${dateTime(l.deliveredAt, df)}`, l.deliveryPlace].filter(Boolean).join(", ")}
+                              {l.deliveredAt && l.proofId ? " · " : ""}
+                              {l.proofId && (
+                                <a href={`/api/documents/${l.proofId}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{t("letters.proof")}</a>
+                              )}
                             </div>
                           )}
                           {l.statusText && l.status !== "VERSENDET" && l.status !== "ZUGESTELLT" && (
@@ -584,6 +600,7 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
                                 <FileText className="size-4" />
                               </Button>
                             )}
+                            {canWrite && needsProof(l) && <LetterProofUpload id={l.id} />}
                             {canWrite && l.status === "GEPLANT" && (
                               <>
                                 {holdForm(holdLetter, l.id)}
