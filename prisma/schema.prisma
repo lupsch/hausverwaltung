@@ -1685,6 +1685,7 @@ model AuditLog {
 enum Salutation {
   FRAU
   HERR
+  FAMILIE
   DIVERS
   FIRMA
 }

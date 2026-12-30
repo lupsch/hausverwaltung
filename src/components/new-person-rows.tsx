@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SALUTATIONS } from "@/lib/greeting";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -33,7 +34,7 @@ export function NewPersonRows({ open = 0 }: { open?: number }) {
           <div className="grid grid-cols-2 gap-2">
             <select name="newPerson.salutation" aria-label={t("persons.salutation")} defaultValue="" className={selectCls}>
               <option value="">{t("persons.salutation")}</option>
-              {(["FRAU", "HERR", "DIVERS", "FIRMA"] as const).map((s) => (
+              {SALUTATIONS.map((s) => (
                 <option key={s} value={s}>{t(`salutation.${s}`)}</option>
               ))}
             </select>
