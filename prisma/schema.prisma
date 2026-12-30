@@ -755,6 +755,7 @@ model Note {
 
   @@index([tenantId])
   @@index([leaseId])
+  @@index([buildingId])
 }
 
 model Renter {
@@ -1249,6 +1250,7 @@ model Contract {
 
   @@index([tenantId])
   @@index([propertyId])
+  @@index([buildingId])
 }
 
 // ---------- Aufgaben / Fristen ----------
@@ -1343,6 +1345,7 @@ model Ticket {
   createdAt    DateTime       @default(now())
 
   @@index([tenantId])
+  @@index([buildingId])
 }
 
 // Für den Melder sichtbarer Verlauf (#100): Statuswechsel, Nachricht, Handwerkertermin.
@@ -1377,6 +1380,7 @@ model MaintenanceContract {
   createdAt      DateTime    @default(now())
 
   @@index([tenantId])
+  @@index([buildingId])
 }
 
 // ---------- Dokumente (GoBD) ----------
@@ -1470,6 +1474,7 @@ model Document {
 
   @@index([tenantId])
   @@index([propertyId])
+  @@index([buildingId])
 }
 
 // ---------- Eigentümerversammlung ----------
@@ -1646,6 +1651,7 @@ model Appointment {
 
   @@index([tenantId])
   @@index([start])
+  @@index([buildingId])
 }
 
 // ---------- Audit-Log (GoBD-Nachvollziehbarkeit) ----------
@@ -1900,6 +1906,7 @@ model ExpenseRule {
   createdAt      DateTime            @default(now())
 
   @@index([tenantId])
+  @@index([buildingId])
 }
 
 /// Teilbetrag einer wiederkehrenden Ausgabe. Bei mehreren Teilen wird nur gebucht, wenn der Betrag genau stimmt.
@@ -1966,6 +1973,7 @@ model Insurance {
 
   @@index([tenantId])
   @@index([propertyId])
+  @@index([buildingId])
 }
 
 // Darlehen zur Finanzierung eines Objekts (Rendite, Zins/Tilgung je Jahr)
@@ -2322,6 +2330,7 @@ model UnitMeasure {
   @@index([tenantId])
   @@index([unitId])
   @@index([propertyId])
+  @@index([buildingId])
 }
 
 // Verlauf einer Maßnahme: datierte Kommentare
