@@ -1,7 +1,7 @@
 import { chargeOpen, isWaived, waivedRest } from "@/lib/charge-open";
 
 /** Mietkonto eines Vertrags: Sollstellungen je Monat mit Soll, gezahlt und offen. */
-export type AccountCharge = { id: string; type: string; period: Date; dueDate: Date; amount: unknown; waivedAmount: unknown; waivedNote: string | null; description: string | null; payments: { id: string; splitFromId: string | null; date: Date; amount: unknown }[] };
+export type AccountCharge = { id: string; type: string; period: Date; dueDate: Date; amount: unknown; waivedAmount: unknown; waivedNote: string | null; description: string | null; payments: { id: string; splitFromId: string | null; date: Date; amount: unknown; counterparty?: string | null }[] };
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 
@@ -44,7 +44,7 @@ export function leaseAccount(charges: AccountCharge[], now: Date) {
 }
 
 /**
- * Zahlungsliste (#382): je Sollstellung die zugeordneten Zahlungen, älteste zuerst. Künftige Posten nur,
+ * Zahlungsliste (#382): je Sollstellung die zugeordneten Zahlungen mit Zahler laut Bank, älteste zuerst. Künftige Posten nur,
  * wenn schon etwas darauf gezahlt ist; year = nur Zeiträume dieses Jahres.
  */
 export function paymentList(charges: AccountCharge[], now: Date, year?: number) {
@@ -54,7 +54,7 @@ export function paymentList(charges: AccountCharge[], now: Date, year?: number) 
     .map((c) => ({
       type: c.type, period: c.period, description: c.description, dueDate: c.dueDate,
       due: cents(Number(c.amount)),
-      payments: c.payments.map((p) => ({ date: p.date, amount: cents(Number(p.amount)) })).sort((a, b) => +a.date - +b.date),
+      payments: c.payments.map((p) => ({ date: p.date, amount: cents(Number(p.amount)), payer: p.counterparty?.trim() || null })).sort((a, b) => +a.date - +b.date),
       open: chargeOpen(c), waived: waivedRest(c),
     }));
   const sum = (f: (r: (typeof rows)[number]) => number) => cents(rows.reduce((s, r) => s + f(r), 0));

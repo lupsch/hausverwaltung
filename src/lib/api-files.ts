@@ -37,8 +37,16 @@ export const FILES: Record<string, FileDef> = {
     description: "Wohnungsgeberbestätigung (PDF) ohne Ablage; ablegen und versenden: Operationen create_wohnungsgeber, letter_wohnungsgeber, email_wohnungsgeber.",
     params: { leaseId: "Mietvertrag", name: "optional: Wohnungsgeber", address: "optional", place: "optional: Ort", signedOn: "optional: Datum" }, required: ["leaseId"], run: async (req, a) => (await import("@/app/api/leases/[id]/wohnungsgeber/route")).GET(req, id(a.leaseId)),
   },
-  payments: { description: "Zahlungsliste eines Mietvertrags (PDF): Sollstellungen mit Zahlungen und Zuordnung.", params: { leaseId: "Mietvertrag", year: "optional: nur dieses Jahr" }, required: ["leaseId"], run: async (req, a) => (await import("@/app/api/leases/[id]/payments/route")).GET(req, id(a.leaseId)) },
-  "unit-dossier": { description: "Wohnungsakte (PDF).", params: { unitId: "Einheit", locale: LOCALE }, required: ["unitId"], run: async (req, a) => (await import("@/app/api/unit-file/[id]/pdf/route")).GET(req, id(a.unitId)) },
+  payments: { description: "Zahlungsliste eines Mietvertrags (PDF): Sollstellungen mit Zahlungen, Zahler und Zuordnung.", params: { leaseId: "Mietvertrag", year: "optional: nur dieses Jahr" }, required: ["leaseId"], run: async (req, a) => (await import("@/app/api/leases/[id]/payments/route")).GET(req, id(a.leaseId)) },
+  "meter-readings": {
+    description: "Zählerstände (PDF) einer Einheit (unitId) oder eines ganzen Objekts (propertyId): je Zähler alle Ablesungen mit Verbrauch.",
+    params: { unitId: "Einheit", propertyId: "oder Objekt", status: "optional: active | removed | all (Standard)", locale: LOCALE },
+    run: async (req, a) => {
+      if (!a.unitId === !a.propertyId) throw new ApiWriteError("Genau eines angeben: unitId, propertyId", 400);
+      return a.unitId ? (await import("@/app/api/unit-file/[id]/meters/route")).GET(req, id(a.unitId)) : (await import("@/app/api/properties/[id]/meters/route")).GET(req, id(a.propertyId));
+    },
+  },
+  "unit-dossier": { description: "Wohnungsakte (PDF) mit Zahlungen und Zählerständen.", params: { unitId: "Einheit", locale: LOCALE }, required: ["unitId"], run: async (req, a) => (await import("@/app/api/unit-file/[id]/pdf/route")).GET(req, id(a.unitId)) },
   listing: { description: "Inserat einer Wohnung (ZIP): Text, OpenImmo-XML, Fotos.", params: { unitId: "Einheit" }, required: ["unitId"], run: async (req, a) => (await import("@/app/api/unit-file/[id]/listing/route")).GET(req, id(a.unitId)) },
   "letter-preview": {
     description: "Vorschau eines Briefs (PDF), nichts wird gespeichert.",

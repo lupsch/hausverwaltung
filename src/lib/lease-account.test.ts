@@ -65,5 +65,10 @@ describe("paymentList", () => {
     expect(r.rows[2].payments.map((p) => p.date)).toEqual([d("2026-01-02"), d("2026-01-09")]);
     expect(r).toMatchObject({ due: 1600, paid: 1080, open: 520, waived: 0 });
   });
+  it("nennt den Zahler laut Bank, auch wenn er wechselt", () => {
+    const pay = (id: string, day: string, counterparty: string | null) => ({ id, splitFromId: null, date: d(day), amount: 250, counterparty });
+    const r = paymentList([c("a", "MIETE", "2026-01", 500, [pay("q", "2026-01-20", " Max Beispiel "), pay("p", "2026-01-02", "Erika Beispiel")]), c("b", "MIETE", "2026-02", 250, [pay("x", "2026-02-02", null)])], d("2026-03-01"));
+    expect(r.rows.map((x) => x.payments.map((p) => p.payer))).toEqual([["Erika Beispiel", "Max Beispiel"], [null]]);
+  });
   it("beschränkt auf ein Jahr", () => expect(paymentList(charges, d("2026-02-01"), 2025)).toMatchObject({ due: 500, paid: 0, open: 500 }));
 });

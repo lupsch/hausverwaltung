@@ -11,6 +11,8 @@ import { measureTotal } from "@/lib/unit-file";
 import { zipStore } from "@/lib/zip";
 import { loadUnitDossier, type UnitDossier } from "@/server/unit-dossier";
 import { unitDossierPdf } from "@/server/unit-dossier-pdf";
+import { paymentRows } from "@/server/payment-list-pdf";
+import { paymentList } from "@/lib/lease-account";
 
 const slug = (s: string) =>
   s.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "wohnung";
@@ -69,7 +71,7 @@ export async function dossierPdf(tenantId: string, unitId: string, locale: strin
   const m = (x: number) => money(x, locale, currency, true);
   const pc = (x: number | null) => (x == null ? "–" : `${x.toLocaleString(locale, { maximumFractionDigits: 2 })} %`);
   const e = d.economics;
-  const [tenant, documents, cover, meters] = await Promise.all([
+  const [tenant, documents, cover, meters, charges] = await Promise.all([
     prisma.tenant.findUnique({ where: { id: tenantId }, select: { name: true } }),
     prisma.document.findMany({
       where: {
@@ -89,6 +91,10 @@ export async function dossierPdf(tenantId: string, unitId: string, locale: strin
       where: { tenantId, unitId },
       include: { readings: { orderBy: { date: "desc" } }, replaces: { select: { serialNo: true } }, replacedBy: { select: { serialNo: true } } },
       orderBy: [{ type: "asc" }, { createdAt: "asc" }],
+    }),
+    prisma.charge.findMany({
+      where: { tenantId, leaseId: { in: d.unit.leases.map((l) => l.id) } },
+      include: { payments: { select: { id: true, splitFromId: true, date: true, amount: true, counterparty: true } } },
     }),
   ]);
   const n4 = (x: number) => x.toLocaleString(locale, { maximumFractionDigits: 4 });
@@ -130,6 +136,20 @@ export async function dossierPdf(tenantId: string, unitId: string, locale: strin
         m(measureTotal(x)),
       ]),
     },
+    // je Mietvertrag, neuester zuerst (#395)
+    payments: d.unit.leases.flatMap((l) => {
+      const list = paymentList(charges.filter((c) => c.leaseId === l.id), new Date());
+      if (!list.rows.length) return [];
+      const names = l.renters.map((r) => `${r.person.firstName} ${r.person.lastName}`.trim()).join(", ");
+      return [{
+        heading: `${t("leaseTabs.payments")}: ${[names, l.endDate ? `${date(l.startDate, df)} – ${date(l.endDate, df)}` : `${t("unitDossier.since")} ${date(l.startDate, df)}`].filter(Boolean).join(", ")}`,
+        head: [t("unitDossier.due"), t("unitDossier.item"), t("leaseTabs.due"), t("leaseTabs.received"), t("finances.open")],
+        rows: [
+          ...paymentRows(list.rows, { type: (k) => t(`chargeType.${k}`), waived: (x) => t("finances.monthWaived", { amount: x }), money: m, day: (x) => date(x, df), locale }),
+          ["", t("unitDossier.total"), m(list.due), m(list.paid), m(list.open)],
+        ],
+      }];
+    }),
     meters: {
       head: [t("fields.date"), t("fields.meterType"), t("meters.reason"), t("fields.value"), t("meters.consumption")],
       rows: meters.flatMap((x) => {

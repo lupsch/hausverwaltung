@@ -1917,6 +1917,7 @@
     "tabAnlageV": "Anexo V (Anlage V)"
   },
   "meters": {
+    "pdfTitle": "Leituras dos medidores {name}",
     "title": "Medidores",
     "subtitle": "Todos os medidores das unidades e os medidores gerais e comuns deste imóvel com aferição e última leitura.",
     "edit": "Editar medidor",
@@ -2810,6 +2811,9 @@
     "measures": "Total de obras"
   },
   "unitDossier": {
+    "due": "Vencimento",
+    "item": "Item",
+    "total": "Total",
     "pdf": "Pasta em PDF",
     "title": "Pasta da unidade {unit}",
     "property": "Imóvel",

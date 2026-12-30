@@ -1917,6 +1917,7 @@
     "tabAnlageV": "Anlage V"
   },
   "meters": {
+    "pdfTitle": "Zählerstände {name}",
     "title": "Zähler",
     "subtitle": "Alle Zähler der Einheiten und die Haupt- und Allgemeinzähler dieses Objekts mit Eichfrist und letzter Ablesung.",
     "edit": "Zähler bearbeiten",
@@ -2810,6 +2811,9 @@
     "measures": "Maßnahmen gesamt"
   },
   "unitDossier": {
+    "due": "Fällig",
+    "item": "Posten",
+    "total": "Summe",
     "pdf": "Akte als PDF",
     "title": "Akte der Einheit {unit}",
     "property": "Objekt",

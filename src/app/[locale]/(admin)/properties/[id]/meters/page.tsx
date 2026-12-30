@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import { PropertyNav } from "@/components/property-nav";
 import { getTranslations, getLocale } from "next-intl/server";
 import { date } from "@/lib/format";
@@ -80,6 +80,11 @@ export default async function PropertyMetersPage({
         </div>
         {canWrite && (
           <div className="flex flex-wrap items-center gap-2">
+            {meters.length > 0 && (
+              <Button size="sm" variant="outline" nativeButton={false} render={<a href={`/api/properties/${id}/meters?status=${status}&locale=${locale}`} target="_blank" />} data-testid="meters-pdf">
+                <FileText className="size-4" /> {t("leaseTabs.paymentsPdf")}
+              </Button>
+            )}
             <MeterDialog propertyId={id} triggerLabel={t("meters.newPropertyMeter")} />
             <ImportDialog entity="reading" presets={presets} propertyId={id} />
           </div>

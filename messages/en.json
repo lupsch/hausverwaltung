@@ -1917,6 +1917,7 @@
     "tabAnlageV": "Schedule V (Anlage V)"
   },
   "meters": {
+    "pdfTitle": "Meter readings {name}",
     "title": "Meters",
     "subtitle": "All meters of this property's units and its main and common meters with calibration and last reading.",
     "edit": "Edit meter",
@@ -2810,6 +2811,9 @@
     "measures": "Measures total"
   },
   "unitDossier": {
+    "due": "Due",
+    "item": "Item",
+    "total": "Total",
     "pdf": "File as PDF",
     "title": "Unit file {unit}",
     "property": "Property",
