@@ -83,6 +83,7 @@ export async function UnitYearsCard({ tenantId, propertyId, unitId, fmt }: { ten
 /** Hausakte: Einheiten des Objekts im Vergleich, Jahr wählbar (Standard: laufendes Jahr). */
 export async function UnitsCompareCard({ tenantId, propertyId, fmt }: { tenantId: string; propertyId: string; fmt: Fmt }) {
   const t = await getTranslations("unitYears");
+  const tUnits = await getTranslations("units");
   const data = await loadUnitYears(tenantId, propertyId);
   if (!data?.size) return null;
   const now = new Date();
@@ -90,7 +91,7 @@ export async function UnitsCompareCard({ tenantId, propertyId, fmt }: { tenantId
   const units = await prisma.unit.findMany({
     where: { tenantId, building: { propertyId } },
     select: {
-      id: true, label: true, area: true,
+      id: true, label: true, area: true, excludeFromOccupancy: true,
       leases: {
         where: { OR: [{ endDate: null }, { endDate: { gte: now } }] },
         orderBy: { startDate: "asc" },
@@ -129,7 +130,7 @@ export async function UnitsCompareCard({ tenantId, propertyId, fmt }: { tenantId
       return {
         id: u.id,
         label: u.label,
-        tenant: running ? running.renters.map((r) => [r.person.firstName, r.person.lastName].filter(Boolean).join(" ")).join(", ") || null : null,
+        tenant: running ? running.renters.map((r) => [r.person.firstName, r.person.lastName].filter(Boolean).join(" ")).join(", ") || null : u.excludeFromOccupancy ? tUnits("excludeFromOccupancy") : null,
         years: data.get(u.id) ?? [],
         future,
         possible: c ? { date: day(c.effectiveFrom), cold: c.suggestion!, sqm: perSqm(c.suggestion!), limit: c.limit!.by as string } : null,

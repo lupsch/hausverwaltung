@@ -3408,6 +3408,7 @@
   "leaseTabs": {
     "overview": "Overview",
     "payments": "Payments",
+    "meters": "Meters",
     "communication": "Communication",
     "statements": "Statements",
     "documents": "Documents",

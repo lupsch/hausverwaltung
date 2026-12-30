@@ -38,7 +38,7 @@ import { DeleteButton } from "@/components/delete-button";
 import { LinkedDocs } from "@/components/document-dialog";
 import { CommunicationCard } from "@/components/communication-list";
 import { DocumentList } from "@/components/document-list";
-import { LeaseNav, LeasePayments, LeaseStatements, leaseTab } from "@/components/lease-tabs";
+import { LeaseMeters, LeaseNav, LeasePayments, LeaseStatements, leaseTab } from "@/components/lease-tabs";
 import { LeaseMeasuresCard } from "@/components/house-status";
 import { leaseAccount } from "@/lib/lease-account";
 import { NoteCards, NoteDialog } from "@/components/notes";
@@ -208,6 +208,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
       />
 
       {tab === "payments" && <LeasePayments account={account} fmt={fmt} />}
+      {tab === "meters" && <LeaseMeters tenantId={user.tenantId} lease={lease} fmt={fmt} />}
       {tab === "communication" && <CommunicationCard tenantId={user.tenantId} role={user.role} persons={renters} df={df} />}
       {tab === "statements" && <LeaseStatements tenantId={user.tenantId} leaseId={lease.id} fmt={fmt} />}
 

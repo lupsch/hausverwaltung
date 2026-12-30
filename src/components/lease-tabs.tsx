@@ -5,13 +5,16 @@ import type { leaseAccount } from "@/lib/lease-account";
 import { prisma } from "@/lib/prisma";
 import { date, money } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { leaseReadings } from "@/lib/lease-readings";
+import { DataBody, DataRow, DataTable, SortHead } from "@/components/data-table";
+import { ConsumptionCell, MeterTypeBadge } from "@/components/meter-badges";
 import { TabNav } from "@/components/tab-nav";
 import { Badge } from "@/components/ui/badge";
 import { DocumentPreview } from "@/components/document-preview";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-export const LEASE_TABS = ["overview", "payments", "communication", "statements", "documents", "notes"] as const;
+export const LEASE_TABS = ["overview", "payments", "meters", "communication", "statements", "documents", "notes"] as const;
 export type LeaseTab = (typeof LEASE_TABS)[number];
 export const leaseTab = (v: string | undefined): LeaseTab => ((LEASE_TABS as readonly string[]).includes(v ?? "") ? (v as LeaseTab) : "overview");
 
@@ -129,6 +132,61 @@ export async function LeaseStatements({ tenantId, leaseId, fmt }: { tenantId: st
               })}
             </TableBody>
           </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Zählerstände der Mietzeit mit Verbrauch und Ablesegrund (#368). */
+export async function LeaseMeters({ tenantId, lease, fmt }: { tenantId: string; lease: { unitId: string; startDate: Date; endDate: Date | null }; fmt: Fmt }) {
+  const t = await getTranslations();
+  const meters = await prisma.meter.findMany({
+    where: { tenantId, unitId: lease.unitId },
+    include: { readings: true },
+    orderBy: [{ type: "asc" }, { createdAt: "asc" }],
+  });
+  const rows = meters.flatMap((meter) =>
+    leaseReadings(meter.readings.map((r) => ({ ...r, value: Number(r.value) })), lease.startDate, lease.endDate).map((x) => ({ meter, ...x })),
+  );
+  return (
+    <Card>
+      <CardContent className="p-0">
+        {rows.length === 0 ? (
+          <p className="p-6 text-sm text-muted-foreground">{t("unitDetail.noReadings")}</p>
+        ) : (
+          <DataTable csvName={t("meters.title")} defaultSort="date:desc" filters={[{ col: "meter", label: t("fields.meterType"), options: meters.filter((m) => rows.some((r) => r.meter.id === m.id)).map((m) => ({ value: m.id, label: `${t(`meterType.${m.type}`)} ${m.serialNo}` })) }]}>
+            <Table data-testid="lease-meters">
+              <TableHeader>
+                <TableRow>
+                  <SortHead col="date" firstDir="desc">{t("fields.date")}</SortHead>
+                  <SortHead col="type">{t("fields.meterType")}</SortHead>
+                  <SortHead col="serial">{t("fields.serialNo")}</SortHead>
+                  <SortHead col="value" className="text-right">{t("fields.value")}</SortHead>
+                  <SortHead col="used" className="text-right">{t("meters.consumption")}</SortHead>
+                  <SortHead col="reason">{t("meters.reason")}</SortHead>
+                </TableRow>
+              </TableHeader>
+              <DataBody colSpan={6}>
+                {rows.map(({ meter: m, reading: r, consumption: c }) => {
+                  const reason = [r.reason ? t(`readingReason.${r.reason}`) : "", r.note ?? ""].filter(Boolean).join(" · ");
+                  return (
+                    <DataRow key={r.id} sort={{ date: r.date.getTime(), type: t(`meterType.${m.type}`), serial: m.serialNo, value: r.value, used: c.amount, reason: reason || null }} filter={{ meter: m.id }} search={`${m.serialNo} ${m.location ?? ""} ${t(`meterType.${m.type}`)} ${reason}`}>
+                      <TableCell>{date(r.date, fmt.df)}</TableCell>
+                      <TableCell><MeterTypeBadge type={m.type} /></TableCell>
+                      <TableCell>
+                        <Link href={`/units/${lease.unitId}?tab=meters`} className="hover:underline">{m.serialNo}</Link>
+                        {m.location && <div className="text-xs text-muted-foreground">{m.location}</div>}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{r.value.toLocaleString(fmt.locale, { maximumFractionDigits: 4 })}</TableCell>
+                      <TableCell className="text-right tabular-nums"><ConsumptionCell c={c} locale={fmt.locale} /></TableCell>
+                      <TableCell className="whitespace-normal text-muted-foreground">{reason}</TableCell>
+                    </DataRow>
+                  );
+                })}
+              </DataBody>
+            </Table>
+          </DataTable>
         )}
       </CardContent>
     </Card>

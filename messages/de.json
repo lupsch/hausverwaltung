@@ -3408,6 +3408,7 @@
   "leaseTabs": {
     "overview": "Übersicht",
     "payments": "Zahlungen",
+    "meters": "Zähler",
     "communication": "Kommunikation",
     "statements": "Abrechnungen",
     "documents": "Dokumente",

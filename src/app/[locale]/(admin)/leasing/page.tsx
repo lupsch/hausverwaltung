@@ -21,7 +21,8 @@ export default async function LeasingPage() {
   const [units, endingAll, interessenten, areaProps] = await Promise.all([
     // Einheiten mit aktiven Verträgen (für Leerstand-Ermittlung)
     prisma.unit.findMany({
-      where: { tenantId: user.tenantId, building: { property: { areaModel: false } } },
+      // nicht selbst vermietete Einheiten sind kein Leerstand (#138, #369)
+      where: { tenantId: user.tenantId, excludeFromOccupancy: false, building: { property: { areaModel: false } } },
       include: {
         building: { include: { property: { select: { name: true } } } },
         leases: { select: { startDate: true, endDate: true } },
@@ -30,7 +31,7 @@ export default async function LeasingPage() {
     }),
     // Verträge, die in den nächsten 90 Tagen enden → künftiger Leerstand
     prisma.lease.findMany({
-      where: { tenantId: user.tenantId, endDate: { gte: now, lte: soon } },
+      where: { tenantId: user.tenantId, endDate: { gte: now, lte: soon }, unit: { excludeFromOccupancy: false } },
       include: {
         unit: { include: { building: { include: { property: { select: { name: true } } } }, leases: { select: { id: true, startDate: true } } } },
         renters: { include: { person: { select: { firstName: true, lastName: true } } } },
