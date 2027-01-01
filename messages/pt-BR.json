@@ -998,6 +998,10 @@
     "debt": "Em aberto"
   },
   "finances": {
+    "pdfPeriod": "Período",
+    "pdfFilter": "Filtro",
+    "pdfCount": "Quantidade",
+    "pdfCreated": "Criado em",
     "tab_review": "A revisar",
     "eurExportsUnavailable": "As exportações DATEV e SEPA só estão disponíveis em EUR.",
     "title": "Finanças",

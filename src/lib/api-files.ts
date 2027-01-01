@@ -74,6 +74,11 @@ export const FILES: Record<string, FileDef> = {
       return (await import("@/app/api/export/transfer/route")).GET(new Request(`http://localhost/?${q}`));
     },
   },
+  transactions: exportOf("Umsatzliste (PDF) mit Filtern wie unter Finanzen → Umsätze, alle Treffer.", () => import("@/app/api/export/transactions/route"), {
+    acc: "optional: Konto-ID", from: "optional: ab JJJJ-MM-TT", to: "optional: bis JJJJ-MM-TT", dir: "optional: EINGANG | AUSGANG", q: "optional: Suchtext", month: "optional: für Monat JJJJ-MM", min: "optional: Betrag ab", max: "optional: Betrag bis",
+    zu: "optional: rent | cost | measure | loan | partner | transfer | none", nk: "optional: Abrechnungsjahr", flag: "optional: 1 = zur Prüfung", sort: "optional: Spalte:asc|desc, z. B. date:asc",
+    cols: "optional: account,counterparty,iban,reference,note,booked,documents", ansicht: "optional: detail = Zuordnung ausführlich", locale: LOCALE,
+  }),
   "open-items": exportOf("Offene Posten (CSV).", () => import("@/app/api/export/openitems/route")),
   persons: exportOf("Personen (CSV).", () => import("@/app/api/export/persons/route")),
   properties: exportOf("Objekte (CSV).", () => import("@/app/api/export/properties/route")),

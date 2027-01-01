@@ -86,8 +86,9 @@ export function assignWhere(kind: string | undefined, year: string | undefined):
 }
 
 /** Baut die ausführliche Zuordnung; einmal je Seite laden, dann je Buchung aufrufen. */
-export async function detailFormatter(tenantId: string) {
-  const [t, locale, costLabel, types] = await Promise.all([getTranslations(), getLocale(), costTypeLabels(tenantId), loadCostTypes(tenantId)]);
+export async function detailFormatter(tenantId: string, lang?: string) {
+  const locale = lang ?? (await getLocale());
+  const [t, costLabel, types] = await Promise.all([getTranslations({ locale }), costTypeLabels(tenantId, locale), loadCostTypes(tenantId)]);
   const typeNumber = new Map(types.map((x) => [x.type as string, x.number]));
   const [df, currency] = await Promise.all([getDateLocale(locale), getTenantCurrency(tenantId)]);
   const m = (x: number) => money(x, locale, currency);
