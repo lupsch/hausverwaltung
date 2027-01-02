@@ -23,7 +23,7 @@
     "home": "Zur Startseite",
     "discard": "Eingaben verwerfen?",
     "skipToContent": "Zum Inhalt",
-    "saveAnyway": "Trotzdem speichern",
+    "saveAnyway": "Ja, so speichern",
     "search": "Suchen",
     "loading": "Lädt…",
     "save": "Speichern",
@@ -2398,6 +2398,7 @@
       "NACHLAUF": "Nachlauf"
     },
     "item": {
+      "nameplates": "Klingel- und Briefkastenschilder drucken und anbringen",
       "confirmNotice": "Kündigung bestätigen (Termin prüfen, Bestätigungsschreiben)",
       "preInspection": "Vorabnahme vereinbaren (Schönheitsreparaturen, Rückbau)",
       "listing": "Inserat und Besichtigungen",
@@ -2408,7 +2409,7 @@
       "renovation": "Renovierung bzw. Mängelbeseitigung",
       "contract": "Mietvertrag, Kaution, ggf. SEPA-Mandat des Nachmieters",
       "protocolIn": "Übergabeprotokoll Einzug",
-      "wohnungsgeber": "Wohnungsgeberbestätigung, Namensschilder, Portal-Einladung",
+      "wohnungsgeber": "Wohnungsgeberbestätigung, Portal-Einladung",
       "depositSettlement": "Kautionsabrechnung",
       "successorData": "Daten des Nachmieters erfassen (Selbstauskunft, Ausweis)",
       "newRent": "Neue Miete festlegen",
@@ -3469,6 +3470,62 @@
     "meters": "Zähler",
     "documents": "Dokumente",
     "notes": "Notizen"
+  },
+  "nameplates": {
+    "title": "Klingel- und Briefkastenschilder",
+    "button": "Schilder",
+    "bell": "Klingel",
+    "mailbox": "Briefkasten",
+    "printHint": "In Originalgröße drucken (100 %, nicht an Seite anpassen)",
+    "add": "Schild hinzufügen",
+    "newPlate": "Neues Schild",
+    "name": "Bezeichnung",
+    "width": "Breite (mm)",
+    "height": "Höhe (mm)",
+    "count": "Stück",
+    "style": "Stil",
+    "styleOption": {
+      "classic": "Klassisch",
+      "plain": "Schlicht",
+      "elegant": "Elegant",
+      "engraved": "Graviert",
+      "brass": "Messing",
+      "own": "Eigener"
+    },
+    "font": "Schrift",
+    "fontOption": {
+      "SANS": "Serifenlos",
+      "SERIF": "Serifen",
+      "MONO": "Schreibmaschine"
+    },
+    "size": "Schriftgröße (pt)",
+    "auto": "automatisch",
+    "align": "Ausrichtung",
+    "alignOption": {
+      "left": "Links",
+      "center": "Mitte",
+      "right": "Rechts"
+    },
+    "names": "Namen",
+    "namesOption": {
+      "LAST": "Nachname",
+      "INITIAL": "Initiale + Nachname",
+      "FULL": "Vor- und Nachname"
+    },
+    "join": "Mehrere Namen",
+    "joinOption": {
+      "SLASH": "Muster / Beispiel",
+      "AND": "Muster & Beispiel",
+      "LINE": "Untereinander"
+    },
+    "border": "Rahmen (mm)",
+    "color": "Schriftfarbe",
+    "background": "Hintergrund",
+    "bold": "Fett",
+    "unit": "Wohnung mit aufdrucken",
+    "text": "Text",
+    "future": "ab Einzug",
+    "print": "Drucken"
   },
   "landRegister": {
     "title": "Grundbuch",

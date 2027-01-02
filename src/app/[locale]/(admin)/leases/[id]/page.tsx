@@ -42,6 +42,7 @@ import { LeaseMeters, LeaseNav, LeasePayments, LeaseStatements, leaseTab } from 
 import { LeaseMeasuresCard } from "@/components/house-status";
 import { leaseAccount } from "@/lib/lease-account";
 import { NoteCards, NoteDialog } from "@/components/notes";
+import { Nameplates } from "@/components/nameplates";
 import { WohnungsgeberDialog } from "@/components/wohnungsgeber-dialog";
 import { configuredProviders } from "@/server/letters";
 import { initialRent } from "@/lib/rent-increase-db";
@@ -168,6 +169,7 @@ export default async function LeaseDetailPage({ params, searchParams }: { params
         <div className="flex flex-wrap gap-1">
           {/* Mieterwechsel (Issue 06) */}
           {!lease.endDate || lease.endDate >= new Date() ? <StartChangeDialog tenantId={user.tenantId} leases={[{ value: lease.id, label: "", propertyId: lease.unit.building.property.id }]} leaseId={lease.id} /> : null}
+          <Nameplates tenantId={user.tenantId} propertyId={lease.unit.building.property.id} leaseId={lease.id} />
           <WohnungsgeberDialog
             leaseId={lease.id}
             name={wgTenant?.name ?? ""}

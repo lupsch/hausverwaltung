@@ -33,6 +33,7 @@ const niche = () => import("@/server/actions/niche");
 const leases = () => import("@/server/actions/leases");
 const finances = () => import("@/server/actions/finances");
 const change = () => import("@/server/actions/tenant-change");
+const nameplates = () => import("@/server/actions/nameplates");
 const letters = () => import("@/server/actions/letters");
 const email = () => import("@/server/actions/email");
 const inbound = () => import("@/server/actions/inbound");
@@ -358,6 +359,15 @@ const CHANGE: Record<string, ActionOp> = {
     params: { propertyId: ref("Property"), templateId: text("ID aus list_checklist_templates (Standard: standard)"), name: text(), rows: json(`[{key, phase: ${PHASES.join("|")}, title, anchor: received|moveOut|moveIn, days}]`), asNew: flag("als neue Vorlage"), apply: flag("auf laufende Wechsel anwenden") }, required: ["propertyId", "name", "rows"], run: state(change, "saveChecklistTemplate"),
   },
   delete_checklist_template: { description: "Eigene Checklisten-Vorlage löschen (mitgelieferte nicht).", params: { propertyId: ref("Property"), templateId: text() }, required: ["propertyId", "templateId"], fixed: { remove: "1" }, run: state(change, "saveChecklistTemplate") },
+  save_nameplates: {
+    description: "Briefkasten- und Klingelschilder eines Objekts speichern (Druckbogen: get_file nameplates). plates ersetzt alle Schilder, texts ergänzt eigene Texte je Mietvertrag (leer = Namen aus dem Vertrag).",
+    params: {
+      propertyId: ref("Property"),
+      plates: json("[{id?, name, width, height (mm), count (je Vertrag), names: LAST|INITIAL|FULL, join: SLASH|AND|LINE, unit, font: SANS|SERIF|MONO, bold, align: left|center|right, color, background (#rrggbb), border (mm), size (pt, 0 = so groß wie möglich)}]"),
+      texts: json("{Mietvertrag-ID: Text, Zeilen mit \\n}"),
+    },
+    required: ["propertyId"], run: state(nameplates, "saveNameplates"),
+  },
   create_protocol: { description: "Übergabeprotokoll zu einem Mieterwechsel anlegen (Räume aus dem letzten Protokoll vorbelegt).", params: { changeId: ref("TenantChange"), kind: pick(["EINZUG", "AUSZUG"]) }, required: ["changeId", "kind"], creates: ["HandoverProtocol"],
     prepare: async ({ p, a }) => { if (a.kind === "EINZUG" && !(await prisma.tenantChange.count({ where: { id: str(a.changeId), tenantId: p.tenantId, newLeaseId: { not: null } } }))) throw new ApiWriteError("Am Mieterwechsel fehlt der neue Vertrag (update_tenant_change newLeaseId)", 409); },
     run: form(change, "createProtocol") },

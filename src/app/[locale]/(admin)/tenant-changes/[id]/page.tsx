@@ -13,6 +13,7 @@ import { PHASES, lostRent, sortChecklist, taskLabel, vacancyDays } from "@/lib/t
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Nameplates } from "@/components/nameplates";
 import { AddChangeTaskDialog, ChecklistTemplateDialog, EditChangeTaskDialog } from "@/components/change-task-dialogs";
 import { LeaseDialog } from "@/components/lease-dialogs";
 import { DeleteButton } from "@/components/delete-button";
@@ -336,7 +337,12 @@ export default async function TenantChangePage({
             <CardTitle className="text-base">
               {t("tenantChange.checklist")}
             </CardTitle>
-            {canWrite && <ChecklistTemplateDialog propertyId={c.unit.building.propertyId} tenantId={user.tenantId} templateId={c.checklistTemplate} />}
+            {canWrite && (
+              <div className="flex flex-wrap gap-1">
+                {c.newLeaseId && <Nameplates tenantId={user.tenantId} propertyId={c.unit.building.propertyId} leaseId={c.newLeaseId} />}
+                <ChecklistTemplateDialog propertyId={c.unit.building.propertyId} tenantId={user.tenantId} templateId={c.checklistTemplate} />
+              </div>
+            )}
           </CardHeader>
           <CardContent className="space-y-4">
             {PHASES.map((ph) => {

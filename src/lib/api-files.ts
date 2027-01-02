@@ -37,6 +37,10 @@ export const FILES: Record<string, FileDef> = {
     description: "Wohnungsgeberbestätigung (PDF) ohne Ablage; ablegen und versenden: Operationen create_wohnungsgeber, letter_wohnungsgeber, email_wohnungsgeber.",
     params: { leaseId: "Mietvertrag", name: "optional: Wohnungsgeber", address: "optional", place: "optional: Ort", signedOn: "optional: Datum" }, required: ["leaseId"], run: async (req, a) => (await import("@/app/api/leases/[id]/wohnungsgeber/route")).GET(req, id(a.leaseId)),
   },
+  nameplates: {
+    description: "Briefkasten- und Klingelschilder (PDF, A4 in Originalgröße) der laufenden und künftigen Mietverträge; Maße und Stil: Operation save_nameplates.",
+    params: { propertyId: "Objekt", leaseIds: "optional: nur diese Mietverträge (kommagetrennt)", plates: "optional: nur diese Schilder, z. B. bell,mailbox", locale: LOCALE }, required: ["propertyId"], run: async (req) => (await import("@/app/api/nameplates/route")).GET(req),
+  },
   payments: { description: "Zahlungsliste eines Mietvertrags (PDF): Sollstellungen mit Zahlungen, Zahler und Zuordnung.", params: { leaseId: "Mietvertrag", year: "optional: nur dieses Jahr" }, required: ["leaseId"], run: async (req, a) => (await import("@/app/api/leases/[id]/payments/route")).GET(req, id(a.leaseId)) },
   "meter-readings": {
     description: "Zählerstände (PDF) einer Einheit (unitId) oder eines ganzen Objekts (propertyId): je Zähler alle Ablesungen mit Verbrauch.",

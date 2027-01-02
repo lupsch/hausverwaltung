@@ -23,7 +23,7 @@
     "home": "Ir para a página inicial",
     "discard": "Descartar as alterações?",
     "skipToContent": "Ir para o conteúdo",
-    "saveAnyway": "Salvar mesmo assim",
+    "saveAnyway": "Sim, salvar assim",
     "search": "Pesquisar",
     "loading": "Carregando…",
     "save": "Salvar",
@@ -2398,6 +2398,7 @@
       "NACHLAUF": "Pós"
     },
     "item": {
+      "nameplates": "Imprimir e colocar as placas de campainha e caixa de correio",
       "confirmNotice": "Confirmar aviso (verificar data, carta)",
       "preInspection": "Agendar pré-vistoria",
       "listing": "Anúncio e visitas",
@@ -2408,7 +2409,7 @@
       "renovation": "Reforma ou reparos",
       "contract": "Contrato, caução, mandato SEPA do novo inquilino",
       "protocolIn": "Vistoria de entrada",
-      "wohnungsgeber": "Declaração do locador, placas, convite ao portal",
+      "wohnungsgeber": "Declaração do locador, convite ao portal",
       "depositSettlement": "Acerto da caução",
       "successorData": "Registrar os dados do novo inquilino (ficha cadastral, documento)",
       "newRent": "Definir o novo aluguel",
@@ -3469,6 +3470,62 @@
     "meters": "Medidores",
     "documents": "Documentos",
     "notes": "Notas"
+  },
+  "nameplates": {
+    "title": "Placas de campainha e caixa de correio",
+    "button": "Placas",
+    "bell": "Campainha",
+    "mailbox": "Caixa de correio",
+    "printHint": "Imprimir em tamanho real (100%, sem ajustar à página)",
+    "add": "Adicionar placa",
+    "newPlate": "Nova placa",
+    "name": "Nome",
+    "width": "Largura (mm)",
+    "height": "Altura (mm)",
+    "count": "Cópias",
+    "style": "Estilo",
+    "styleOption": {
+      "classic": "Clássico",
+      "plain": "Simples",
+      "elegant": "Elegante",
+      "engraved": "Gravado",
+      "brass": "Latão",
+      "own": "Próprio"
+    },
+    "font": "Fonte",
+    "fontOption": {
+      "SANS": "Sem serifa",
+      "SERIF": "Com serifa",
+      "MONO": "Máquina de escrever"
+    },
+    "size": "Tamanho da fonte (pt)",
+    "auto": "automático",
+    "align": "Alinhamento",
+    "alignOption": {
+      "left": "Esquerda",
+      "center": "Centro",
+      "right": "Direita"
+    },
+    "names": "Nomes",
+    "namesOption": {
+      "LAST": "Sobrenome",
+      "INITIAL": "Inicial + sobrenome",
+      "FULL": "Nome completo"
+    },
+    "join": "Vários nomes",
+    "joinOption": {
+      "SLASH": "Silva / Souza",
+      "AND": "Silva & Souza",
+      "LINE": "Um por linha"
+    },
+    "border": "Borda (mm)",
+    "color": "Cor do texto",
+    "background": "Fundo",
+    "bold": "Negrito",
+    "unit": "Imprimir a unidade",
+    "text": "Texto",
+    "future": "futuro",
+    "print": "Imprimir"
   },
   "landRegister": {
     "title": "Registro de imóveis",

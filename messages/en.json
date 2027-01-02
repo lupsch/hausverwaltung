@@ -23,7 +23,7 @@
     "home": "Go to home page",
     "discard": "Discard your changes?",
     "skipToContent": "Skip to content",
-    "saveAnyway": "Save anyway",
+    "saveAnyway": "Yes, save this way",
     "search": "Search",
     "loading": "Loading…",
     "save": "Save",
@@ -2398,6 +2398,7 @@
       "NACHLAUF": "Follow-up"
     },
     "item": {
+      "nameplates": "Print and attach doorbell and mailbox labels",
       "confirmNotice": "Confirm notice (check date, confirmation letter)",
       "preInspection": "Arrange pre-inspection (decorative repairs, removals)",
       "listing": "Listing and viewings",
@@ -2408,7 +2409,7 @@
       "renovation": "Renovation or repairs",
       "contract": "Lease, deposit, SEPA mandate of new tenant",
       "protocolIn": "Move-in handover report",
-      "wohnungsgeber": "Landlord confirmation, name plates, portal invitation",
+      "wohnungsgeber": "Landlord confirmation, portal invitation",
       "depositSettlement": "Deposit settlement",
       "successorData": "Record the new tenant's details (application, ID)",
       "newRent": "Set the new rent",
@@ -3469,6 +3470,62 @@
     "meters": "Meters",
     "documents": "Documents",
     "notes": "Notes"
+  },
+  "nameplates": {
+    "title": "Doorbell and mailbox labels",
+    "button": "Labels",
+    "bell": "Doorbell",
+    "mailbox": "Mailbox",
+    "printHint": "Print at actual size (100%, do not fit to page)",
+    "add": "Add label",
+    "newPlate": "New label",
+    "name": "Name",
+    "width": "Width (mm)",
+    "height": "Height (mm)",
+    "count": "Copies",
+    "style": "Style",
+    "styleOption": {
+      "classic": "Classic",
+      "plain": "Plain",
+      "elegant": "Elegant",
+      "engraved": "Engraved",
+      "brass": "Brass",
+      "own": "Custom"
+    },
+    "font": "Font",
+    "fontOption": {
+      "SANS": "Sans serif",
+      "SERIF": "Serif",
+      "MONO": "Typewriter"
+    },
+    "size": "Font size (pt)",
+    "auto": "automatic",
+    "align": "Alignment",
+    "alignOption": {
+      "left": "Left",
+      "center": "Center",
+      "right": "Right"
+    },
+    "names": "Names",
+    "namesOption": {
+      "LAST": "Last name",
+      "INITIAL": "Initial + last name",
+      "FULL": "Full name"
+    },
+    "join": "Several names",
+    "joinOption": {
+      "SLASH": "Smith / Jones",
+      "AND": "Smith & Jones",
+      "LINE": "One per line"
+    },
+    "border": "Border (mm)",
+    "color": "Text color",
+    "background": "Background",
+    "bold": "Bold",
+    "unit": "Print unit name",
+    "text": "Text",
+    "future": "upcoming",
+    "print": "Print"
   },
   "landRegister": {
     "title": "Land register",

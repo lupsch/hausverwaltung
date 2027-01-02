@@ -107,6 +107,7 @@ export const CHECKLIST: ChecklistItem[] = [
   { phase: "AUSZUG", key: "newAddress", anchor: "moveOut", days: 0 },
   { phase: "LEERSTAND", key: "renovation", anchor: "moveOut", days: 14 },
   { phase: "EINZUG", key: "contract", anchor: "moveIn", days: -7 },
+  { phase: "EINZUG", key: "nameplates", anchor: "moveIn", days: -3 },
   { phase: "EINZUG", key: "protocolIn", anchor: "moveIn", days: 0 },
   { phase: "EINZUG", key: "wohnungsgeber", anchor: "moveIn", days: 14 },
   { phase: "NACHLAUF", key: "depositSettlement", anchor: "moveOut", days: 180 },

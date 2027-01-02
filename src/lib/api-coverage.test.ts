@@ -24,7 +24,7 @@ const NOT_WRITABLE: Record<string, Record<string, string>> = {
   },
   User: { superAdmin: "nur Instanz-Verwaltung", locale: "eigene Anzeige", sessionsRevokedAt: "intern", dashboardTiles: "eigene Anzeige", tableColumns: "eigene Anzeige" },
   Notification: { "*": "entsteht im System; mark_notification_read, delete_notification" },
-  Property: { importRef: "Import", changeChecklist: "save_checklist_template" },
+  Property: { importRef: "Import", changeChecklist: "save_checklist_template", nameplates: "save_nameplates" },
   Person: { importRef: "Import" },
   SubcommunityPlan: { "*": "economic-plan mit subcommunityId" },
   Unit: { subcommunityId: "assign_subcommunity_units" },

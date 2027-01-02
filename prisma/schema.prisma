@@ -370,6 +370,8 @@ model Property {
   accounts          Account[]             @relation("AccountProperties") // Bankkonten des Objekts (#322)
   // Checkliste für Mieterwechsel in diesem Objekt: [{ key, phase, title, anchor, days }]; leer = Standard
   changeChecklist   Json?
+  // Briefkasten- und Klingelschilder: { plates: [Maße, Stil], texts: { Mietvertrag: eigener Text } }
+  nameplates        Json?
 
   @@index([tenantId])
 }
