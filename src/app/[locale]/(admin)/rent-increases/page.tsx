@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ColumnTable } from "@/components/table-columns";
 import { DeleteButton } from "@/components/delete-button";
 import { RentIncreaseDialog } from "@/components/lease-dialogs";
 import { LimitText, reasonFor, RentIndexDialog } from "@/components/rent-index-check";
@@ -149,26 +150,27 @@ export default async function RentIncreasesPage() {
               {t("rentIndex.emptyCandidates")}
             </p>
           ) : (
-            <Table>
+            <ColumnTable name="rentIncreases">
+<Table>
               <TableHeader>
                 <TableRow>
                   {memoProps.length > 0 && <TableHead className="w-8" />}
                   <TableHead>{t("rentIndex.lease")}</TableHead>
-                  <TableHead className="text-right">
+                  <TableHead col="current" className="text-right">
                     {t("rentIndex.current")}
                   </TableHead>
-                  <TableHead className="text-right">
+                  <TableHead col="perM2" className="text-right">
                     {t("rentIndex.perM2")}
                   </TableHead>
-                  <TableHead>{t("rentIndex.span")}</TableHead>
-                  <TableHead className="text-right">
+                  <TableHead col="span">{t("rentIndex.span")}</TableHead>
+                  <TableHead col="cap" className="text-right">
                     {t("rentIndex.capShort")}
                   </TableHead>
-                  <TableHead>{t("rentIndex.requestFrom")}</TableHead>
-                  <TableHead className="text-right">
+                  <TableHead col="from">{t("rentIndex.requestFrom")}</TableHead>
+                  <TableHead col="suggestion" className="text-right">
                     {t("rentIndex.suggestion")}
                   </TableHead>
-                  <TableHead>{t("rentIndex.limit")}</TableHead>
+                  <TableHead col="limit">{t("rentIndex.limit")}</TableHead>
                   <TableHead className="w-40 text-right">
                     {t("common.actions")}
                   </TableHead>
@@ -212,13 +214,13 @@ export default async function RentIncreasesPage() {
                           {names}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell col="current" className="text-right">
                         {m(c.current)}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell col="perM2" className="text-right">
                         {c.perM2 != null ? m(c.perM2) : "–"}
                       </TableCell>
-                      <TableCell>
+                      <TableCell col="span">
                         {c.manual ? (
                           <>
                             {m(c.manual.sqm)}
@@ -234,10 +236,10 @@ export default async function RentIncreasesPage() {
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell col="cap" className="text-right">
                         {c.capMax != null ? m(c.capMax) : "–"}
                       </TableCell>
-                      <TableCell>
+                      <TableCell col="from">
                         <span
                           className={
                             c.requestFrom > now ? "text-muted-foreground" : ""
@@ -246,7 +248,7 @@ export default async function RentIncreasesPage() {
                           {date(c.requestFrom, df)}
                         </span>
                       </TableCell>
-                      <TableCell className="text-right font-medium">
+                      <TableCell col="suggestion" className="text-right font-medium">
                         {c.suggestion != null
                           ? `+${m(c.suggestion - c.current)}`
                           : "–"}
@@ -254,7 +256,7 @@ export default async function RentIncreasesPage() {
                           <div className="text-xs font-normal text-muted-foreground tabular-nums">+{c.increasePct.toLocaleString(locale)} %</div>
                         )}
                       </TableCell>
-                      <TableCell className="whitespace-normal" data-testid={`limit-${l.id}`}>
+                      <TableCell col="limit" className="whitespace-normal" data-testid={`limit-${l.id}`}>
                         <LimitText check={c} df={df} now={now} />
                       </TableCell>
                       <TableCell>
@@ -292,13 +294,13 @@ export default async function RentIncreasesPage() {
                         {b.lease.renters.map((r) => [r.person.firstName, r.person.lastName].filter(Boolean).join(" ")).join(", ")}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right">{m(b.current)}</TableCell>
-                    <TableCell className="text-right">{Number(b.lease.unit.area) > 0 ? m(b.current / Number(b.lease.unit.area)) : "–"}</TableCell>
-                    <TableCell>–</TableCell>
-                    <TableCell className="text-right">–</TableCell>
-                    <TableCell>–</TableCell>
-                    <TableCell className="text-right">–</TableCell>
-                    <TableCell className="whitespace-normal">
+                    <TableCell col="current" className="text-right">{m(b.current)}</TableCell>
+                    <TableCell col="perM2" className="text-right">{Number(b.lease.unit.area) > 0 ? m(b.current / Number(b.lease.unit.area)) : "–"}</TableCell>
+                    <TableCell col="span">–</TableCell>
+                    <TableCell col="cap" className="text-right">–</TableCell>
+                    <TableCell col="from">–</TableCell>
+                    <TableCell col="suggestion" className="text-right">–</TableCell>
+                    <TableCell col="limit" className="whitespace-normal">
                       {t(`adjustmentType.${b.by}`)}
                       {b.until && ` · ${t("rentIndex.lastStep", { date: date(b.until, df) })}`}
                     </TableCell>
@@ -307,6 +309,7 @@ export default async function RentIncreasesPage() {
                 ))}
               </TableBody>
             </Table>
+</ColumnTable>
           )}
         </CardContent>
       </Card>

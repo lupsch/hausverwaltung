@@ -167,14 +167,14 @@ export async function LeaseMeters({ tenantId, lease, fmt }: { tenantId: string; 
         {rows.length === 0 ? (
           <p className="p-6 text-sm text-muted-foreground">{t("unitDetail.noReadings")}</p>
         ) : (
-          <DataTable
+          <DataTable name="leaseMeters"
             csvName={t("meters.title")}
             csvColumns={[t("fields.date"), t("fields.meterType"), t("fields.serialNo"), t("meters.location"), t("fields.value"), t("meters.consumption"), t("meters.reason"), t("fields.note")]}
             defaultSort="date:desc" filters={[{ col: "meter", label: t("fields.meterType"), options: meters.filter((m) => rows.some((r) => r.meter.id === m.id)).map((m) => ({ value: m.id, label: `${t(`meterType.${m.type}`)} ${m.serialNo}` })) }]}>
             <Table data-testid="lease-meters">
               <TableHeader>
                 <TableRow>
-                  <SortHead col="date" firstDir="desc">{t("fields.date")}</SortHead>
+                  <SortHead fixed col="date" firstDir="desc">{t("fields.date")}</SortHead>
                   <SortHead col="type">{t("fields.meterType")}</SortHead>
                   <SortHead col="serial">{t("fields.serialNo")}</SortHead>
                   <SortHead col="value" className="text-right">{t("fields.value")}</SortHead>
@@ -188,14 +188,14 @@ export async function LeaseMeters({ tenantId, lease, fmt }: { tenantId: string; 
                   return (
                     <DataRow key={r.id} sort={{ date: r.date.getTime(), type: t(`meterType.${m.type}`), serial: m.serialNo, value: r.value, used: c.amount, reason: reason || null }} filter={{ meter: m.id }} csv={[csvDate(r.date), t(`meterType.${m.type}`), m.serialNo, m.location ?? "", csvNumber(r.value, fmt.locale), csvNumber(c.amount, fmt.locale), r.reason ? t(`readingReason.${r.reason}`) : "", r.note ?? ""]} search={`${m.serialNo} ${m.location ?? ""} ${t(`meterType.${m.type}`)} ${reason}`}>
                       <TableCell>{date(r.date, fmt.df)}</TableCell>
-                      <TableCell><MeterTypeBadge type={m.type} /></TableCell>
-                      <TableCell>
+                      <TableCell col="type"><MeterTypeBadge type={m.type} /></TableCell>
+                      <TableCell col="serial">
                         <Link href={`/units/${lease.unitId}?tab=meters`} className="hover:underline">{m.serialNo}</Link>
                         {m.location && <div className="text-xs text-muted-foreground">{m.location}</div>}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{r.value.toLocaleString(fmt.locale, { maximumFractionDigits: 4 })}</TableCell>
-                      <TableCell className="text-right tabular-nums"><ConsumptionCell c={c} locale={fmt.locale} /></TableCell>
-                      <TableCell className="whitespace-normal text-muted-foreground">{reason}</TableCell>
+                      <TableCell col="value" className="text-right tabular-nums">{r.value.toLocaleString(fmt.locale, { maximumFractionDigits: 4 })}</TableCell>
+                      <TableCell col="used" className="text-right tabular-nums"><ConsumptionCell c={c} locale={fmt.locale} /></TableCell>
+                      <TableCell col="reason" className="whitespace-normal text-muted-foreground">{reason}</TableCell>
                     </DataRow>
                   );
                 })}

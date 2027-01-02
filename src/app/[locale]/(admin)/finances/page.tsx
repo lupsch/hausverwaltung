@@ -427,11 +427,11 @@ export default async function FinancesPage({
           {visibleRows.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">{t("finances.noOpenItems")}</p>
           ) : (
-            <DataTable server defaultSort="due:desc">
+            <DataTable name="charges" server defaultSort="due:desc">
 <Table>
               <TableHeader>
                 <TableRow>
-                  <SortHead col="period" firstDir="desc">{t("finances.period")}</SortHead>
+                  <SortHead fixed col="period" firstDir="desc">{t("finances.period")}</SortHead>
                   <SortHead col="type">{t("fields.type")}</SortHead>
                   <SortHead col="unit">{t("leases.unit")}</SortHead>
                   <SortHead col="amount" firstDir="desc" className="text-right">{t("fields.amount")}</SortHead>
@@ -445,11 +445,11 @@ export default async function FinancesPage({
                 {pagedRows.map(({ c, paid, open, status, dunLevel, dunFrom }) => (
                   <DataRow key={c.id} sort={{}}>
                     <TableCell>{date(c.period, df)}</TableCell>
-                    <TableCell>
+                    <TableCell col="type">
                       {t(`chargeType.${c.type}`)}
                       {c.description && <div className="text-xs text-muted-foreground">{c.description}</div>}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell col="unit" className="text-muted-foreground">
                       {c.lease ? (
                         <div className="flex flex-col">
                           <Link
@@ -468,12 +468,12 @@ export default async function FinancesPage({
                         t("common.none")
                       )}
                     </TableCell>
-                    <TableCell className="text-right">{money(Number(c.amount), locale, currency)}</TableCell>
-                    <TableCell className={cn("text-right", status === "WAIVED" && "text-muted-foreground")}>
+                    <TableCell col="amount" className="text-right">{money(Number(c.amount), locale, currency)}</TableCell>
+                    <TableCell col="open" className={cn("text-right", status === "WAIVED" && "text-muted-foreground")}>
                       {money(status === "WAIVED" ? Number(c.amount) - paid : Math.max(0, open), locale, currency)}
                     </TableCell>
-                    <TableCell>{date(c.dueDate, df)}</TableCell>
-                    <TableCell>
+                    <TableCell col="due">{date(c.dueDate, df)}</TableCell>
+                    <TableCell col="status">
                       <div className="flex items-center gap-1">
                         <Badge variant={statusVariant(status)}>{t(`finances.status${status}`)}</Badge>
                         {dunLevel > 0 && <Badge variant="outline">M{dunLevel}</Badge>}

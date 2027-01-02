@@ -1,6 +1,7 @@
 import { getTranslations, getLocale } from "next-intl/server";
 import { requireUser } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
+import { getTenantCurrency } from "@/lib/tenant-currency";
 import { placeLabel } from "@/lib/building-address";
 import { date } from "@/lib/format";
 import { getDateLocale } from "@/lib/date-locale";
@@ -12,6 +13,7 @@ import { DataTable, DataBody, DataRow, SortHead } from "@/components/data-table"
 import { csvDate } from "@/lib/data-table";
 import { Clock } from "lucide-react";
 import { TicketDialog, TicketHistoryDialog, MaintenanceDialog } from "@/components/ticket-dialogs";
+import { extraColumns } from "@/components/extra-columns";
 import { DeleteButton } from "@/components/delete-button";
 import { LinkedDocs } from "@/components/document-dialog";
 import {
@@ -27,6 +29,7 @@ export default async function TicketsPage() {
   const locale = await getLocale();
   const df = await getDateLocale(locale);
   const tenantId = user.tenantId;
+  const currency = await getTenantCurrency(tenantId);
 
   const [tickets, contractors, maintenance, properties, units, users] = await Promise.all([
     prisma.ticket.findMany({
@@ -60,6 +63,13 @@ export default async function TicketsPage() {
     s === "ERLEDIGT" ? "secondary" : s === "IN_ARBEIT" ? "default" : s === "WARTEND" ? "outline" : "outline";
   const fmtTime = (min: number) => `${Math.floor(min / 60)}h ${min % 60}m`;
 
+  const more = extraColumns<(typeof tickets)[number]>([
+    { col: "property", label: t("tickets.property"), kind: "text", value: (tk) => tk.property?.name },
+    { col: "unit", label: t("tickets.unit"), kind: "text", value: (tk) => tk.unit?.label },
+    { col: "contractor", label: t("unitFile.contractor"), kind: "text", value: (tk) => tk.contractor?.name },
+    { col: "created", label: t("extraColumns.created"), kind: "date", value: (tk) => tk.createdAt },
+  ], { locale, currency, df });
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
@@ -77,21 +87,22 @@ export default async function TicketsPage() {
           {tickets.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">{t("tickets.empty")}</p>
           ) : (
-            <DataTable csvName={t("tickets.title")} csvColumns={[t("fields.name"), t("tickets.property"), t("units.building"), t("tickets.unit"), t("tickets.category"), t("tickets.priority"), t("tickets.status"), t("tickets.dueDate"), t("tickets.assignee"), t("csv.minutes")]} defaultSort="status:asc" filters={[{ col: "status", label: t("tickets.status"), ordered: true, options: ["OFFEN", "IN_ARBEIT", "WARTEND", "ERLEDIGT"].map((k) => ({ value: k, label: t(`ticketStatus.${k}`) })) }, { col: "prio", label: t("tickets.priority"), options: ["HOCH", "MITTEL", "NIEDRIG"].map((k) => ({ value: k, label: t(`ticketPriority.${k}`) })) }, { col: "cat", label: t("tickets.category"), options: [...new Set(tickets.map((x) => x.category))].map((k) => ({ value: k, label: t(`ticketCategory.${k}`) })) }]}>
+            <DataTable name="tickets" off={more.off} csvName={t("tickets.title")} csvColumns={[t("fields.name"), t("tickets.property"), t("units.building"), t("tickets.unit"), t("tickets.category"), t("tickets.priority"), t("tickets.status"), t("tickets.dueDate"), t("tickets.assignee"), t("csv.minutes")]} defaultSort="status:asc" filters={[{ col: "status", label: t("tickets.status"), ordered: true, options: ["OFFEN", "IN_ARBEIT", "WARTEND", "ERLEDIGT"].map((k) => ({ value: k, label: t(`ticketStatus.${k}`) })) }, { col: "prio", label: t("tickets.priority"), options: ["HOCH", "MITTEL", "NIEDRIG"].map((k) => ({ value: k, label: t(`ticketPriority.${k}`) })) }, { col: "cat", label: t("tickets.category"), options: [...new Set(tickets.map((x) => x.category))].map((k) => ({ value: k, label: t(`ticketCategory.${k}`) })) }]}>
 <Table>
               <TableHeader>
                 <TableRow>
-                  <SortHead col="title">{t("fields.name")}</SortHead>
+                  <SortHead fixed col="title">{t("fields.name")}</SortHead>
                   <SortHead col="cat">{t("tickets.category")}</SortHead>
                   <SortHead col="prio" firstDir="desc">{t("tickets.priority")}</SortHead>
                   <SortHead col="status">{t("tickets.status")}</SortHead>
                   <SortHead col="due">{t("tickets.dueDate")}</SortHead>
                   <SortHead col="assignee">{t("tickets.assignee")}</SortHead>
                   <SortHead col="time" firstDir="desc" className="text-right">{t("tickets.time")}</SortHead>
+                  {more.heads}
                   <SortHead csv={false} className="w-32 text-right">{t("common.actions")}</SortHead>
                 </TableRow>
               </TableHeader>
-              <DataBody colSpan={8}>
+              <DataBody colSpan={8 + more.off.length}>
                 {tickets.map((tk) => {
                   const overdue = tk.dueDate && tk.dueDate < now && tk.status !== "ERLEDIGT";
                   // Standard: offen → in Arbeit → wartend → erledigt, darin Priorität hoch zuerst, dann Fälligkeit
@@ -99,7 +110,7 @@ export default async function TicketsPage() {
                   const prRank = ["NIEDRIG", "MITTEL", "HOCH"].indexOf(tk.priority);
                   const dueKey = tk.dueDate ? tk.dueDate.toISOString().slice(0, 10) : "9999";
                   return (
-                    <DataRow key={tk.id} sort={{ title: tk.title, cat: t(`ticketCategory.${tk.category}`), prio: prRank, status: `${stRank}|${2 - prRank}|${dueKey}`, due: tk.dueDate?.getTime() ?? null, assignee: tk.assignee?.name ?? null, time: tk.timeSpentMin }} search={`${tk.title} ${tk.description ?? ""} ${t(`ticketCategory.${tk.category}`)} ${t(`ticketStatus.${tk.status}`)} ${tk.assignee?.name ?? ""}`} filter={{ status: tk.status, prio: tk.priority, cat: tk.category }}
+                    <DataRow key={tk.id} sort={{ title: tk.title, cat: t(`ticketCategory.${tk.category}`), prio: prRank, status: `${stRank}|${2 - prRank}|${dueKey}`, due: tk.dueDate?.getTime() ?? null, assignee: tk.assignee?.name ?? null, time: tk.timeSpentMin, ...more.sort(tk) }} search={`${tk.title} ${tk.description ?? ""} ${t(`ticketCategory.${tk.category}`)} ${t(`ticketStatus.${tk.status}`)} ${tk.assignee?.name ?? ""}`} filter={{ status: tk.status, prio: tk.priority, cat: tk.category }}
                       csv={[
                         tk.title, tk.property?.name ?? "", tk.building?.name ?? "", tk.unit?.label ?? "", t(`ticketCategory.${tk.category}`), t(`ticketPriority.${tk.priority}`),
                         t(`ticketStatus.${tk.status}`), csvDate(tk.dueDate), tk.assignee?.name ?? "", String(tk.timeSpentMin),
@@ -108,20 +119,21 @@ export default async function TicketsPage() {
                         {tk.title}
                         {tk.building && <span className="block text-xs font-normal text-muted-foreground">{placeLabel(tk)}</span>}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">{t(`ticketCategory.${tk.category}`)}</TableCell>
-                      <TableCell>
+                      <TableCell col="cat" className="text-muted-foreground">{t(`ticketCategory.${tk.category}`)}</TableCell>
+                      <TableCell col="prio">
                         <Badge variant={prioVariant(tk.priority)}>{t(`ticketPriority.${tk.priority}`)}</Badge>
                       </TableCell>
-                      <TableCell>
+                      <TableCell col="status">
                         <Badge variant={statusVariant(tk.status)}>{t(`ticketStatus.${tk.status}`)}</Badge>
                       </TableCell>
-                      <TableCell className={overdue ? "font-medium text-destructive" : "text-muted-foreground"}>
+                      <TableCell col="due" className={overdue ? "font-medium text-destructive" : "text-muted-foreground"}>
                         {tk.dueDate ? date(tk.dueDate, df) : t("common.none")}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell col="assignee" className="text-muted-foreground">
                         {tk.assignee?.name ?? t("tickets.unassigned")}
                       </TableCell>
-                      <TableCell className="text-right text-muted-foreground">{fmtTime(tk.timeSpentMin)}</TableCell>
+                      <TableCell col="time" className="text-right text-muted-foreground">{fmtTime(tk.timeSpentMin)}</TableCell>
+                      {more.cells(tk)}
                       <TableCell>
                         <div className="flex items-center justify-end gap-1">
                           {/* Fotos, Kostenvoranschläge, Rechnungen am Ticket (#99) */}

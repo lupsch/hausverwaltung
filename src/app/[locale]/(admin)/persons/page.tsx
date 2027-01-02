@@ -1,4 +1,6 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { getTenantCurrency } from "@/lib/tenant-currency";
+import { getDateLocale } from "@/lib/date-locale";
 import { requireUser } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { Link } from "@/i18n/navigation";
@@ -9,6 +11,7 @@ import { Table, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { DataTable, DataBody, DataRow, SortHead } from "@/components/data-table";
 import { PersonDialog } from "@/components/entity-dialogs";
 import { ImportDialog } from "@/components/import-dialog";
+import { extraColumns, customColumns } from "@/components/extra-columns";
 import { DeleteButton } from "@/components/delete-button";
 import { deletePerson } from "@/server/actions/persons";
 import { PhoneLink } from "@/components/phone-link";
@@ -29,6 +32,9 @@ export default async function PersonsPage({
   const sp = await searchParams;
   const user = await requireUser();
   const t = await getTranslations();
+  const locale = await getLocale();
+  const currency = await getTenantCurrency(user.tenantId);
+  const df = await getDateLocale(locale);
   const type = sp.type ?? "MIETER";
   const active = GROUPS.includes(type as (typeof GROUPS)[number]) ? type : undefined;
   // Mieter nach Mietverhältnis: aktiv = läuft heute; beendet = hatte eines, aber kein laufendes oder künftiges.
@@ -94,6 +100,15 @@ export default async function PersonsPage({
       ...p.landlordOf.filter((x) => !listed.has(x.id)).map((property) => ({ property, unit: null, ended: false })),
     ];
   };
+
+  // Zusatzspalten, über die Spaltenauswahl einblendbar
+  const more = extraColumns<(typeof persons)[number]>([
+    { col: "address", label: t("persons.address"), kind: "text", value: (p) => p.address },
+    { col: "iban", label: t("fields.iban"), kind: "text", value: (p) => p.iban },
+    { col: "holder", label: t("fields.accountHolder"), kind: "text", value: (p) => p.accountHolder },
+    { col: "note", label: t("fields.note"), kind: "text", value: (p) => p.note },
+    ...customColumns<(typeof persons)[number]>(customDefs),
+  ], { locale, currency, df });
 
   return (
     <div className="space-y-6">
@@ -174,20 +189,21 @@ export default async function PersonsPage({
           {persons.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">{t("persons.empty")}</p>
           ) : (
-            <DataTable csvName={t("persons.title")} csvColumns={[t("fields.lastName"), t("fields.firstName"), t("persons.group"), t("units.property"), t("leases.unit"), t("leases.status"), t("fields.email"), t("fields.phone")]} defaultSort="name:asc">
+            <DataTable name="persons" off={more.off} csvName={t("persons.title")} csvColumns={[t("fields.lastName"), t("fields.firstName"), t("persons.group"), t("units.property"), t("leases.unit"), t("leases.status"), t("fields.email"), t("fields.phone"), ...more.labels]} defaultSort="name:asc">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <SortHead col="name">{t("fields.lastName")}</SortHead>
+                  <SortHead fixed col="name">{t("fields.lastName")}</SortHead>
                   <SortHead col="first">{t("fields.firstName")}</SortHead>
                   <SortHead col="group">{t("persons.group")}</SortHead>
                   <SortHead col="place">{t("units.property")} / {t("leases.unit")}</SortHead>
                   <SortHead col="email">{t("fields.email")}</SortHead>
-                  <SortHead>{t("fields.phone")}</SortHead>
+                  <SortHead name="phone">{t("fields.phone")}</SortHead>
+                  {more.heads}
                   <SortHead className="w-24 text-right" csv={false}>{t("common.actions")}</SortHead>
                 </TableRow>
               </TableHeader>
-              <DataBody colSpan={7}>
+              <DataBody colSpan={7 + more.off.length}>
                 {persons.map((p) => {
                   const places = placesOf(p);
                   const placeText = places.map((x) => `${x.property.name}${x.unit ? ` · ${x.unit.label}` : ""}`).join(", ");
@@ -200,11 +216,12 @@ export default async function PersonsPage({
                       group: t(`personType.${p.type}`),
                       place: places[0] ? unitSortKey(places[0].property.name, places[0].unit?.label ?? "") : null,
                       email: p.email,
+                      ...more.sort(p),
                     }}
                     search={`${p.lastName} ${p.firstName} ${t(`personType.${p.type}`)} ${placeText} ${p.email ?? ""} ${p.phone ?? ""} ${p.iban ?? ""}`}
                     csv={[
                       p.lastName, p.firstName, t(`personType.${p.type}`), places.map((x) => x.property.name).join(", "), places.some((x) => x.unit) ? places.map((x) => x.unit?.label ?? "–").join(", ") : "",
-                      places.some((x) => x.ended) ? t("leases.ended") : places.length ? t("leases.active") : "", p.email ?? "", p.phone ?? "",
+                      places.some((x) => x.ended) ? t("leases.ended") : places.length ? t("leases.active") : "", p.email ?? "", p.phone ?? "", ...more.csv(p),
                     ]}
                   >
                     <TableCell className="font-medium">
@@ -212,11 +229,11 @@ export default async function PersonsPage({
                         {p.lastName}
                       </Link>
                     </TableCell>
-                    <TableCell>{p.firstName}</TableCell>
-                    <TableCell>
+                    <TableCell col="first">{p.firstName}</TableCell>
+                    <TableCell col="group">
                       <Badge variant="outline">{t(`personType.${p.type}`)}</Badge>
                     </TableCell>
-                    <TableCell className="min-w-48 whitespace-normal">
+                    <TableCell col="place" className="min-w-48 whitespace-normal">
                       {places.length === 0 && <span className="text-muted-foreground">{t("common.none")}</span>}
                       {places.map(({ property, unit, ended }) => (
                         <div key={unit?.id ?? property.id} className={ended ? "text-muted-foreground" : undefined}>
@@ -226,16 +243,17 @@ export default async function PersonsPage({
                         </div>
                       ))}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell col="email" className="text-muted-foreground">
                       {p.email ? (
                         <Link href={{ pathname: "/communication", query: { to: p.email } }} className="hover:underline">{p.email}</Link>
                       ) : (
                         t("common.none")
                       )}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell col="phone" className="text-muted-foreground">
                       {p.phone ? <PhoneLink phone={p.phone} /> : t("common.none")}
                     </TableCell>
+                    {more.cells(p)}
                     <TableCell>
                       <div className="flex justify-end gap-1">
                         <PersonDialog

@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ColumnTable } from "@/components/table-columns";
 
 // Rechnungen (Belege per Mail): offen / bezahlt, Überweisungsdatei für angehakte, QR-Code je Rechnung.
 
@@ -112,15 +113,16 @@ export async function InvoiceOverview({ tenantId, filter: raw, locale, currency,
         {rows.length === 0 ? (
           <p className="p-6 text-sm text-muted-foreground">{t(`invoices.empty.${filter}`)}</p>
         ) : (
-          <Table>
+          <ColumnTable name="invoices">
+<Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8" />
                 <TableHead>{t("invoices.invoice")}</TableHead>
-                <TableHead className="text-right">{t("fields.amount")}</TableHead>
-                <TableHead>{t("invoices.due")}</TableHead>
-                <TableHead>{t("assign.service")}</TableHead>
-                <TableHead>{t("invoices.status")}</TableHead>
+                <TableHead col="amount" className="text-right">{t("fields.amount")}</TableHead>
+                <TableHead col="due">{t("invoices.due")}</TableHead>
+                <TableHead col="service">{t("assign.service")}</TableHead>
+                <TableHead col="status">{t("invoices.status")}</TableHead>
                 <TableHead className="w-24" />
               </TableRow>
             </TableHeader>
@@ -139,10 +141,10 @@ export async function InvoiceOverview({ tenantId, filter: raw, locale, currency,
                       {[d.invoiceNo && `Nr. ${d.invoiceNo}`, d.invoiceDate && day(d.invoiceDate), d.property?.name].filter(Boolean).join(" · ")}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">{m(d.invoiceDue, d.invoiceCurrency)}</TableCell>
-                  <TableCell className={cn(overdue && "font-medium text-destructive")}>{day(d.invoiceDueDate) || "—"}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{d.invoiceFrom && d.invoiceTo ? `${day(d.invoiceFrom)} – ${day(d.invoiceTo)}` : "—"}</TableCell>
-                  <TableCell className="whitespace-normal text-xs">
+                  <TableCell col="amount" className="text-right font-medium tabular-nums">{m(d.invoiceDue, d.invoiceCurrency)}</TableCell>
+                  <TableCell col="due" className={cn(overdue && "font-medium text-destructive")}>{day(d.invoiceDueDate) || "—"}</TableCell>
+                  <TableCell col="service" className="text-xs text-muted-foreground">{d.invoiceFrom && d.invoiceTo ? `${day(d.invoiceFrom)} – ${day(d.invoiceTo)}` : "—"}</TableCell>
+                  <TableCell col="status" className="whitespace-normal text-xs">
                     {paid ? (
                       <Link href={`/finances/review?id=${paid.id}`} className="text-emerald-700 hover:underline dark:text-emerald-400">{t("invoices.paidOn", { date: day(paid.date) })}</Link>
                     ) : d.invoiceDoneAt ? (
@@ -201,6 +203,7 @@ export async function InvoiceOverview({ tenantId, filter: raw, locale, currency,
               ))}
             </TableBody>
           </Table>
+</ColumnTable>
         )}
       </CardContent>
     </Card>

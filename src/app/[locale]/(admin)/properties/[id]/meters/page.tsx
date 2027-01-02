@@ -112,12 +112,12 @@ export default async function PropertyMetersPage({
           {meters.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">{t("meters.empty")}</p>
           ) : (
-            <DataTable csvName={t("meters.title")} defaultSort="unit:asc" filters={[{ col: "type", label: t("fields.meterType"), options: [...new Set(meters.map((x) => x.type))].map((k) => ({ value: k, label: t(`meterType.${k}`) })) }, ...(places.length ? [{ col: "location", label: t("meters.location"), options: places.map((p) => ({ value: p, label: p })) }] : [])]}
+            <DataTable name="meters" csvName={t("meters.title")} defaultSort="unit:asc" filters={[{ col: "type", label: t("fields.meterType"), options: [...new Set(meters.map((x) => x.type))].map((k) => ({ value: k, label: t(`meterType.${k}`) })) }, ...(places.length ? [{ col: "location", label: t("meters.location"), options: places.map((p) => ({ value: p, label: p })) }] : [])]}
               csvColumns={[t("leases.unit"), t("units.building"), t("meters.location"), t("fields.meterType"), t("fields.serialNo"), t("meters.tags"), t("meters.radioId"), t("meters.marketLocationId"), t("csv.removedAt"), t("meters.calibratedUntil"), t("fields.date"), t("fields.value"), t("meters.consumption"), t("meters.reason")]}>
 <Table>
               <TableHeader>
                 <TableRow>
-                  <SortHead col="unit">{t("meters.unit")}</SortHead>
+                  <SortHead fixed col="unit">{t("meters.unit")}</SortHead>
                   <SortHead col="type">{t("fields.meterType")}</SortHead>
                   <SortHead col="serial">{t("fields.serialNo")}</SortHead>
                   <SortHead col="calib">{t("meters.calibratedUntil")}</SortHead>
@@ -151,10 +151,10 @@ export default async function PropertyMetersPage({
                         )}
                         {m.location && <div className="text-xs text-muted-foreground">{m.location}</div>}
                       </TableCell>
-                      <TableCell>
+                      <TableCell col="type">
                         <MeterTypeBadge type={m.type} />
                       </TableCell>
-                      <TableCell>
+                      <TableCell col="serial">
                         <div>{m.serialNo}</div>
                         {m.tags.length > 0 && (
                           <div className="flex flex-wrap gap-1 py-0.5">
@@ -165,13 +165,13 @@ export default async function PropertyMetersPage({
                     {m.marketLocationId && <div className="text-xs text-muted-foreground">{t("meters.marketLocationId")}: {m.marketLocationId}</div>}
                         {m.removedAt && <Badge variant="outline">{t("unitDetail.removedOn", { date: day(m.removedAt) })}</Badge>}
                       </TableCell>
-                      <TableCell>
+                      <TableCell col="calib">
                         <div className="flex flex-col items-start gap-1">
                           {m.calibratedUntil ? day(m.calibratedUntil) : <span className="text-muted-foreground">–</span>}
                           {!m.removedAt && <CalibrationBadge until={m.calibratedUntil} />}
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell col="last">
                         {last ? (
                           <>
                             <div>

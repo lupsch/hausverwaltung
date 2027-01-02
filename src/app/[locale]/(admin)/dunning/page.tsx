@@ -99,11 +99,11 @@ export default async function DunningPage({
           {rows.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">{t("dunning.empty")}</p>
           ) : (
-            <DataTable csvName={t("dunning.title")} csvColumns={[t("dunning.property"), t("units.building"), t("leases.unit"), t("dunning.tenant"), t("csv.leaseEnd"), t("dunning.since"), t("csv.daysOpen"), t("dunning.items"), t("finances.dunLevel"), t("csv.lastDunning"), t("dunning.debt")]} defaultSort="debt:desc">
+            <DataTable name="dunning" csvName={t("dunning.title")} csvColumns={[t("dunning.property"), t("units.building"), t("leases.unit"), t("dunning.tenant"), t("csv.leaseEnd"), t("dunning.since"), t("csv.daysOpen"), t("dunning.items"), t("finances.dunLevel"), t("csv.lastDunning"), t("dunning.debt")]} defaultSort="debt:desc">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <SortHead col="tenant">{t("dunning.tenant")}</SortHead>
+                    <SortHead fixed col="tenant">{t("dunning.tenant")}</SortHead>
                     {manyProperties && <SortHead col="property">{t("dunning.property")}</SortHead>}
                     <SortHead col="since">{t("dunning.since")}</SortHead>
                     <SortHead col="items" firstDir="desc" className="text-right">{t("dunning.items")}</SortHead>
@@ -112,7 +112,7 @@ export default async function DunningPage({
                     <SortHead csv={false} className="w-24 text-right">{t("common.actions")}</SortHead>
                   </TableRow>
                 </TableHeader>
-                <DataBody colSpan={cols} totals={{ label: t("table.sum"), lead: cols - 2, cols: ["debt"], locale, currency }}>
+                <DataBody colSpan={cols} totals={{ label: t("table.sum"), cols: [...(manyProperties ? ["property"] : []), "since", "items", "level", "debt"], sum: ["debt"], locale, currency }}>
                   {rows.map(({ key, lease, names, unit, property, due }) => (
                     <DataRow
                       key={key || "none"}
@@ -132,12 +132,12 @@ export default async function DunningPage({
                         {names && <span className="text-muted-foreground"> · {names}</span>}
                         {lease?.endDate && lease.endDate < now && <span className="text-xs text-muted-foreground"> · {t("leases.ended")}</span>}
                       </TableCell>
-                      {manyProperties && <TableCell className="text-muted-foreground">{property?.name}</TableCell>}
-                      <TableCell>
+                      {manyProperties && <TableCell col="property" className="text-muted-foreground">{property?.name}</TableCell>}
+                      <TableCell col="since">
                         {date(due.since, df)} <span className="text-muted-foreground">({t("dunning.days", { count: due.days })})</span>
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{due.items.length}</TableCell>
-                      <TableCell>
+                      <TableCell col="items" className="text-right tabular-nums">{due.items.length}</TableCell>
+                      <TableCell col="level">
                         {due.last && (
                           <span className="inline-flex items-center gap-2">
                             <Badge variant="outline">M{due.level}</Badge>
@@ -145,7 +145,7 @@ export default async function DunningPage({
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="text-right font-semibold tabular-nums">{money(due.sum, locale, currency)}</TableCell>
+                      <TableCell col="debt" className="text-right font-semibold tabular-nums">{money(due.sum, locale, currency)}</TableCell>
                       <TableCell>
                         {canWrite && lease && (
                           <div className="flex items-center justify-end gap-1">

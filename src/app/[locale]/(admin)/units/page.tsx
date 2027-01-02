@@ -1,7 +1,7 @@
 import { getTranslations, getLocale } from "next-intl/server";
 import { getTenantCurrency } from "@/lib/tenant-currency";
 import { money, decimal } from "@/lib/format";
-import { rentColdAt } from "@/lib/rent-components";
+import { rentColdAt, type RentComponentLike } from "@/lib/rent-components";
 import { requireUser } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { Link } from "@/i18n/navigation";
@@ -10,6 +10,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { DataTable, DataBody, DataRow, SortHead } from "@/components/data-table";
 import { csvMoney, csvNumber, unitSortKey } from "@/lib/data-table";
+import { customColumns, extraColumns, leaseColumns } from "@/components/extra-columns";
+import { getDateLocale } from "@/lib/date-locale";
 import { UnitDialog } from "@/components/entity-dialogs";
 import { LeaseDialog } from "@/components/lease-dialogs";
 import { ImportDialog } from "@/components/import-dialog";
@@ -21,6 +23,7 @@ export default async function UnitsPage() {
   const t = await getTranslations();
   const locale = await getLocale();
   const currency = await getTenantCurrency(user.tenantId);
+  const df = await getDateLocale(locale);
 
   const [units, customDefs, leaseDefs, persons, properties] = await Promise.all([
     prisma.unit.findMany({
@@ -34,6 +37,7 @@ export default async function UnitsPage() {
             rentCold: true,
             rentColdStart: true,
             adjustments: { select: { type: true, effectiveDate: true, newRentCold: true, applied: true, status: true } },
+            components: { select: { type: true, amount: true, effectiveDate: true, endDate: true } },
             renters: { include: { person: { select: { firstName: true, lastName: true } } } },
           },
         },
@@ -82,6 +86,7 @@ export default async function UnitsPage() {
     rentCold: unknown;
     rentColdStart: unknown;
     adjustments: Parameters<typeof rentColdAt>[1];
+    components: RentComponentLike[];
     renters: { person: { firstName: string; lastName: string } }[];
   };
   const activeLease = (leases: LeaseRow[]) =>
@@ -99,6 +104,19 @@ export default async function UnitsPage() {
     return l ? rentColdAt(l.rentCold, l.adjustments, now, l.rentColdStart) : null;
   };
   const perSqm = (rent: number | null, area: unknown) => (rent != null && Number(area) > 0 ? rent / Number(area) : null);
+
+  // Zusatzspalten, über die Spaltenauswahl einblendbar
+  const fmt = { locale, currency, df };
+  type Row = (typeof units)[number];
+  const size = extraColumns<Row>([
+    { col: "rooms", label: t("fields.rooms"), kind: "number", value: (u) => (u.rooms ? Number(u.rooms) : null) },
+    { col: "heatingArea", label: t("fields.heatingArea"), kind: "number", value: (u) => (u.heatingArea != null ? Number(u.heatingArea) : null) },
+    { col: "mea", label: "MEA", kind: "number", value: (u) => u.mea },
+  ], fmt);
+  const more = extraColumns<Row>([
+    ...leaseColumns<Row>(t, now, (u) => activeLease(u.leases)),
+    ...customColumns<Row>(customDefs),
+  ], fmt);
 
   return (
     <div className="space-y-6">
@@ -118,53 +136,57 @@ export default async function UnitsPage() {
           {units.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">{t("units.empty")}</p>
           ) : (
-            <DataTable csvName={t("units.title")} csvColumns={[t("units.property"), t("units.building"), t("fields.label"), t("fields.type"), t("fields.area"), t("units.status"), t("units.tenant"), t("units.rentCold"), t("units.rentPerSqm")]} defaultSort="unit:asc" filters={[...(manyProperties ? [{ col: "property", label: t("units.property"), options: properties.map((x) => ({ value: x.id, label: x.name })) }] : []), { col: "type", label: t("fields.type"), options: [...new Set(units.map((u) => u.type))].map((k) => ({ value: k, label: t(`unitType.${k}`) })) }, { col: "status", label: t("units.status"), options: [{ value: "occupied", label: t("units.occupied") }, { value: "vacant", label: t("units.vacant") }, { value: "excluded", label: t("units.excludeFromOccupancy") }] }]}>
+            <DataTable name="units" off={[...size.off, ...more.off]} csvName={t("units.title")} csvColumns={[t("units.property"), t("units.building"), t("fields.label"), t("fields.type"), t("fields.area"), t("units.status"), t("units.tenant"), t("units.rentCold"), t("units.rentPerSqm"), ...size.labels, ...more.labels]} defaultSort="unit:asc" filters={[...(manyProperties ? [{ col: "property", label: t("units.property"), options: properties.map((x) => ({ value: x.id, label: x.name })) }] : []), { col: "type", label: t("fields.type"), options: [...new Set(units.map((u) => u.type))].map((k) => ({ value: k, label: t(`unitType.${k}`) })) }, { col: "status", label: t("units.status"), options: [{ value: "occupied", label: t("units.occupied") }, { value: "vacant", label: t("units.vacant") }, { value: "excluded", label: t("units.excludeFromOccupancy") }] }]}>
 <Table>
               <TableHeader>
                 <TableRow>
-                  <SortHead col="unit">{t("fields.label")}</SortHead>
+                  <SortHead fixed col="unit">{t("fields.label")}</SortHead>
                   <SortHead col="type">{t("fields.type")}</SortHead>
                   {manyProperties && <SortHead col="property">{t("units.property")}</SortHead>}
                   {manyBuildings && <SortHead col="building">{t("units.building")}</SortHead>}
                   <SortHead col="area" firstDir="desc" className="text-right">{t("fields.area")}</SortHead>
+                  {size.heads}
                   <SortHead col="status">{t("units.status")}</SortHead>
                   <SortHead col="tenant">{t("units.tenant")}</SortHead>
                   <SortHead col="rent" firstDir="desc" className="text-right">{t("units.rentCold")}</SortHead>
                   <SortHead col="sqm" firstDir="desc" className="text-right">{t("units.rentPerSqm")}</SortHead>
+                  {more.heads}
                   <SortHead csv={false} className="w-24 text-right">{t("common.actions")}</SortHead>
                 </TableRow>
               </TableHeader>
-              <DataBody colSpan={10}>
+              <DataBody colSpan={10 + size.off.length + more.off.length}>
                 {units.map((u) => {
                   const rent = currentRent(u.leases);
                   const sqm = perSqm(rent, u.area);
                   return (
-                  <DataRow key={u.id} sort={{ unit: unitSortKey(`${u.building.property.name} ${u.building.name}`, u.label), type: t(`unitType.${u.type}`), property: unitSortKey(u.building.property.name, u.label), building: unitSortKey(`${u.building.name}`, u.label), area: Number(u.area), status: { occupied: 0, vacant: 1, excluded: 2 }[status(u)], tenant: tenantNames(u.leases) || null, rent, sqm }} search={`${u.label} ${u.building.property.name} ${u.building.name} ${t(`unitType.${u.type}`)} ${tenantNames(u.leases)}`} filter={{ property: u.building.property.id, type: u.type, status: status(u) }}
+                  <DataRow key={u.id} sort={{ unit: unitSortKey(`${u.building.property.name} ${u.building.name}`, u.label), type: t(`unitType.${u.type}`), property: unitSortKey(u.building.property.name, u.label), building: unitSortKey(`${u.building.name}`, u.label), area: Number(u.area), status: { occupied: 0, vacant: 1, excluded: 2 }[status(u)], tenant: tenantNames(u.leases) || null, rent, sqm, ...size.sort(u), ...more.sort(u) }} search={`${u.label} ${u.building.property.name} ${u.building.name} ${t(`unitType.${u.type}`)} ${tenantNames(u.leases)}`} filter={{ property: u.building.property.id, type: u.type, status: status(u) }}
                     csv={[
                       u.building.property.name, u.building.name, u.label, t(`unitType.${u.type}`), csvNumber(Number(u.area), locale),
-                      t({ occupied: "units.occupied", vacant: "units.vacant", excluded: "units.excludeFromOccupancy" }[status(u)]), tenantNames(u.leases), csvMoney(rent, locale), csvMoney(sqm, locale),
+                      t({ occupied: "units.occupied", vacant: "units.vacant", excluded: "units.excludeFromOccupancy" }[status(u)]), tenantNames(u.leases), csvMoney(rent, locale), csvMoney(sqm, locale), ...size.csv(u), ...more.csv(u),
                     ]}>
                     <TableCell className="font-medium">
                       <Link href={`/units/${u.id}`} className="hover:underline">
                         {u.label}
                       </Link>
                     </TableCell>
-                    <TableCell>{t(`unitType.${u.type}`)}</TableCell>
-                    {manyProperties && <TableCell className="text-muted-foreground">{u.building.property.name}</TableCell>}
-                    {manyBuildings && <TableCell className="text-muted-foreground">{u.building.name}</TableCell>}
-                    <TableCell className="text-right">{decimal(Number(u.area), locale)}</TableCell>
-                    <TableCell>
+                    <TableCell col="type">{t(`unitType.${u.type}`)}</TableCell>
+                    {manyProperties && <TableCell col="property" className="text-muted-foreground">{u.building.property.name}</TableCell>}
+                    {manyBuildings && <TableCell col="building" className="text-muted-foreground">{u.building.name}</TableCell>}
+                    <TableCell col="area" className="text-right">{decimal(Number(u.area), locale)}</TableCell>
+                    {size.cells(u)}
+                    <TableCell col="status">
                       {occupied(u.leases) ? (
                         <Badge variant="secondary">{t("units.occupied")}</Badge>
                       ) : (
                         <Badge variant="outline">{t(status(u) === "excluded" ? "units.excludeFromOccupancy" : "units.vacant")}</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="min-w-32 whitespace-normal text-muted-foreground">
+                    <TableCell col="tenant" className="min-w-32 whitespace-normal text-muted-foreground">
                       {tenantNames(u.leases) || <span className="text-xs">{t("common.none")}</span>}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{rent != null ? money(rent, locale, currency) : <span className="text-muted-foreground">–</span>}</TableCell>
-                    <TableCell className="text-right tabular-nums">{sqm != null ? money(sqm, locale, currency) : <span className="text-muted-foreground">–</span>}</TableCell>
+                    <TableCell col="rent" className="text-right tabular-nums">{rent != null ? money(rent, locale, currency) : <span className="text-muted-foreground">–</span>}</TableCell>
+                    <TableCell col="sqm" className="text-right tabular-nums">{sqm != null ? money(sqm, locale, currency) : <span className="text-muted-foreground">–</span>}</TableCell>
+                    {more.cells(u)}
                     <TableCell>
                       <div className="flex justify-end gap-1">
                         {!occupied(u.leases) && (

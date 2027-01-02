@@ -40,12 +40,12 @@ export default async function ZensusPage() {
           {units.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">{t("units.empty")}</p>
           ) : (
-            <DataTable csvName={t("zensus.title")} csvColumns={[t("units.property"), t("units.building"), t("fields.label"), t("fields.type"), t("fields.area"), t("fields.rooms"), t("zensus.rent"), t("units.status")]} defaultSort="unit:asc" filters={[{ col: "status", label: t("units.status"), ordered: true, options: [{ value: "occupied", label: t("units.occupied") }, { value: "vacant", label: t("units.vacant") }, { value: "excluded", label: t("units.excludeFromOccupancy") }] }]}>
+            <DataTable name="zensus" csvName={t("zensus.title")} csvColumns={[t("units.property"), t("units.building"), t("fields.label"), t("fields.type"), t("fields.area"), t("fields.rooms"), t("zensus.rent"), t("units.status")]} defaultSort="unit:asc" filters={[{ col: "status", label: t("units.status"), ordered: true, options: [{ value: "occupied", label: t("units.occupied") }, { value: "vacant", label: t("units.vacant") }, { value: "excluded", label: t("units.excludeFromOccupancy") }] }]}>
 <Table>
               <TableHeader>
                 <TableRow>
                   <SortHead col="property">{t("units.property")}</SortHead>
-                  <SortHead col="unit">{t("fields.label")}</SortHead>
+                  <SortHead fixed col="unit">{t("fields.label")}</SortHead>
                   <SortHead col="type">{t("fields.type")}</SortHead>
                   <SortHead col="area" firstDir="desc" className="text-right">{t("fields.area")}</SortHead>
                   <SortHead col="rooms" firstDir="desc" className="text-right">{t("fields.rooms")}</SortHead>
@@ -62,13 +62,13 @@ export default async function ZensusPage() {
                         u.building.property.name, u.building.name, u.label, t(`unitType.${u.type}`), csvNumber(Number(u.area), locale), u.rooms ? csvNumber(Number(u.rooms), locale) : "",
                         l ? csvMoney(Number(l.rentCold), locale) : "", t(l ? "units.occupied" : u.excludeFromOccupancy ? "units.excludeFromOccupancy" : "units.vacant"),
                       ]}>
-                      <TableCell className="text-muted-foreground">{u.building.property.name}</TableCell>
+                      <TableCell col="property" className="text-muted-foreground">{u.building.property.name}</TableCell>
                       <TableCell className="font-medium">{u.label}</TableCell>
-                      <TableCell>{t(`unitType.${u.type}`)}</TableCell>
-                      <TableCell className="text-right">{decimal(Number(u.area), locale)}</TableCell>
-                      <TableCell className="text-right">{u.rooms ? decimal(Number(u.rooms), locale) : t("common.none")}</TableCell>
-                      <TableCell className="text-right">{l ? money(Number(l.rentCold), locale, currency) : t("common.none")}</TableCell>
-                      <TableCell>
+                      <TableCell col="type">{t(`unitType.${u.type}`)}</TableCell>
+                      <TableCell col="area" className="text-right">{decimal(Number(u.area), locale)}</TableCell>
+                      <TableCell col="rooms" className="text-right">{u.rooms ? decimal(Number(u.rooms), locale) : t("common.none")}</TableCell>
+                      <TableCell col="rent" className="text-right">{l ? money(Number(l.rentCold), locale, currency) : t("common.none")}</TableCell>
+                      <TableCell col="status">
                         {l ? (
                           <Badge variant="secondary">{t("units.occupied")}</Badge>
                         ) : (

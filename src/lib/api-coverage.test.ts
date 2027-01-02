@@ -22,7 +22,7 @@ const NOT_WRITABLE: Record<string, Record<string, string>> = {
     aiProvider: "update_ai_config", aiBaseUrl: "update_ai_config", aiModel: "update_ai_config", smtpHost: "update_smtp_config", smtpPort: "update_smtp_config", smtpUser: "update_smtp_config",
     smtpFrom: "update_smtp_config", smtpSecure: "update_smtp_config", brandColor: "update_branding", notifyCursorAt: "intern", lastInboundSyncAt: "intern", letterAutoRefreshAt: "intern", autoChargesMonth: "intern", isDemo: "intern",
   },
-  User: { superAdmin: "nur Instanz-Verwaltung", locale: "eigene Anzeige", sessionsRevokedAt: "intern", dashboardTiles: "eigene Anzeige" },
+  User: { superAdmin: "nur Instanz-Verwaltung", locale: "eigene Anzeige", sessionsRevokedAt: "intern", dashboardTiles: "eigene Anzeige", tableColumns: "eigene Anzeige" },
   Notification: { "*": "entsteht im System; mark_notification_read, delete_notification" },
   Property: { importRef: "Import", changeChecklist: "save_checklist_template" },
   Person: { importRef: "Import" },
@@ -86,7 +86,7 @@ const ACTIONS: Record<string, string> = {
   ),
   ...Object.fromEntries(["bankRedirectUrl", "saveBankConnector", "deleteBankConnector", "listBankAspsps", "startBankAuth", "deleteBankLink"].map((k) => [k, "Anmeldung bei der Bank"])),
   ...Object.fromEntries(["createTenant", "updateTenant", "switchTenant", "deleteTenant", "setupSystem", "analyzeMigration", "runMigrationAction"].map((k) => [k, "Instanz-Verwaltung"])),
-  askAssistantAction: "KI-Assistent", explainStatement: "KI-Assistent", saveDashboardTiles: "eigene Anzeige", reportIssue: "Mieterportal",
+  askAssistantAction: "KI-Assistent", explainStatement: "KI-Assistent", saveDashboardTiles: "eigene Anzeige", saveTableColumns: "eigene Anzeige", reportIssue: "Mieterportal",
   // andere Operationen
   updateAiConfig: "update_ai_config", updateSmtpConfig: "update_smtp_config", uploadDocument: "upload_document", ocrDocumentAction: "ocr_document", generateCharges: "run_charge_generation", importCamt: "import_camt",
   updatePaymentDetails: "payment, split_payment, assign_payment", linkPaymentToContract: "payment contractId", assignPaymentToPartner: "review_partner", markInboundRead: "set_inbound_flag", exchangeMeterAction: "exchange_meter",

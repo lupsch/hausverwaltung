@@ -2,12 +2,12 @@ import { getTenantCurrency } from "@/lib/tenant-currency";
 import { ArrowLeft, Percent } from "lucide-react";
 import { PropertyNav } from "@/components/property-nav";
 import { getTranslations, getLocale } from "next-intl/server";
-import { recurringComponentAmountAt } from "@/lib/rent-components";
+import { recurringComponentAmountAt, rentColdAt } from "@/lib/rent-components";
 import { notFound } from "next/navigation";
 import { requireUser, roleAllows, WRITE_ROLES } from "@/lib/rbac";
 import { PropertyPartnersCard } from "@/components/property-partners";
 import { prisma } from "@/lib/prisma";
-import { compareLabels } from "@/lib/data-table";
+import { unitSortKey } from "@/lib/data-table";
 import { atBuilding } from "@/lib/building-address";
 import { NoteCards, NoteDialog } from "@/components/notes";
 import { money, date, decimal } from "@/lib/format";
@@ -33,6 +33,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { DataBody, DataRow, DataTable, SortHead } from "@/components/data-table";
+import { customColumns, extraColumns, leaseColumns } from "@/components/extra-columns";
 import {
   PropertyDialog,
   propertyTaxData,
@@ -88,6 +90,7 @@ export default async function PropertyDetailPage({
     },
     include: {
       components: { select: { type: true, amount: true, effectiveDate: true, endDate: true } },
+      adjustments: { select: { type: true, effectiveDate: true, newRentCold: true, applied: true, status: true } },
       renters: { select: { person: { select: { firstName: true, lastName: true } } } },
     },
   });
@@ -105,6 +108,20 @@ export default async function PropertyDetailPage({
       select: { key: true, label: true },
     }),
   ]);
+  // Zusatzspalten der Einheiten, über die Spaltenauswahl einblendbar
+  type UnitRow = (typeof property.buildings)[number]["units"][number];
+  const leaseOf = (u: UnitRow) => activeLeases.find((l) => l.unitId === u.id);
+  const coldOf = (u: UnitRow) => {
+    const l = leaseOf(u);
+    return l ? rentColdAt(l.rentCold, l.adjustments, now, l.rentColdStart) : null;
+  };
+  const unitCols = extraColumns<UnitRow>([
+    { col: "heatingArea", label: t("fields.heatingArea"), kind: "number", value: (u) => (u.heatingArea != null ? Number(u.heatingArea) : null) },
+    { col: "rent", label: t("units.rentCold"), kind: "money", value: coldOf },
+    { col: "sqm", label: t("units.rentPerSqm"), kind: "money", value: (u) => (coldOf(u) != null && Number(u.area) > 0 ? coldOf(u)! / Number(u.area) : null) },
+    ...leaseColumns<UnitRow>(t, now, leaseOf),
+    ...customColumns<UnitRow>(unitDefs),
+  ], { locale, currency, df });
   const customValues = (property.custom as Record<string, string>) ?? {};
 
   const unitCount = property.buildings.reduce((a, b) => a + b.units.length, 0);
@@ -396,33 +413,36 @@ export default async function PropertyDetailPage({
               {b.units.length === 0 ? (
                 <p className="p-6 text-sm text-muted-foreground">{t("units.empty")}</p>
               ) : (
-                <Table>
+                <DataTable name="propertyUnits" id={b.id} off={unitCols.off} search={false} defaultSort="unit:asc">
+<Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{t("fields.label")}</TableHead>
-                      <TableHead>{t("fields.type")}</TableHead>
-                      <TableHead>{t("units.currentTenant")}</TableHead>
-                      <TableHead className="text-right">{t("fields.area")}</TableHead>
-                      <TableHead className="text-right">{t("fields.rooms")}</TableHead>
-                      <TableHead className="text-right">MEA</TableHead>
-                      <TableHead className="w-24 text-right">{t("common.actions")}</TableHead>
+                      <SortHead fixed col="unit">{t("fields.label")}</SortHead>
+                      <SortHead col="type">{t("fields.type")}</SortHead>
+                      <SortHead col="tenant">{t("units.currentTenant")}</SortHead>
+                      <SortHead col="area" firstDir="desc" className="text-right">{t("fields.area")}</SortHead>
+                      <SortHead col="rooms" firstDir="desc" className="text-right">{t("fields.rooms")}</SortHead>
+                      <SortHead col="mea" firstDir="desc" className="text-right">MEA</SortHead>
+                      {unitCols.heads}
+                      <SortHead csv={false} className="w-24 text-right">{t("common.actions")}</SortHead>
                     </TableRow>
                   </TableHeader>
-                  <TableBody>
-                    {[...b.units].sort((x, y) => compareLabels(x.label, y.label)).map((u) => (
-                      <TableRow key={u.id}>
+                  <DataBody colSpan={7 + unitCols.off.length}>
+                    {b.units.map((u) => (
+                      <DataRow key={u.id} sort={{ unit: unitSortKey("", u.label), type: t(`unitType.${u.type}`), tenant: tenantOf(u.id) || null, area: Number(u.area), rooms: u.rooms ? Number(u.rooms) : null, mea: u.mea, ...unitCols.sort(u) }}>
                         <TableCell className="font-medium">
                           <Link href={`/units/${u.id}`} className="hover:underline">
                             {u.label}
                           </Link>
                         </TableCell>
-                        <TableCell>{t(`unitType.${u.type}`)}</TableCell>
-                        <TableCell>{tenantOf(u.id)}</TableCell>
-                        <TableCell className="text-right">{decimal(Number(u.area), locale)}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell col="type">{t(`unitType.${u.type}`)}</TableCell>
+                        <TableCell col="tenant">{tenantOf(u.id)}</TableCell>
+                        <TableCell col="area" className="text-right">{decimal(Number(u.area), locale)}</TableCell>
+                        <TableCell col="rooms" className="text-right">
                           {u.rooms ? decimal(Number(u.rooms), locale) : t("common.none")}
                         </TableCell>
-                        <TableCell className="text-right">{u.mea != null ? decimal(u.mea, locale) : t("common.none")}</TableCell>
+                        <TableCell col="mea" className="text-right">{u.mea != null ? decimal(u.mea, locale) : t("common.none")}</TableCell>
+                        {unitCols.cells(u)}
                         <TableCell>
                           <div className="flex justify-end gap-1">
                             <UnitDialog
@@ -449,10 +469,11 @@ export default async function PropertyDetailPage({
                             <DeleteButton action={deleteUnit} id={u.id} />
                           </div>
                         </TableCell>
-                      </TableRow>
+                      </DataRow>
                     ))}
-                  </TableBody>
+                  </DataBody>
                 </Table>
+</DataTable>
               )}
             </CardContent>
           </Card>

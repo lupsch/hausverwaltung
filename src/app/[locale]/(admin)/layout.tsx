@@ -16,6 +16,8 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { BuildingsProvider } from "@/components/building-field";
+import { TableColumnsProvider } from "@/components/table-columns";
+import { readTableColumns } from "@/lib/table-columns";
 import { Link } from "@/i18n/navigation";
 import { PageTitle } from "@/components/page-title";
 import { SearchBox } from "@/components/search-box";
@@ -31,12 +33,13 @@ export default async function AdminLayout({
 
   const locale = await getLocale();
   const t = await getTranslations();
-  const [tenant, notifs, unread, wegCount, buildings] = await Promise.all([
+  const [tenant, notifs, unread, wegCount, buildings, me] = await Promise.all([
     prisma.tenant.findUnique({ where: { id: user.tenantId }, select: { name: true, brandColor: true, logoKey: true, currency: true } }),
     prisma.notification.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 20 }),
     prisma.notification.count({ where: { userId: user.id, read: false } }),
     prisma.property.count({ where: { tenantId: user.tenantId, management: "WEG" } }),
     prisma.building.findMany({ where: { tenantId: user.tenantId }, orderBy: [{ name: "asc" }, { createdAt: "asc" }], select: { id: true, name: true, propertyId: true, property: { select: { management: true } } } }),
+    prisma.user.findUnique({ where: { id: user.id }, select: { tableColumns: true } }),
   ]);
   const houses = buildings
     .filter((b) => buildings.some((x) => x.propertyId === b.propertyId && x.id !== b.id))
@@ -85,7 +88,7 @@ export default async function AdminLayout({
             <UserMenu name={user.name} email={user.email} role={user.role} />
           </div>
         </header>
-        <div id="content" tabIndex={-1} className="flex-1 p-4 outline-none md:p-6"><BuildingsProvider value={houses}>{children}</BuildingsProvider></div>
+        <div id="content" tabIndex={-1} className="flex-1 p-4 outline-none md:p-6"><BuildingsProvider value={houses}><TableColumnsProvider value={readTableColumns(me?.tableColumns)}>{children}</TableColumnsProvider></BuildingsProvider></div>
         <PageTitle />
       </SidebarInset>
     </SidebarProvider>

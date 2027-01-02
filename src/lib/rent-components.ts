@@ -291,3 +291,12 @@ export function monthParts(
   const rest = Math.round((total - parts.reduce((s, x) => s + x.amount, 0)) * 100) / 100;
   return Math.abs(rest) >= 0.01 ? [...parts, { kind: "MINDERUNG", note: null, amount: rest }] : parts;
 }
+
+/** Vorauszahlungen und weitere Bestandteile im Monat von `at`, getrennt nach Art; ohne Bestandteil der Art null. */
+export function componentPartsAt(components: RentComponentLike[], at: Date): { nk: number | null; hk: number | null; parking: number | null; other: number | null } {
+  const sum = (types: string[]) => {
+    const hit = components.filter((c) => types.includes(c.type) && componentActive(c, at));
+    return hit.length ? recurringComponentAmountAt(hit, at) : null;
+  };
+  return { nk: sum(["NEBENKOSTEN", FLAT_RATE_TYPE]), hk: sum(["HEIZKOSTEN"]), parking: sum(["STELLPLATZ"]), other: sum(["MODERNISIERUNG", "SONSTIGES"]) };
+}

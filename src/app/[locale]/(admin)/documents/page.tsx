@@ -163,11 +163,11 @@ export default async function DocumentsPage({
           ) : (
             // Suche und Filter laufen hier auf dem Server (Volltext #157); die Tabelle sortiert nur.
             // Präfix "list", weil die Seite den Parameter q selbst nutzt.
-            <DataTable id="list" search={false} csvName={t("documents.title")} csvColumns={[t("fields.name"), t("documents.category"), t("documents.eInvoice"), t("ocr.badge"), t("csv.invoiceNo"), t("csv.invoiceAmount"), t("landRegister.currency"), t("documents.link"), t("documents.person"), t("documents.property"), t("units.building"), t("documents.unit"), t("csv.sizeKb"), t("fields.date")]} defaultSort="date:desc">
+            <DataTable name="documents" id="list" search={false} csvName={t("documents.title")} csvColumns={[t("fields.name"), t("documents.category"), t("documents.eInvoice"), t("ocr.badge"), t("csv.invoiceNo"), t("csv.invoiceAmount"), t("landRegister.currency"), t("documents.link"), t("documents.person"), t("documents.property"), t("units.building"), t("documents.unit"), t("csv.sizeKb"), t("fields.date")]} defaultSort="date:desc">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <SortHead col="name">{t("fields.name")}</SortHead>
+                  <SortHead fixed col="name">{t("fields.name")}</SortHead>
                   <SortHead col="cat">{t("documents.category")}</SortHead>
                   <SortHead col="linked">{t("documents.linkedTo")}</SortHead>
                   <SortHead col="size" firstDir="desc" className="text-right">{t("documents.size")}</SortHead>
@@ -217,8 +217,8 @@ export default async function DocumentsPage({
                           </span>
                         )}
                       </TableCell>
-                      <TableCell>{t(`documentCategory.${d.category}`)}</TableCell>
-                      <TableCell className="max-w-56 text-muted-foreground" title={linked || undefined}>
+                      <TableCell col="cat">{t(`documentCategory.${d.category}`)}</TableCell>
+                      <TableCell col="linked" className="max-w-56 text-muted-foreground" title={linked || undefined}>
                         {linkParts.length ? (
                           <>
                             <span className="block truncate text-foreground">{linkParts[0]}</span>
@@ -228,8 +228,8 @@ export default async function DocumentsPage({
                           t("common.none")
                         )}
                       </TableCell>
-                      <TableCell className="text-right text-muted-foreground">{fmtSize(d.size)}</TableCell>
-                      <TableCell className="whitespace-nowrap">{date(d.createdAt, df)}</TableCell>
+                      <TableCell col="size" className="text-right text-muted-foreground">{fmtSize(d.size)}</TableCell>
+                      <TableCell col="date" className="whitespace-nowrap">{date(d.createdAt, df)}</TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-1">
                           {/* Texterkennung (#148) */}
